@@ -1,5 +1,5 @@
 // グッズ・出展ブースマップのデータ（2027年）。SNOW MIKU 2027 公式サイトの「会場一覧」「ウイングベイ小樽」から、事実（日時・場所）だけを書き写したもの。
-// ブースは未発表なので空。グッズは公式のグッズ一覧のライブグッズ5点とアルバム2点。公開されたらbooths・goods・各フロアのboothsを足す（書き方はdata-2026fix.jsと同じ）。
+// 出展ブースは未発表（ねんどろいど引換所だけ入れた）。グッズは公式のグッズ一覧のライブグッズ5点とアルバム2点、HMVの販売ページのねんどろいど1点。公開されたらbooths・goods・各フロアのboothsを足す（書き方はdata-2026fix.jsと同じ）。
 // 公式の画像（会場マップ）は使わない。マップは位置関係（事実）だけを使い、../map/map.js が SVG で描く。
 //
 // floors: ページ上部のタブ。1つ目が開いたときのマップ。
@@ -9,7 +9,7 @@
 window.GM_DATA = {
   year: 2027,
   // データを書き写した日（公式サイトを見た日）
-  updated: "2026-11-19",
+  updated: "2026-11-22",
 
   event: {
     name: "SNOW MIKU 2027",
@@ -30,6 +30,7 @@ window.GM_DATA = {
   // 公式のグッズ一覧は2026-11-19に公開
   notices: [
     { id: "official", kind: "official", label: "公式のグッズ一覧", url: "https://snowmiku.com/2027/goods.html" },
+    { id: "hmv-news", kind: "maker", booth: "n1", label: "HMVの販売ページ（ねんどろいど）", url: "https://www.hmv.co.jp/news/article/261028138/#figure" },
   ],
 
   // ライブ（SNOW MIKU LIVE! 2027）のグッズ。グッズは goods に floor: "ライブ物販" で入れ、places に売る場所（ライブ会場は live、チ・カ・ホは chikaho など）。
@@ -42,10 +43,9 @@ window.GM_DATA = {
       "事前物販：11/20〜12/21",
       "配送・受け取り：1/28から順次",
     ],
-    // 販売ページは11/20 10:00に公開予定。公開されたら、HMVのトップではなくそのページに直す
     links: [
       { label: "グッズ一覧（公式）", url: "https://snowmiku.com/2027/goods.html" },
-      { label: "HMV（販売ページは11/20公開）", url: "https://www.hmv.co.jp/" },
+      { label: "HMVの販売ページ", url: "https://www.hmv.co.jp/news/article/261028138/" },
     ],
   },
 
@@ -155,9 +155,23 @@ window.GM_DATA = {
     },
   },
 
-  // ブースは未発表
-  booths: [],
+  // 出展ブースは未発表。ねんどろいど引換所だけ、HMVの販売ページ（2026-11-20）で分かったので入れる
+  booths: [
+    {
+      no: "n1",
+      label: "引換所",
+      name: "ねんどろいど引換所",
+      org: "株式会社グッドスマイルカンパニー",
+      notes: [
+        "ウイングベイ小樽（5番街2F）の特設引換所。2/6（土）・2/7（日）10:00〜17:00",
+        "事前先着販売（エンタGO）。12/5（土）12:00から、数量に達し次第終了。お一人様1つまで",
+      ],
+      links: [{ label: "エンタGOで購入 ※12月5日(土)12時から", url: "https://enta-go.com/shop/event/SM2027" }],
+    },
+  ],
   goods: [
+    // ねんどろいど引換所：HMVの販売ページ。エンタGOで事前先着販売し、会場の特設引換所で渡す
+    { id: "nendoroid-miku", booth: "n1", maker: "株式会社グッドスマイルカンパニー", name: "ねんどろいど 初音ミク Snow Metamorph Ver.", price: 8300, note: "予約", places: ["wingbay"], url: "https://enta-go.com/shop/event/SM2027" },
     // ライブ物販：公式のグッズ一覧（2026-11-19公開。一覧の表示は株式会社ローソンエンタテインメント）。
     // 事前通販（ライブグッズ）：11/20〜12/21の予約（HMV&BOOKS online・@Loppi・HMV店舗）、価格は税込。
     { id: "live-penlight", maker: "公式", name: "ペンライト", price: 4000, note: "予約", places: [], floor: "ライブ物販", url: "https://snowmiku.com/2027/goods-detail_live-penlight.html" },
