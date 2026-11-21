@@ -54,16 +54,16 @@ window.GM_DATA = {
 
   // 会場マップのタブの先頭に出す周辺の地図（OpenStreetMap）。bbox は開いたときの範囲 [西, 南, 東, 北]（札幌市部。小樽のピンは外にあり、動かすと見られる）。
   // pins は会場のピン（letter はカレンダーの会場の記号、theme はカレンダーの列色（data.js の theme と揃える）、at は [緯度, 経度]）。
-  // ウイングベイ・Zepp・クラーク会館はOSM（Nominatim）の座標。SYNC north とチ・カ・ホの2か所はOSMに無く、住所・通りから見積もったもの（ずれていたら直す）
+  // ウイングベイ・Zepp・クラーク会館はOSM（Nominatim）の座標。SYNC north とチ・カ・ホの2か所はOSMに無く、ユーザーが地図で確かめて教えてくれた座標（2026-11-22）
   osm: {
     label: "地図",
     bbox: [141.325, 43.04, 141.375, 43.08],
     pins: [
       { letter: "A", theme: "pink", name: "ウイングベイ小樽", at: [43.18391, 141.02273] },
       { letter: "B", theme: "violet", name: "Zepp Sapporo", at: [43.04935, 141.35316] },
-      { letter: "C", theme: "orange", name: "SYNC north", at: [43.057, 141.35] },
-      { letter: "D", theme: "teal", name: "チ・カ・ホ 北3条交差点広場（西）", at: [43.0647, 141.3505] },
-      { letter: "D", theme: "teal", name: "チ・カ・ホ 憩いの空間（北1東）", at: [43.062, 141.3512] },
+      { letter: "C", theme: "orange", name: "SYNC north", at: [43.057105, 141.350519] },
+      { letter: "D", theme: "teal", name: "チ・カ・ホ 北3条交差点広場（西）", at: [43.064278, 141.35084] },
+      { letter: "D", theme: "teal", name: "チ・カ・ホ 憩いの空間（北1東）", at: [43.062695, 141.351727] },
       { letter: "F", theme: "gold", name: "北海道大学 クラーク会館", at: [43.06962, 141.34344] },
     ],
   },
