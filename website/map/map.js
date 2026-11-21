@@ -627,62 +627,104 @@ window.GM_MAP = (D, L, { onActivate }) => {
       .forEach((b) => b.setAttribute("aria-selected", b.dataset.floor === cur));
     setFloorIndex(Math.max(0, TABS.findIndex((t) => t.floor === cur)));
   }
-  // 周辺の地図（OpenStreetMap の地図画像を Leaflet で出し、会場にピンを立てる。拡大縮小・移動は地図の中でできる）。会場マップ・凡例・操作のボタンの代わりに出す（map.css の .is-osm）。
-  // 地図の画像は Service Worker が保存しないので、オフラインでは出せない。Leaflet はタブを開いたときにオンラインなら読み込んで地図を作り、オフラインならその旨を出す（オンラインに戻ったら作る）
-  const LEAFLET = {
-    js: ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"],
-    css: ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css", "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"],
+  // 周辺の地図（OpenFreeMap のベクタ地図を MapLibre GL で出し、会場にピンを立てる。拡大縮小・移動は地図の中でできる）。会場マップ・凡例・操作のボタンの代わりに出す（map.css の .is-osm）。
+  // 地図のデータは Service Worker が保存しないので、オフラインでは出せない。MapLibre はタブを開いたときにオンラインなら読み込んで地図を作り、オフラインならその旨を出す（オンラインに戻ったら作る）。
+  // ベクタなので、描く地名を選べる（丁目・条の細かい地名を出さず、Positron の淡い配色で、道路名は日本語だけ・大きな道路だけ）。キー不要・無料（出典の表示が条件）
+  const MAPLIBRE = {
+    js: ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js", "sha512-x8Bt/82VRs91xVTqHDpQ1t8c4qit3QCRbo9BVqnUsyw5yKqzvL4BAgcz7R34BDCiCwx9ypXPTnxPaNnazQz1ag=="],
+    css: ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css", "sha512-6AYkNPc8EvA9WwC0CvbRQHWpK1zV1+QeW+lVBfYqN2zTfG9IfWMRMyUDOw6GdF5US0poI/C/pz8tkiL+nfmYHg=="],
+    style: "https://tiles.openfreemap.org/styles/positron",
   };
-  const loadLeaflet = () =>
-    (loadLeaflet.p ??= new Promise((ok, ng) => {
-      const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: LEAFLET.css[0], integrity: LEAFLET.css[1], crossOrigin: "anonymous" });
-      const js = Object.assign(document.createElement("script"), { src: LEAFLET.js[0], integrity: LEAFLET.js[1], crossOrigin: "anonymous", onload: ok });
+  const loadMapLibre = () =>
+    (loadMapLibre.p ??= new Promise((ok, ng) => {
+      const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: MAPLIBRE.css[0], integrity: MAPLIBRE.css[1], crossOrigin: "anonymous" });
+      const js = Object.assign(document.createElement("script"), { src: MAPLIBRE.js[0], integrity: MAPLIBRE.js[1], crossOrigin: "anonymous", onload: ok });
       js.onerror = () => {
-        loadLeaflet.p = null; // 次に開いたときにもう一度読む
+        loadMapLibre.p = null; // 次に開いたときにもう一度読む
         js.remove();
         ng();
       };
       document.head.append(css, js);
     }));
+  // 地図の見た目（スタイル）：道路名の細かいもの（路地・小道）は消し、残る地名は日本語だけにする
+  const loadStyle = async () => {
+    const style = await (await fetch(MAPLIBRE.style)).json();
+    style.layers = style.layers.filter((l) => !["highway-name-minor", "highway-name-path"].includes(l.id));
+    // 町名の地名（place）は、区（suburb）だけ残す。「南2条西6丁目」のような丁目・街区（neighbourhood・quarter）は出さない
+    const other = style.layers.find((l) => l.id === "label_other");
+    if (other) other.filter = ["match", ["get", "class"], ["suburb", "island"], true, false];
+    for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name:nonlatin")) l.layout["text-field"] = ["coalesce", ["get", "name:ja"], ["get", "name"]];
+    return style;
+  };
+  // 路線図：JR・札幌市営地下鉄・札幌市電を、路線の色で地図の道路の上・地名の下に重ねる（座標と色は rail.js）。JR は白い破線の入った線、地下鉄は太め、市電は細め。路線名は線に沿って出す
+  function addRail(map) {
+    const rails = window.GM_RAIL ?? [];
+    const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id; // 地名より下
+    const width = (k) => ["interpolate", ["linear"], ["zoom"], 10, 1.2 * k, 14, 3.5 * k, 18, 8 * k];
+    const K = { jr: 1, subway: 1.15, tram: 0.8 };
+    for (const kind of ["jr", "subway", "tram"]) {
+      for (const r of rails.filter((x) => x.kind === kind)) {
+        const src = `rail-${r.id}`;
+        map.addSource(src, { type: "geojson", data: { type: "Feature", properties: { name: r.name }, geometry: { type: "MultiLineString", coordinates: r.lines } } });
+        map.addLayer({ id: `${src}-line`, type: "line", source: src, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": r.color, "line-width": width(K[kind]), "line-opacity": kind === "subway" ? 0.8 : 1 } }, under);
+        if (kind === "jr") map.addLayer({ id: `${src}-dash`, type: "line", source: src, minzoom: 13, paint: { "line-color": "#fff", "line-width": width(0.45), "line-dasharray": [2, 2] } }, under);
+      }
+    }
+    for (const r of rails) {
+      map.addLayer({
+        id: `rail-${r.id}-name`,
+        type: "symbol",
+        source: `rail-${r.id}`,
+        minzoom: 12,
+        layout: { "symbol-placement": "line", "symbol-spacing": 420, "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-keep-upright": true },
+        paint: { "text-color": r.color, "text-halo-color": "#fff", "text-halo-width": 2 },
+      });
+    }
+  }
   const $osm = $("gmOsm");
   let osm = false;
   let lmap = null;
+  let osmLoading = false;
   const osmMessage = () => ($osm.innerHTML = `<p class="gm-osm__off">${esc(TEXT.osmOffline)}</p>`);
   async function fillOsm() {
     if (!osm) return;
     if (lmap) {
-      lmap.invalidateSize(); // 隠していたあいだに枠の大きさが変わっていることがある
+      lmap.resize(); // 隠していたあいだに枠の大きさが変わっていることがある
       return trainTick?.();
     }
+    if (osmLoading) return;
     if (!navigator.onLine) return osmMessage();
+    osmLoading = true;
+    let style;
     try {
-      await loadLeaflet();
+      [style] = await Promise.all([loadStyle(), loadMapLibre()]);
     } catch {
+      osmLoading = false;
       return osmMessage();
     }
+    osmLoading = false;
     if (lmap) return;
     $osm.innerHTML = "";
-    const L = window.L;
+    const ML = window.maplibregl;
     const [w, s, e, n] = D.osm.bbox;
-    lmap = L.map($osm, { zoomSnap: 0.25 }).fitBounds([[s, w], [n, e]]);
-    // 右下の帰属表示のリンクは、ほかの外部リンクと同じく新しいタブ（PWA ではアプリ内ブラウザ）で開く（Leaflet の既定のリンクは同じ画面で移ってしまう）
-    lmap.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(lmap);
-    // ピン：カレンダーの会場の記号（A・B…）と名前
+    // 向きは北が上のまま（回さない・傾けない）。ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。右下の出典のリンクは MapLibre の既定で新しいタブ
+    lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false });
+    lmap.touchZoomRotate.disableRotation();
+    lmap.keyboard.disableRotation();
+    lmap.addControl(new ML.NavigationControl({ showCompass: false }), "top-right");
+    lmap.once("load", () => addRail(lmap));
+    // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所
     for (const p of D.osm.pins ?? []) {
-      const icon = L.divIcon({ className: "gm-pin", html: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span>`, iconSize: [28, 28], iconAnchor: [14, 34] }); // しずく形の先（まん中から下へ約20px）が場所
-      L.marker(p.at, { icon, title: p.name }).addTo(lmap).bindTooltip(esc(p.name), { permanent: true, direction: "right", offset: [14, -20], className: "gm-pin__label" });
+      const el = Object.assign(document.createElement("div"), { className: "gm-pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="gm-pin__label">${esc(p.name)}</em>` });
+      new ML.Marker({ element: el, anchor: "top-left", offset: [-14, -34] }).setLngLat([p.at[1], p.at[0]]).addTo(lmap);
     }
-    new ResizeObserver(() => $osm.clientWidth && lmap.invalidateSize()).observe($osm);
-    trainTick = trainMarker(L, lmap);
+    new ResizeObserver(() => $osm.clientWidth && lmap.resize()).observe($osm);
+    trainTick = trainMarker(ML, lmap);
     trainTick();
   }
   // 雪ミク電車の現在位置（時刻表からの予測。考え方は ../train-view.js と同じ）。運行中だけピンを置き、地図が見えているあいだ15秒ごとに動かす
   let trainTick = null;
-  function trainMarker(L, lmap) {
+  function trainMarker(ML, lmap) {
     const T = window.TT_TRAIN;
     if (!T?.GEO) return () => {};
     const { toMin, nowJST, weekday } = window.TT_UTIL;
@@ -737,7 +779,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
     };
     // 場所を決まった点で示すピンではなく、動いている現在位置の見た目（まわりに広がる輪と、市電の絵）
     const tram = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 11 4H7a2 2 0 0 0-2 2v9a3 3 0 0 0 2 2.8L5.5 20h2l1-1.5h7l1 1.5h2L17 17.8A3 3 0 0 0 19 15V6a2 2 0 0 0-2-2h-4zM7 7h10v4H7zm2 6.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4m6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4"/></svg>`;
-    const icon = L.divIcon({ className: "gm-train", html: `<span class="theme-indigo">${tram}</span><i class="gm-train__dir theme-indigo"></i>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    const name = "雪ミク電車はこのあたりを走行中";
+    const el = Object.assign(document.createElement("div"), { className: "gm-train", title: name, innerHTML: `<span class="theme-indigo">${tram}</span><i class="gm-train__dir theme-indigo"></i><em class="gm-pin__label gm-train__label">${name}</em>` });
+    const $dir = el.querySelector(".gm-train__dir");
     let marker = null;
     return () => {
       const now = nowJST();
@@ -757,14 +801,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
         return;
       }
       const at = latlngAt(loc.pos);
-      const name = "雪ミク電車はこのあたりを走行中";
-      if (!marker) marker = L.marker(at, { icon, title: name, zIndexOffset: 1000 }).addTo(lmap).bindTooltip(esc(name), { permanent: true, direction: "right", offset: [16, 0], className: "gm-pin__label gm-train__label" });
-      else marker.setLatLng(at);
+      marker ??= new ML.Marker({ element: el }).setLngLat([at[1], at[0]]).addTo(lmap);
+      marker.setLngLat([at[1], at[0]]);
       // 進行方向の▲：少し先の位置との向き（北から時計回り）。外回りは停留場の番号が増える向き、内回りは減る向き
       const wrap = (p) => ((p % N) + N) % N;
       const ahead = latlngAt(wrap(loc.pos + (T[type].direction === "outer" ? 0.05 : -0.05)));
       const deg = (Math.atan2((ahead[1] - at[1]) * K, ahead[0] - at[0]) * 180) / Math.PI;
-      marker.getElement()?.querySelector(".gm-train__dir")?.style.setProperty("rotate", `${deg.toFixed(0)}deg`);
+      $dir.style.setProperty("rotate", `${deg.toFixed(0)}deg`);
     };
   }
   setInterval(() => osm && !document.hidden && trainTick?.(), 15000);

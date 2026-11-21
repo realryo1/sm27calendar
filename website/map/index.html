@@ -33,6 +33,8 @@
   <script src="../train.js" defer></script>
   <!-- 一覧の部品（window.GM_LIST。ブース・グッズを整理したデータを受け取る） -->
   <script src="../goods/goodslist.js" defer></script>
+  <!-- 周辺の地図に重ねる路線（JR・地下鉄・市電）の座標と色 -->
+  <script src="rail.js" defer></script>
   <script src="map.js" defer></script>
 </head>
 <body>
@@ -45,7 +47,7 @@
         <div class="gm-mapbox" id="gmMapbox">
           <!-- 会場マップ（map.js が SVG で描く） -->
           <div class="gm-map" id="gmMap"></div>
-          <!-- 周辺の地図のタブ（OpenStreetMap の地図を Leaflet で。map.js がオンラインのときだけ作る） -->
+          <!-- 周辺の地図のタブ（OpenFreeMap の地図を MapLibre GL で。map.js がオンラインのときだけ作る） -->
           <div class="gm-osm" id="gmOsm" role="region" aria-label="会場の周辺の地図"></div>
           <!-- マップの下の帯（PCは横1列、スマホは凡例・操作とフロアタブの2段） -->
           <div class="gm-maptools">

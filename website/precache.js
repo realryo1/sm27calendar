@@ -54,5 +54,6 @@ self.PRECACHE_GOODS = [
   "map/index.html",
   "map/map.css",
   "map/map.js",
+  "map/rail.js",
 ];
 if (self.SM27_SITE !== "pages") self.PRECACHE.push(...self.PRECACHE_GOODS);

@@ -32,7 +32,7 @@ SNOWMIKU2027（2027.2.4〜2.7）のメインイベント・LIVE・DigitalStars�
 |`website/goods/`|グッズの試験ページ（サイドバーの「グッズ」）。グッズを売り場ごと・出展企業ごとにまとめ、2カラムは左の列にほしいものリスト。品は♡でほしいものリストに入れられ、PDFに印刷できる（`wishlist.js`）。企業ブースの品に公式・企業のタグ。年ごとのデータ（`data-○○○○.js`）と一覧の部品（`goodslist.js`）、会場マップと共通の部品（`common.css`・`embed.js`）もここに置く。`?year=2026`で前年の見本。`noindex`。カレンダーからはサイドバーで開く（github.ioでは出さない）|
 |`website/map/`|会場マップの試験ページ（サイドバーの「マップ」）。会場マップだけを画面いっぱいに出す。既定は2027年の会場の略図＋チ・カ・ホのタブ。データと一覧の部品は`../goods/`のものを読む。グッズとの行き来は親の`nav.js`が取り次ぐ。`noindex`|
 |`document/`|タスクリスト（`sm27progress.md`）、グッズ・会場マップの構成・仕様・注意（`goodsmap.md`）|
-|`tools/`|アイコン・OGP画像の元になるHTML（新しいドメインのアイコンと、共通のfavicon（`?favicon`）は`icon-app.html`、その案の見比べは`iconnew.html`）、ブースマップのエディタ（`goodsmap-editor.html`）、デプロイスクリプト（`deploy-pages.mjs`）、github.ioの解除用の`sw.js`の元（`sw-pages.js`）、公開先ごとの作り分け（`split-sites.sh`。ワークフローと手元の試験で共用）、新旧サイトの試験（`test-sites.mjs`。下の「ローカルで確認」）|
+|`tools/`|アイコン・OGP画像の元になるHTML（新しいドメインのアイコンと、共通のfavicon（`?favicon`）は`icon-app.html`、その案の見比べは`iconnew.html`）、ブースマップのエディタ（`goodsmap-editor.html`）、周辺の地図の路線図のエディタ（`rail-editor.html`。`website/map/rail.js`の線を地図の上で描き直して書き戻す）、デプロイスクリプト（`deploy-pages.mjs`）、github.ioの解除用の`sw.js`の元（`sw-pages.js`）、公開先ごとの作り分け（`split-sites.sh`。ワークフローと手元の試験で共用）、新旧サイトの試験（`test-sites.mjs`。下の「ローカルで確認」）|
 
 ## PWA
 

@@ -1,0 +1,388 @@
+<!doctype html>
+<!-- 路線図のエディタ。website/map/rail.js（周辺の地図に重ねるJR・地下鉄・市電の線）を、地図の上で描き直して、そのファイルに書き戻す。
+     手元専用（tools/ はデプロイしない）。Chrome・Edge で開く（file:// でも LiveServer でも可）。地図はサイトと同じ OpenFreeMap（MapLibre GL）で、下地の灰色の線路は描くときの目安。
+     使い方：左の路線を選ぶ → 地図の線を押して選ぶ（選んだ線の白い丸が頂点）→ 頂点をドラッグで動かす、選んだ線を押すとそこに頂点を足す、頂点をダブルクリック（または右クリック）で消す。
+     「新しい線を描く」で地図を押して点を打つ。線を選んでから「選んだ線を延ばす」を押すと、その線の端（押した場所に近い方）に点を足す。Enter・Escで終わり、Backspaceで最後の点を消す。Ctrl＋Zで戻す。「保存」で rail.js に書き戻す（sw.js の VERSION を上げるのは別） -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路線図エディタ</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css" integrity="sha512-6AYkNPc8EvA9WwC0CvbRQHWpK1zV1+QeW+lVBfYqN2zTfG9IfWMRMyUDOw6GdF5US0poI/C/pz8tkiL+nfmYHg==" crossorigin="anonymous">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-rows: auto 1fr auto; font: 13px/1.5 system-ui, "Noto Sans JP", sans-serif; color: #1f2328; background: #f6f7f9; }
+  button, select, input { font: inherit; }
+  button { padding: 3px 10px; border: 1px solid #c9ced6; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover:not(:disabled) { background: #eef3fd; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { border-color: #1a73e8; background: #1a73e8; color: #fff; }
+  button.on { border-color: #1a73e8; background: #e8f0fe; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 12px; border-bottom: 1px solid #d8dde3; background: #fff; }
+  .bar .sp { flex: 1; }
+  .main { display: grid; grid-template-columns: 280px 1fr; min-height: 0; }
+  aside { overflow: auto; padding: 8px; border-right: 1px solid #d8dde3; background: #fff; }
+  #map { min-height: 0; }
+  .route { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; padding: 6px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+  .route.is-sel { border-color: #1a73e8; background: #f1f6fe; }
+  .route input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #c9ced6; background: none; }
+  .route input[type=text] { width: 100%; min-width: 0; padding: 1px 4px; border: 1px solid #d8dde3; border-radius: 4px; }
+  .route small { grid-column: 2 / 4; color: #6b7280; }
+  .route .rm { padding: 0 6px; }
+  aside h2 { margin: 12px 0 4px; font-size: 12px; color: #6b7280; }
+  .status { padding: 4px 12px; border-top: 1px solid #d8dde3; background: #fff; color: #4b5563; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="draw">新しい線を描く</button>
+  <button id="extend" disabled>選んだ線を延ばす</button>
+  <button id="delLine" disabled>選んだ線を削除</button>
+  <button id="undo" disabled>元に戻す</button>
+  <span class="sp"></span>
+  <button id="open">ファイルを開く</button>
+  <button id="save" class="primary">保存</button>
+</div>
+<div class="main">
+  <aside id="side"></aside>
+  <div id="map"></div>
+</div>
+<div class="status" id="status"></div>
+
+<script src="../website/map/rail.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js" integrity="sha512-x8Bt/82VRs91xVTqHDpQ1t8c4qit3QCRbo9BVqnUsyw5yKqzvL4BAgcz7R34BDCiCwx9ypXPTnxPaNnazQz1ag==" crossorigin="anonymous"></script>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const KINDS = { jr: "JR", subway: "地下鉄", tram: "市電" };
+  const HEADER = [
+    "// 周辺の地図（map.js）に重ねる路線（JR・札幌市営地下鉄・札幌市電）。tools/rail-editor.html で描いた線（下地は OpenStreetMap）。",
+    "// lines は [経度, 緯度] の折れ線の並び。route の kind は jr・subway・tram（map.js の addRail が太さ・破線を決める）",
+    "// 色：南北線・東西線・市電＝OSM の colour、東豊線＝blue に近い青、JR＝自分で決めた緑（JR北海道の公式の値ではない）",
+  ];
+  let routes = structuredClone(window.GM_RAIL ?? []);
+  let sel = { r: 0, l: -1 };
+  let mode = "edit"; // edit | draw
+  let dirty = false;
+  let handle = null; // 保存先（rail.js）
+  let header = HEADER.join("\n") + "\n";
+  const undoStack = [];
+  const r5 = (n) => Math.round(n * 1e5) / 1e5;
+  const line = () => routes[sel.r]?.lines[sel.l];
+  const say = (t) => ($("status").textContent = t);
+  const hint = () =>
+    say(mode === "draw" ? (line() ? "線を延ばす：地図を押すと、押した場所に近い方の端に点を足す。" : "新しい線：地図を押して点を打つ。") + "Enter・Escで終わり、Backspaceで最後の点を消す" : "線を押して選ぶ → 頂点をドラッグ。選んだ線を押すと頂点を足す。頂点のダブルクリック（右クリック）で消す。Ctrl＋Zで戻す");
+
+  const snap = () => {
+    undoStack.push(JSON.stringify(routes));
+    if (undoStack.length > 200) undoStack.shift();
+    dirty = true;
+  };
+  const undo = () => {
+    if (!undoStack.length) return;
+    routes = JSON.parse(undoStack.pop());
+    if (!routes[sel.r]) sel = { r: 0, l: -1 };
+    if (!line()) sel.l = -1;
+    renderSide();
+    refresh();
+  };
+
+  // 地図の見た目はサイトの周辺の地図と同じ（map.js の loadStyle）
+  const style = await (await fetch("https://tiles.openfreemap.org/styles/positron")).json();
+  style.layers = style.layers.filter((l) => !["highway-name-minor", "highway-name-path"].includes(l.id));
+  const other = style.layers.find((l) => l.id === "label_other");
+  if (other) other.filter = ["match", ["get", "class"], ["suburb", "island"], true, false];
+  for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name:nonlatin")) l.layout["text-field"] = ["coalesce", ["get", "name:ja"], ["get", "name"]];
+
+  const map = new maplibregl.Map({ container: "map", style, bounds: [[141.325, 43.04], [141.375, 43.08]], maxZoom: 19, dragRotate: false, doubleClickZoom: false });
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+  // 背景のタイルの読み込みは待たない（スタイルが読めれば線を足せる）
+  if (!map.isStyleLoaded()) await new Promise((ok) => map.once("styledata", ok));
+
+  const EMPTY = { type: "FeatureCollection", features: [] };
+  map.addSource("ln", { type: "geojson", data: EMPTY });
+  map.addSource("vt", { type: "geojson", data: EMPTY });
+  map.addLayer({ id: "ln-casing", type: "line", source: "ln", filter: ["==", ["get", "act"], true], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9 } });
+  map.addLayer({
+    id: "ln",
+    type: "line",
+    source: "ln",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": ["case", ["get", "act"], 5, ["get", "rs"], 4, 3], "line-opacity": ["case", ["get", "rs"], 1, 0.5] },
+  });
+  map.addLayer({ id: "ln-hit", type: "line", source: "ln", paint: { "line-width": 16, "line-opacity": 0 } });
+  map.addLayer({ id: "vt", type: "circle", source: "vt", paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": "#222", "circle-stroke-width": 2 } });
+
+  function refresh() {
+    map.getSource("ln").setData({
+      type: "FeatureCollection",
+      features: routes.flatMap((r, ri) =>
+        r.lines.map((coordinates, li) => ({ type: "Feature", properties: { r: ri, l: li, color: r.color, rs: ri === sel.r, act: ri === sel.r && li === sel.l }, geometry: { type: "LineString", coordinates } })),
+      ),
+    });
+    map.getSource("vt").setData({ type: "FeatureCollection", features: (line() ?? []).map((c, i) => ({ type: "Feature", properties: { i }, geometry: { type: "Point", coordinates: c } })) });
+    $("delLine").disabled = !line();
+    $("undo").disabled = !undoStack.length;
+    $("draw").classList.toggle("on", mode === "draw");
+    $("draw").textContent = mode === "draw" ? "描くのをやめる" : "新しい線を描く";
+    $("extend").disabled = !line() || mode === "draw";
+    map.getCanvas().style.cursor = mode === "draw" ? "crosshair" : "";
+  }
+
+  function renderSide() {
+    $("side").innerHTML =
+      routes
+        .map(
+          (r, i) => `<div class="route${i === sel.r ? " is-sel" : ""}" data-r="${i}">
+            <input type="color" value="${r.color}" data-act="color" title="路線の色">
+            <input type="text" value="${r.name}" data-act="name" title="路線名（地図に線に沿って出る）">
+            <button class="rm" data-act="rm" title="この路線を削除">×</button>
+            <small><select data-act="kind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${k === r.kind ? " selected" : ""}>${v}</option>`).join("")}</select> ${r.lines.length}本・${r.lines.reduce((n, l) => n + l.length, 0)}点</small>
+          </div>`,
+        )
+        .join("") + `<h2>路線を足す</h2><button id="addRoute">＋ 路線を追加</button>`;
+  }
+  $("side").addEventListener("click", (ev) => {
+    const row = ev.target.closest(".route");
+    if (ev.target.id === "addRoute") {
+      snap();
+      routes.push({ id: `route${routes.length + 1}`, name: "新しい路線", color: "#e60012", kind: "jr", lines: [] });
+      sel = { r: routes.length - 1, l: -1 };
+      renderSide();
+      refresh();
+      return;
+    }
+    if (!row) return;
+    const i = +row.dataset.r;
+    if (ev.target.dataset.act === "rm") {
+      if (!confirm(`「${routes[i].name}」を削除しますか？`)) return;
+      snap();
+      routes.splice(i, 1);
+      sel = { r: 0, l: -1 };
+    } else {
+      // 押しただけでは一覧を作り直さない（作り直すと、名前の入力欄や色の選択が閉じて、打てない・変えられなくなる）
+      if (i !== sel.r) {
+        sel = { r: i, l: -1 };
+        $("side").querySelectorAll(".route").forEach((el) => el.classList.toggle("is-sel", +el.dataset.r === sel.r));
+        refresh();
+      }
+      return;
+    }
+    renderSide();
+    refresh();
+  });
+  // 色は選んでいるあいだ地図にすぐ反映する（確定の change まで一覧は作り直さない）
+  let colorSnap = false;
+  $("side").addEventListener("input", (ev) => {
+    if (ev.target.dataset.act !== "color") return;
+    if (!colorSnap) {
+      snap();
+      colorSnap = true;
+    }
+    routes[+ev.target.closest(".route").dataset.r].color = ev.target.value;
+    refresh();
+  });
+  $("side").addEventListener("change", (ev) => {
+    const row = ev.target.closest(".route");
+    if (!row) return;
+    const act = ev.target.dataset.act;
+    if (act === "color") {
+      colorSnap = false;
+      return;
+    }
+    snap();
+    const r = routes[+row.dataset.r];
+    if (act === "name") r.name = ev.target.value;
+    if (act === "kind") r.kind = ev.target.value;
+    renderSide();
+    refresh();
+  });
+
+  // ---- 地図の操作 ----
+  let drag = null;
+  let justDragged = false;
+  const vertexAt = (pt) => map.queryRenderedFeatures(pt, { layers: ["vt"] })[0];
+  map.on("mousedown", "vt", (ev) => {
+    ev.preventDefault();
+    drag = { i: ev.features[0].properties.i, moved: false };
+    map.dragPan.disable();
+  });
+  map.on("mousemove", (ev) => {
+    if (!drag) return;
+    if (!drag.moved) {
+      snap();
+      drag.moved = true;
+    }
+    line()[drag.i] = [r5(ev.lngLat.lng), r5(ev.lngLat.lat)];
+    refresh();
+  });
+  addEventListener("mouseup", () => {
+    if (!drag) return;
+    map.dragPan.enable();
+    justDragged = drag.moved;
+    drag = null;
+    renderSide();
+  });
+  map.on("mouseenter", "vt", () => (map.getCanvas().style.cursor = "grab"));
+  map.on("mouseleave", "vt", () => (map.getCanvas().style.cursor = mode === "draw" ? "crosshair" : ""));
+  const removeVertex = (ev) => {
+    const v = vertexAt(ev.point);
+    if (!v || !line()) return;
+    ev.preventDefault?.();
+    ev.originalEvent?.preventDefault();
+    if (line().length <= 2) return say("頂点は2つ以上必要です（線ごと消すときは「選んだ線を削除」）");
+    snap();
+    line().splice(v.properties.i, 1);
+    renderSide();
+    refresh();
+  };
+  map.on("dblclick", removeVertex);
+  map.on("contextmenu", removeVertex);
+
+  map.on("click", (ev) => {
+    if (justDragged) {
+      justDragged = false;
+      return;
+    }
+    if (vertexAt(ev.point)) return;
+    const p = [r5(ev.lngLat.lng), r5(ev.lngLat.lat)];
+    if (mode === "draw") {
+      snap();
+      if (!line()) {
+        routes[sel.r].lines.push([p]);
+        sel.l = routes[sel.r].lines.length - 1;
+      } else {
+        // 押した場所に近い端（頭か尻）に足す
+        const a = map.project(line()[0]);
+        const b = map.project(line().at(-1));
+        if (Math.hypot(ev.point.x - a.x, ev.point.y - a.y) < Math.hypot(ev.point.x - b.x, ev.point.y - b.y)) line().unshift(p);
+        else line().push(p);
+      }
+      renderSide();
+      refresh();
+      return;
+    }
+    const hit = map.queryRenderedFeatures(ev.point, { layers: ["ln-hit"] });
+    const f = hit.find((h) => h.properties.r === sel.r) ?? hit[0];
+    if (!f) {
+      sel.l = -1;
+      refresh();
+      return;
+    }
+    const { r, l } = f.properties;
+    if (r === sel.r && l === sel.l) {
+      // 選んでいる線を押した：いちばん近い区間に頂点を足す
+      const pts = line().map((c) => map.project(c));
+      let best = { d: Infinity, at: 1 };
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((ev.point.x - a.x) * dx + (ev.point.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const d = Math.hypot(ev.point.x - (a.x + t * dx), ev.point.y - (a.y + t * dy));
+        if (d < best.d) best = { d, at: i + 1 };
+      }
+      snap();
+      line().splice(best.at, 0, p);
+    } else sel = { r, l };
+    renderSide();
+    refresh();
+  });
+
+  $("draw").onclick = () => {
+    mode = mode === "draw" ? "edit" : "draw";
+    if (mode === "draw") sel.l = -1; // 新しい線から描く
+    hint();
+    refresh();
+  };
+  // 選んだ線を延ばす：押した場所に近い方の端に点を足す
+  $("extend").onclick = () => {
+    if (!line()) return;
+    mode = "draw";
+    hint();
+    refresh();
+  };
+  $("delLine").onclick = () => {
+    if (!line()) return;
+    snap();
+    routes[sel.r].lines.splice(sel.l, 1);
+    sel.l = -1;
+    renderSide();
+    refresh();
+  };
+  $("undo").onclick = undo;
+  addEventListener("keydown", (ev) => {
+    if (ev.target.matches("input, select")) return;
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
+      ev.preventDefault();
+      undo();
+    } else if (mode === "draw" && (ev.key === "Enter" || ev.key === "Escape")) {
+      mode = "edit";
+      hint();
+      refresh();
+    } else if (mode === "draw" && ev.key === "Backspace" && line()) {
+      snap();
+      line().pop();
+      if (!line().length) {
+        routes[sel.r].lines.splice(sel.l, 1);
+        sel.l = -1;
+      }
+      renderSide();
+      refresh();
+    }
+  });
+
+  // ---- 開く・保存 ----
+  const parse = (text) => JSON.parse(text.slice(text.indexOf("window.GM_RAIL =") + 16, text.lastIndexOf(";")));
+  const headerOf = (text) => text.split("\n").filter((l) => l.startsWith("//")).join("\n") + "\n";
+  const out = () => header + "window.GM_RAIL = [\n" + routes.map((r) => "  " + JSON.stringify(r)).join(",\n") + "\n];\n";
+  if (!window.showOpenFilePicker) $("open").hidden = true;
+  $("open").onclick = async () => {
+    try {
+      [handle] = await showOpenFilePicker({ id: "rail", types: [{ description: "路線のデータ（rail.js）", accept: { "text/javascript": [".js"] } }] });
+      const text = await (await handle.getFile()).text();
+      routes = parse(text);
+      header = headerOf(text);
+      undoStack.length = 0;
+      sel = { r: 0, l: -1 };
+      dirty = false;
+      renderSide();
+      refresh();
+      say(`${handle.name} を開きました`);
+    } catch (e) {
+      if (e.name !== "AbortError") say(`開けませんでした：${e.message}`);
+    }
+  };
+  $("save").onclick = async () => {
+    try {
+      if (window.showSaveFilePicker) {
+        handle ??= await showSaveFilePicker({ suggestedName: "rail.js", id: "rail", types: [{ description: "路線のデータ（rail.js）", accept: { "text/javascript": [".js"] } }] });
+        const w = await handle.createWritable();
+        await w.write(out());
+        await w.close();
+        say(`${handle.name} に保存しました（website/map/rail.js に上書きしたか確かめて、sw.js の VERSION を上げる）`);
+      } else {
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([out()], { type: "text/javascript" })), download: "rail.js" });
+        a.click();
+        say("rail.js をダウンロードしました（website/map/ に置き換えて、sw.js の VERSION を上げる）");
+      }
+      dirty = false;
+    } catch (e) {
+      if (e.name !== "AbortError") say(`保存できませんでした：${e.message}`);
+    }
+  };
+  addEventListener("beforeunload", (ev) => {
+    if (dirty) ev.preventDefault();
+  });
+
+  renderSide();
+  refresh();
+  hint();
+})();
+</script>
+</body>
+</html>
