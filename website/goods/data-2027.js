@@ -57,7 +57,7 @@ window.GM_DATA = {
   // ウイングベイ・Zepp・クラーク会館はOSM（Nominatim）の座標。SYNC north とチ・カ・ホの2か所はOSMに無く、ユーザーが地図で確かめて教えてくれた座標（2026-11-22）
   osm: {
     label: "地図",
-    bbox: [141.325, 43.04, 141.375, 43.08],
+    bbox: [141.291, 43.028, 141.415, 43.074],
     pins: [
       { letter: "A", theme: "pink", name: "ウイングベイ小樽", at: [43.18391, 141.02273] },
       { letter: "B", theme: "violet", name: "Zepp Sapporo", at: [43.04935, 141.35316] },
