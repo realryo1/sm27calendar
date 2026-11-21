@@ -160,12 +160,38 @@ body { height: 100%; overflow: hidden; }
   font-family: var(--font-display);
   font-size: .85rem;
   color: var(--col-paper);
-  background: var(--brand-gradient);
+  background: linear-gradient(135deg, var(--c-light), var(--c)); /* カレンダーの列色（.theme-○○） */
   box-shadow: 0 2px 6px rgb(79 69 143 / .4);
 }
 .gm-pin b { font-weight: 400; line-height: 1; rotate: 45deg; } /* しずく形を回した分を戻して、文字は立てる */
 .gm-osm .gm-pin__label { padding: 2px 8px; border: 0; border-radius: 999px; font-size: .75rem; font-weight: 900; color: var(--col-ink-primary); box-shadow: 0 1px 4px rgb(79 69 143 / .3); }
 .gm-osm .gm-pin__label::before { display: none; }
+/* 雪ミク電車の現在位置：動く点なので、ピンではなく丸。ラベルは右 */
+.gm-train span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--col-paper);
+  border-radius: 50%;
+  color: var(--col-paper);
+  background: var(--c);
+  box-shadow: 0 2px 6px rgb(79 69 143 / .4);
+}
+/* 進行方向の▲：丸のまわりを回す（map.js が rotate を入れる。北が上） */
+.gm-train__dir { position: absolute; inset: -9px; pointer-events: none; }
+.gm-train__dir::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 8px solid var(--c);
+  filter: drop-shadow(0 0 1px var(--col-paper));
+}
+.gm-osm .gm-train__label { color: var(--c-dark, var(--col-ink-primary)); }
 @media (min-width: 641px) {
   .gm-mapbox.is-osm .gm-floors { margin-left: auto; } /* 凡例・ボタンが無くても、タブは右端のまま */
 }

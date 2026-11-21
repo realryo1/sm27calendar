@@ -650,7 +650,10 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const osmMessage = () => ($osm.innerHTML = `<p class="gm-osm__off">${esc(TEXT.osmOffline)}</p>`);
   async function fillOsm() {
     if (!osm) return;
-    if (lmap) return lmap.invalidateSize(); // 隠していたあいだに枠の大きさが変わっていることがある
+    if (lmap) {
+      lmap.invalidateSize(); // 隠していたあいだに枠の大きさが変わっていることがある
+      return trainTick?.();
+    }
     if (!navigator.onLine) return osmMessage();
     try {
       await loadLeaflet();
@@ -670,11 +673,101 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }).addTo(lmap);
     // ピン：カレンダーの会場の記号（A・B…）と名前
     for (const p of D.osm.pins ?? []) {
-      const icon = L.divIcon({ className: "gm-pin", html: `<span><b>${esc(p.letter)}</b></span>`, iconSize: [28, 28], iconAnchor: [14, 34] }); // しずく形の先（まん中から下へ約20px）が場所
+      const icon = L.divIcon({ className: "gm-pin", html: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span>`, iconSize: [28, 28], iconAnchor: [14, 34] }); // しずく形の先（まん中から下へ約20px）が場所
       L.marker(p.at, { icon, title: p.name }).addTo(lmap).bindTooltip(esc(p.name), { permanent: true, direction: "right", offset: [14, -20], className: "gm-pin__label" });
     }
     new ResizeObserver(() => $osm.clientWidth && lmap.invalidateSize()).observe($osm);
+    trainTick = trainMarker(L, lmap);
+    trainTick();
   }
+  // 雪ミク電車の現在位置（時刻表からの予測。考え方は ../train-view.js と同じ）。運行中だけピンを置き、地図が見えているあいだ15秒ごとに動かす
+  let trainTick = null;
+  function trainMarker(L, lmap) {
+    const T = window.TT_TRAIN;
+    if (!T?.GEO) return () => {};
+    const { toMin, nowJST, weekday } = window.TT_UTIL;
+    const N = T.stations.length;
+    // 線路の折れ線（緯度経度を東西の縮みに合わせて平面にする）と、停留場ごとの始点からの距離
+    const K = Math.cos((43.05 * Math.PI) / 180);
+    const pts = [];
+    const stIdx = [];
+    T.GEO.st.forEach((p, i) => {
+      stIdx[i] = pts.length;
+      pts.push(p, ...(T.GEO.corners[i] ?? []));
+    });
+    const d = (a, b) => Math.hypot(b[0] - a[0], (b[1] - a[1]) * K);
+    const cum = [0];
+    pts.forEach((p, k) => cum.push(cum[k] + d(p, pts[(k + 1) % pts.length])));
+    const stDist = [...stIdx.map((k) => cum[k]), cum[pts.length]];
+    const latlngAt = (pos) => {
+      const i = Math.min(Math.floor(pos), N - 1);
+      const t = stDist[i] + (pos - i) * (stDist[i + 1] - stDist[i]);
+      let k = 0;
+      while (k < pts.length - 1 && cum[k + 1] <= t) k++;
+      const f = (t - cum[k]) / (cum[k + 1] - cum[k]);
+      const a = pts[k];
+      const b = pts[(k + 1) % pts.length];
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    };
+    // 1日分の走行キーポイント { t: 分, pos: 停留場位置 }（pos N は一周して戻った西4丁目）
+    const kpsOf = {};
+    const buildKeypoints = (type) => {
+      const { direction, trips } = T[type];
+      const inner = direction === "inner";
+      const kps = [];
+      trips.forEach((trip) =>
+        trip.forEach((hhmm, r) => {
+          if (!hhmm) return;
+          const t = toMin(hhmm);
+          if (r === 0) {
+            if (kps.length) kps.push({ pos: inner ? 0 : N, t });
+            kps.push({ pos: inner ? N : 0, t });
+          } else kps.push({ pos: inner ? N - r : r, t });
+        }),
+      );
+      return kps;
+    };
+    const locate = (kps, t) => {
+      for (let i = 0; i < kps.length - 1; i++) {
+        const a = kps[i];
+        const b = kps[i + 1];
+        if (a.t <= t && t < b.t) return a.pos === b.pos ? { pos: a.pos, stop: true } : { pos: a.pos + ((b.pos - a.pos) * (t - a.t)) / (b.t - a.t) };
+      }
+      return null; // 始発前・終電後
+    };
+    // 場所を決まった点で示すピンではなく、動いている現在位置の見た目（まわりに広がる輪と、市電の絵）
+    const tram = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 11 4H7a2 2 0 0 0-2 2v9a3 3 0 0 0 2 2.8L5.5 20h2l1-1.5h7l1 1.5h2L17 17.8A3 3 0 0 0 19 15V6a2 2 0 0 0-2-2h-4zM7 7h10v4H7zm2 6.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4m6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4"/></svg>`;
+    const icon = L.divIcon({ className: "gm-train", html: `<span class="theme-indigo">${tram}</span><i class="gm-train__dir theme-indigo"></i>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    let marker = null;
+    return () => {
+      const now = nowJST();
+      // ?at=2027-02-06T12:45 で日時を指定して表示（確認用。カレンダーの雪ミク電車と同じ）
+      const at0 = new URLSearchParams(location.search).get("at")?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/);
+      if (at0) Object.assign(now, { dateId: at0[1], min: toMin(at0[2]) });
+      let loc = null;
+      let type = "weekday";
+      if (now.dateId >= T.period.start && now.dateId <= T.period.end) {
+        const w = weekday(now.dateId);
+        type = w === 0 || w === 6 || T.holidays.includes(now.dateId) ? "holiday" : "weekday";
+        loc = locate((kpsOf[type] ??= buildKeypoints(type)), now.min);
+      }
+      if (!loc) {
+        marker?.remove();
+        marker = null;
+        return;
+      }
+      const at = latlngAt(loc.pos);
+      const name = "雪ミク電車はこのあたりを走行中";
+      if (!marker) marker = L.marker(at, { icon, title: name, zIndexOffset: 1000 }).addTo(lmap).bindTooltip(esc(name), { permanent: true, direction: "right", offset: [16, 0], className: "gm-pin__label gm-train__label" });
+      else marker.setLatLng(at);
+      // 進行方向の▲：少し先の位置との向き（北から時計回り）。外回りは停留場の番号が増える向き、内回りは減る向き
+      const wrap = (p) => ((p % N) + N) % N;
+      const ahead = latlngAt(wrap(loc.pos + (T[type].direction === "outer" ? 0.05 : -0.05)));
+      const deg = (Math.atan2((ahead[1] - at[1]) * K, ahead[0] - at[0]) * 180) / Math.PI;
+      marker.getElement()?.querySelector(".gm-train__dir")?.style.setProperty("rotate", `${deg.toFixed(0)}deg`);
+    };
+  }
+  setInterval(() => osm && !document.hidden && trainTick?.(), 15000);
   addEventListener("online", fillOsm);
   function setOsm(on) {
     if (on === osm) return;
