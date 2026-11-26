@@ -1,7 +1,7 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v77";
+const VERSION = "v78";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
@@ -13,6 +13,17 @@ const FONT_CACHE = "sm27-fonts";
 // URL に版が入っていて中身が変わらないので、キャッシュにあれば取りに行かない。フォントと同じく版の更新でも更新ボタンでも消さない
 const LIB_HOSTS = ["cdnjs.cloudflare.com"];
 const LIB_CACHE = "sm27-lib";
+// 周辺の地図（OpenFreeMap）のスタイル・タイル・フォント・スプライトも、見たぶんだけ保存してオフラインで使う（版の更新でも更新ボタンでも消さない）。
+// タイル・フォント・スプライトは URL に版が入っていて変わらないので、キャッシュにあれば取りに行かない。
+// スタイルとタイルの一覧（TileJSON。週ごとにタイルの版が変わる）はネットワーク優先で、オフラインのときだけ保存済みを返す。増えすぎないよう古い順に削る
+const MAP_HOSTS = ["tiles.openfreemap.org"];
+const MAP_CACHE = "sm27-map";
+const MAP_MAX = 4000;
+const isMapIndex = (p) => p.startsWith("/styles/") || p === "/planet";
+async function trimMap(cache) {
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAP_MAX)).map((k) => cache.delete(k)));
+}
 // 画像（precache.js の PRECACHE_IMAGES）は { パス: 版 } で、版を付けた URL を鍵に別のキャッシュへ持つ。版が同じなら取り直さず、版の更新でも更新ボタンでも消さない
 const IMG_CACHE = "sm27-img";
 const FRESH_MS = 3 * 60 * 1000; // 取って3分以内のキャッシュは取り直さない
@@ -41,7 +52,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sm27-") && k !== CACHE && k !== FONT_CACHE && k !== LIB_CACHE && k !== IMG_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sm27-") && k !== CACHE && k !== FONT_CACHE && k !== LIB_CACHE && k !== IMG_CACHE && k !== MAP_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -59,6 +70,19 @@ self.addEventListener("fetch", (event) => {
         const res = await fetch(req);
         if (res.ok) cache.put(req, res.clone()); // SRI 付き・crossOrigin で読むので CORS の応答（opaque は保存しない）
         return res;
+      })
+    );
+    return;
+  }
+  if (!sameOrigin && MAP_HOSTS.includes(url.hostname)) {
+    event.respondWith(
+      caches.open(MAP_CACHE).then(async (cache) => {
+        const save = (res) => {
+          if (res.ok) cache.put(req, res.clone()).then(() => trimMap(cache));
+          return res;
+        };
+        if (isMapIndex(url.pathname)) return fetch(req).then(save).catch(async () => (await cache.match(req)) || Response.error());
+        return (await cache.match(req)) || fetch(req).then(save);
       })
     );
     return;

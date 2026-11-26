@@ -452,7 +452,7 @@
         if ("serviceWorker" in navigator) await (await navigator.serviceWorker.getRegistration())?.unregister();
       } else {
         // フォント・ライブラリ・画像のキャッシュ（sw.js の FONT_CACHE・LIB_CACHE・IMG_CACHE）は残す
-        if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k !== "sm27-fonts" && k !== "sm27-lib" && k !== "sm27-img").map((k) => caches.delete(k)));
+        if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k !== "sm27-fonts" && k !== "sm27-lib" && k !== "sm27-img" && k !== "sm27-map").map((k) => caches.delete(k)));
         if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
       }
       // サイトのリセット：インストール案内を再び出し、カレンダー・グッズの2カラムの分割率（持ち手）を初期値に戻す

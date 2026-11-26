@@ -628,7 +628,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     setFloorIndex(Math.max(0, TABS.findIndex((t) => t.floor === cur)));
   }
   // 周辺の地図（OpenFreeMap のベクタ地図を MapLibre GL で出し、会場にピンを立てる。拡大縮小・移動は地図の中でできる）。会場マップ・凡例・操作のボタンの代わりに出す（map.css の .is-osm）。
-  // 地図のデータは Service Worker が保存しないので、オフラインでは出せない。MapLibre はタブを開いたときにオンラインなら読み込んで地図を作り、オフラインならその旨を出す（オンラインに戻ったら作る）。
+  // 地図のスタイル・タイル・フォントは Service Worker が見たぶんだけ保存する（sm27-map）ので、一度見た範囲はオフラインでも出る。MapLibre はタブを開いたときに読み込んで地図を作り、読めなければ（保存もなければ）その旨を出す（オンラインに戻ったら作る）。
   // ベクタなので、描く地名を選べる（丁目・条の細かい地名を出さず、Positron の淡い配色で、道路名は日本語だけ・大きな道路だけ）。キー不要・無料（出典の表示が条件）
   const MAPLIBRE = {
     js: ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js", "sha512-x8Bt/82VRs91xVTqHDpQ1t8c4qit3QCRbo9BVqnUsyw5yKqzvL4BAgcz7R34BDCiCwx9ypXPTnxPaNnazQz1ag=="],
@@ -693,7 +693,6 @@ window.GM_MAP = (D, L, { onActivate }) => {
       return trainTick?.();
     }
     if (osmLoading) return;
-    if (!navigator.onLine) return osmMessage();
     osmLoading = true;
     let style;
     try {
