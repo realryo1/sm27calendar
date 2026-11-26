@@ -207,6 +207,9 @@ body { height: 100%; overflow: hidden; }
   border-bottom: 8px solid var(--c);
   filter: drop-shadow(0 0 1px var(--col-paper));
 }
+/* 運行していないとき（お休み中）：▲は出さず、丸を灰色にする */
+.gm-train.is-rest .gm-train__dir { display: none; }
+.gm-train.is-rest span { background: var(--col-ink-secondary, #8b8aa0); }
 /* ラベルは左に出す（右は会場のピンの名前と重なりやすい） */
 .gm-osm .gm-train__label { left: auto; right: 100%; margin: 0 6px 0 0; color: var(--c-dark, var(--col-ink-primary)); }
 @media (min-width: 641px) {

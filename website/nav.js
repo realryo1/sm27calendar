@@ -97,7 +97,7 @@
     if (it.url) {
       const src = srcOf(it);
       if (isExt) extOf.set($v, { label: it.label, src, origin: new URL(src).origin });
-      else $v.innerHTML = `<iframe class="app-view__frame" src="${esc(src)}" title="${esc(it.label)}"></iframe>`;
+      else $v.innerHTML = `<iframe class="app-view__frame" allow="geolocation" src="${esc(src)}" title="${esc(it.label)}"></iframe>`;
     }
     document.body.append($v);
     views.set(it.id, $v);

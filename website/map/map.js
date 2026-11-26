@@ -711,6 +711,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     lmap.touchZoomRotate.disableRotation();
     lmap.keyboard.disableRotation();
     lmap.addControl(new ML.NavigationControl({ showCompass: false }), "top-right");
+    // 現在地：ボタンを押すと位置情報の許可を求め、青い点（と精度の円）を出して追う。地図を動かすと追うのをやめる。位置は端末の中だけで使い、送らない
+    lmap.addControl(new ML.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 16 } }), "top-right");
     lmap.once("load", () => addRail(lmap));
     // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所
     for (const p of D.osm.pins ?? []) {
@@ -781,6 +783,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const name = "雪ミク電車はこのあたりを走行中";
     const el = Object.assign(document.createElement("div"), { className: "gm-train", title: name, innerHTML: `<span class="theme-indigo">${tram}</span><i class="gm-train__dir theme-indigo"></i><em class="gm-pin__label gm-train__label">${name}</em>` });
     const $dir = el.querySelector(".gm-train__dir");
+    const $label = el.querySelector(".gm-train__label");
+    const REST = { name: "雪ミク電車はお休み中", at: [43.03044406507684, 141.3363421890199] };
     let marker = null;
     return () => {
       const now = nowJST();
@@ -794,9 +798,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
         type = w === 0 || w === 6 || T.holidays.includes(now.dateId) ? "holiday" : "weekday";
         loc = locate((kpsOf[type] ??= buildKeypoints(type)), now.min);
       }
-      if (!loc) {
-        marker?.remove();
-        marker = null;
+      // 運行していないとき（期間外・始発前・終電後）は、車庫の位置に「お休み中」を出す
+      const rest = !loc;
+      el.classList.toggle("is-rest", rest);
+      el.title = $label.textContent = rest ? REST.name : name;
+      if (rest) {
+        marker ??= new ML.Marker({ element: el }).setLngLat([REST.at[1], REST.at[0]]).addTo(lmap);
+        marker.setLngLat([REST.at[1], REST.at[0]]);
         return;
       }
       const at = latlngAt(loc.pos);
