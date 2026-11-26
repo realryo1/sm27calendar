@@ -226,7 +226,7 @@ window.TT_DATA = {
       fan: true,
       address: "北海道札幌市北区北8条西7丁目",
       station: "JR北海道「札幌駅」",
-      price: "未発表",
+      price: "無料",
       theme: "gold",
       days: ["2027-02-06"],
       official: false,
@@ -234,16 +234,17 @@ window.TT_DATA = {
       tentative: "end",
       // 予定の中に終演時刻を別の行で出す（仮の終演は「（目安）」を付ける）
       showEnd: true,
-      note: "<strong>ファン主催の非公式イベントです。</strong><br>終演時刻はあくまで目安です。<br>北海道大学ボーカロイド同好会様からの掲載許可を頂いています。",
+      note: "<strong>ファン主催の非公式イベントです。</strong><br>終演時刻はあくまで目安です。<br>北海道大学ボーカロイド同好会様からの掲載許可を頂いています。<br>昼・夜公演双方、当日券が一定数用意される予定。",
       links: [
+        { label: "チケット（ライブポケット）", url: "https://livepocket.jp/t/a70rn" },
         { label: "開催告知ポスト", url: "https://x.com/HatsuneGinkasai/status/2112861563627679930" },
         { label: "時間発表ポスト", url: "https://x.com/HatsuneGinkasai/status/2119006961656033512" },
         { label: "北海道大学ボーカロイド同好会 X", url: "https://x.com/Hokkaidouniv_VC" },
       ],
-      // 昼・夜の2公演（開場は各1時間前）
+      // 昼・夜の2公演（開場は各1時間前）。チケットの受付状況は主催者のお知らせどおり
       sessions: [
-        { id: "ginkasai-day", sub: "昼公演", open: "12:30", start: "13:30", end: "15:00" },
-        { id: "ginkasai-night", sub: "夜公演", open: "16:30", start: "17:30", end: "20:00", lead: "前半にキャラクターによる30分〜1時間程度のDJライブを予定しています。" },
+        { id: "ginkasai-day", sub: "昼公演", open: "12:30", start: "13:30", end: "15:00", lead: "前売りチケット受付中" },
+        { id: "ginkasai-night", sub: "夜公演", open: "16:30", start: "17:30", end: "20:00", lead: "前半にキャラクターによる30分〜1時間程度のDJライブを予定しています。<br>前売りチケットの受付は終了しました。" },
       ],
     },
     {
