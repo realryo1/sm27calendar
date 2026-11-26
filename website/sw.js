@@ -1,7 +1,7 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v80";
+const VERSION = "v81";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
@@ -20,9 +20,32 @@ const MAP_HOSTS = ["tiles.openfreemap.org"];
 const MAP_CACHE = "sm27-map";
 const MAP_MAX = 4000;
 const isMapIndex = (p) => p.startsWith("/styles/") || p === "/planet";
+// ピン（会場）から MAP_FAR_KM より遠いタイルは、見た後でも捨てる（会場から離れた範囲は使わないため）。ピンの座標は precache.js の MAP_PINS
+const MAP_FAR_KM = 50;
+const TILE_RE = /\/(\d+)\/(\d+)\/(\d+)\.pbf$/; // タイル（z/x/y）。フォント・スプライト・TileJSON は対象外
+const kmBetween = ([la1, lo1], [la2, lo2]) => {
+  const r = Math.PI / 180;
+  const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+};
+// タイルの中心（緯度経度）。Web メルカトルの式
+const tileCenter = (z, x, y) => {
+  const n = 2 ** z;
+  return [(Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / n))) * 180) / Math.PI, ((x + 0.5) / n) * 360 - 180];
+};
+const tileFar = (k) => {
+  const pins = self.MAP_PINS ?? [];
+  const m = new URL(k.url).pathname.match(TILE_RE);
+  if (!m || !pins.length) return false;
+  const c = tileCenter(+m[1], +m[2], +m[3]);
+  return pins.every((p) => kmBetween(c, p) > MAP_FAR_KM);
+};
 async function trimMap(cache) {
   const keys = await cache.keys();
-  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAP_MAX)).map((k) => cache.delete(k)));
+  const far = new Set(keys.filter(tileFar));
+  await Promise.all([...far].map((k) => cache.delete(k)));
+  const rest = keys.filter((k) => !far.has(k));
+  await Promise.all(rest.slice(0, Math.max(0, rest.length - MAP_MAX)).map((k) => cache.delete(k)));
 }
 // 画像（precache.js の PRECACHE_IMAGES）は { パス: 版 } で、版を付けた URL を鍵に別のキャッシュへ持つ。版が同じなら取り直さず、版の更新でも更新ボタンでも消さない
 const IMG_CACHE = "sm27-img";
