@@ -451,14 +451,7 @@
         if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k.startsWith("sm27-")).map((k) => caches.delete(k)));
         if ("serviceWorker" in navigator) await (await navigator.serviceWorker.getRegistration())?.unregister();
       } else {
-        // 地図のスタイル・タイルの一覧（sw.js の MAP_CACHE のうち /styles/ と /planet）は、ふだんは保存済みを使うので、ここで取り直す。
-        // 取れなくてもサイトの更新は止めない（保存済みのまま）
-        if ("caches" in window) {
-          const mapCache = await caches.open("sm27-map");
-          const idx = (await mapCache.keys()).filter((r) => /^\/(styles\/|planet$)/.test(new URL(r.url).pathname));
-          await Promise.all(idx.map((r) => fetch(r.url, { cache: "no-cache" }).then((res) => res.ok && mapCache.put(r.url, res)).catch(() => {})));
-        }
-        // フォント・ライブラリ・画像のキャッシュ（sw.js の FONT_CACHE・LIB_CACHE・IMG_CACHE）は残す
+        // フォント・ライブラリ・画像・地図のキャッシュ（sw.js の FONT_CACHE・LIB_CACHE・IMG_CACHE・MAP_CACHE）は残す。地図の更新は、地図の右上の歯車の「地図の保存」（map/offline.js）で行う
         if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k !== "sm27-fonts" && k !== "sm27-lib" && k !== "sm27-img" && k !== "sm27-map").map((k) => caches.delete(k)));
         if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
       }

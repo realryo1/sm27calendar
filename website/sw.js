@@ -1,7 +1,7 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v82";
+const VERSION = "v84";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
@@ -13,55 +13,63 @@ const FONT_CACHE = "sm27-fonts";
 // URL に版が入っていて中身が変わらないので、キャッシュにあれば取りに行かない。フォントと同じく版の更新でも更新ボタンでも消さない
 const LIB_HOSTS = ["cdnjs.cloudflare.com"];
 const LIB_CACHE = "sm27-lib";
-// 周辺の地図（OpenFreeMap）のスタイル・タイル・フォント・スプライトも、見たぶんだけ保存してオフラインで使う（版の更新でも更新ボタンでも消さない）。
-// どれもキャッシュにあれば取りに行かない（回線が細いときに待たせないため）。スタイルとタイルの一覧（TileJSON。週ごとにタイルの版が変わる）は更新ボタンのときだけ取り直す。
-// タイルは版を外した URL（/planet/z/x/y.pbf）を鍵にして、タイルの一覧の版が変わっても保存済みを使う（版が変わるたびに全部取り直さないため）。増えすぎないよう古い順に削る
+// 周辺の地図（OpenFreeMap）のスタイル・タイル・フォント・スプライトも保存してオフラインで使う（版の更新でも更新ボタンでも消さない）。
+// どれもキャッシュにあれば取りに行かない（回線が細いときに待たせないため）。スタイルとタイルの一覧（TileJSON。週ごとにタイルの版が変わる）とタイルは、「地図の保存」の「地図を更新」（map/offline.js）のときだけ取り直す。
+// タイルは map/tiles.js の MAP_TILES（拡大率14。tools/map-tiles-editor.html で選ぶ）とその親（拡大率0〜13）だけを保存し、ほかは見ても保存しない。
+// 見たタイルを保存するかと、範囲のタイルをまとめて取得するのは、地図の右上の歯車（map/offline.js）で決める。
+// タイルはセットと版を外した URL（/tiles/z/x/y.pbf）を鍵にして、タイルの一覧の版が変わっても保存済みを使う（版が変わるたびに全部取り直さないため）
+importScripts("map/tiles.js"); // self.MAP_TILES
 const MAP_HOSTS = ["tiles.openfreemap.org"];
 const MAP_CACHE = "sm27-map";
-const MAP_MAX = 4000;
-const TILE_VER_RE = /^\/planet\/[^/]+\/(\d+\/\d+\/\d+\.pbf)$/; // /planet/<版>/z/x/y.pbf
+const TILE_Z = 14;
+// タイルの URL は /<セット>/<版>/z/x/y.pbf（セットは planet。OpenFreeMap が予備の backup_planet に切り替えることがある）。
+// 鍵はセットと版を外した /tiles/z/x/y.pbf にする（v82〜83 の /planet/z/x/y.pbf も同じ鍵に移す）
+const TILE_PATH_RE = /^\/([a-z_]+)\/(?:([^/]+)\/)?(\d+\/\d+\/\d+\.pbf)$/;
+const TILE_RE = /^\/tiles\/(\d+)\/(\d+)\/(\d+)\.pbf$/; // 鍵
 const mapKey = (url) => {
-  const m = new URL(url).pathname.match(TILE_VER_RE);
-  return m ? `${new URL(url).origin}/planet/${m[1]}` : url;
+  const m = new URL(url).pathname.match(TILE_PATH_RE);
+  return m ? `${new URL(url).origin}/tiles/${m[3]}` : url;
 };
-// ピン（会場）から MAP_FAR_KM より遠いタイルは、見た後でも捨てる（会場から離れた範囲は使わないため）。ピンの座標は precache.js の MAP_PINS
-const MAP_FAR_KM = 50;
-const TILE_RE = /\/(\d+)\/(\d+)\/(\d+)\.pbf$/; // タイル（z/x/y）。フォント・スプライト・TileJSON は対象外
-const kmBetween = ([la1, lo1], [la2, lo2]) => {
-  const r = Math.PI / 180;
-  const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-};
-// タイルの中心（緯度経度）。Web メルカトルの式
-const tileCenter = (z, x, y) => {
-  const n = 2 ** z;
-  return [(Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / n))) * 180) / Math.PI, ((x + 0.5) / n) * 360 - 180];
-};
-const tileFar = (k) => {
-  const pins = self.MAP_PINS ?? [];
-  const m = new URL(k.url).pathname.match(TILE_RE);
-  if (!m || !pins.length) return false;
-  const c = tileCenter(+m[1], +m[2], +m[3]);
-  return pins.every((p) => kmBetween(c, p) > MAP_FAR_KM);
-};
-async function trimMap(cache) {
-  const keys = await cache.keys();
-  const far = new Set(keys.filter(tileFar));
-  await Promise.all([...far].map((k) => cache.delete(k)));
-  const rest = keys.filter((k) => !far.has(k));
-  await Promise.all(rest.slice(0, Math.max(0, rest.length - MAP_MAX)).map((k) => cache.delete(k)));
+// タイルに、どちらで保存したか（auto：見て自動で、dl：まとめてダウンロード）と地図データの版（版つきの URL から）の印を付ける。
+// 「地図の保存」（map/offline.js）の内訳の棒が使う
+const tileVer = (url) => new URL(url).pathname.match(TILE_PATH_RE)?.[2] ?? "";
+async function markTile(res, src, ver) {
+  const headers = new Headers(res.headers);
+  headers.set("x-sm27-src", src);
+  if (ver) headers.set("x-sm27-ver", ver);
+  return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers });
 }
-// v81 までは版つきの URL でタイルを保存していたので、版を外した鍵に移す
-async function migrateMap() {
-  const cache = await caches.open(MAP_CACHE);
+// 保存するタイル（"z/x/y"）：選んだ拡大率14のタイルと、それを含む拡大率0〜13のタイル
+const MAP_KEEP = new Set(
+  (self.MAP_TILES ?? []).flatMap((t) => {
+    const [x, y] = t.split("/").map(Number);
+    return Array.from({ length: TILE_Z + 1 }, (_, z) => `${z}/${x >> (TILE_Z - z)}/${y >> (TILE_Z - z)}`);
+  })
+);
+const tileOf = (url) => new URL(url).pathname.match(TILE_RE)?.slice(1).join("/"); // 鍵が タイルなら "z/x/y"
+// 選んでいないタイルを捨てる（タイル以外は残す）
+async function trimMap(cache) {
+  await Promise.all((await cache.keys()).filter((k) => tileOf(k.url) && !MAP_KEEP.has(tileOf(k.url))).map((k) => cache.delete(k)));
+}
+// v81 までは版つきの URL、v83 までは /planet/z/x/y.pbf でタイルを保存していたので、今の鍵に移す
+async function migrateMap(cache) {
   for (const k of await cache.keys()) {
     const key = mapKey(k.url);
     if (key === k.url) continue;
     const res = await cache.match(k);
-    if (res && !(await cache.match(key))) await cache.put(key, res);
+    if (res && !(await cache.match(key))) await cache.put(key, await markTile(res, "auto", tileVer(k.url)));
     await cache.delete(k);
   }
 }
+// 地図の保存の設定（map/offline.js が書く。{ auto: 見たタイルを保存するか, downloadedAt }）。無ければ保存する
+const MAP_SETTINGS = "https://tiles.openfreemap.org/.sm27/settings";
+const mapAuto = async (cache) => {
+  try {
+    return (await (await cache.match(MAP_SETTINGS))?.json())?.auto !== false;
+  } catch {
+    return true;
+  }
+};
 // 画像（precache.js の PRECACHE_IMAGES）は { パス: 版 } で、版を付けた URL を鍵に別のキャッシュへ持つ。版が同じなら取り直さず、版の更新でも更新ボタンでも消さない
 const IMG_CACHE = "sm27-img";
 const FRESH_MS = 3 * 60 * 1000; // 取って3分以内のキャッシュは取り直さない
@@ -91,7 +99,9 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sm27-") && k !== CACHE && k !== FONT_CACHE && k !== LIB_CACHE && k !== IMG_CACHE && k !== MAP_CACHE).map((k) => caches.delete(k))))
-      .then(() => migrateMap().catch(() => {}))
+      .then(() => caches.open(MAP_CACHE))
+      .then((cache) => migrateMap(cache).then(() => trimMap(cache)))
+      .catch(() => {})
       .then(() => self.clients.claim())
   );
 });
@@ -117,13 +127,20 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(MAP_CACHE).then(async (cache) => {
         const key = mapKey(req.url);
-        const save = (res) => {
-          if (res.ok) cache.put(key, res.clone()).then(() => trimMap(cache));
+        const tile = tileOf(key);
+        // タイルは、範囲の中で、自動で保存するときだけ保存する。タイル以外（スタイル・一覧・フォント・スプライト）はいつも保存する
+        const save = async (res) => {
+          if (!res.ok) return res;
+          if (!tile) cache.put(key, res.clone());
+          else if (MAP_KEEP.has(tile) && (await mapAuto(cache))) markTile(res.clone(), "auto", tileVer(req.url)).then((r) => cache.put(key, r));
           return res;
         };
-        // 更新ボタン（app.js の hardRefresh）がスタイル・タイルの一覧を取り直すときだけ、保存済みを返さず取りに行く
-        if (req.cache === "no-cache" || req.cache === "reload") return fetch(req).then(save);
-        return (await cache.match(key)) || fetch(req).then(save);
+        // 取れない（オフラインで保存のない範囲など）タイル・フォントは、空（204）で返す。地図は空のタイル・文字なしとして描き、エラーを大量に出さない
+        // （オンラインに戻ったら map.js が読み直す）。スタイル・一覧・スプライトはネットワークのエラーのまま（地図は「表示できません」を出す）
+        const net = () => fetch(req).then(save).catch(() => (tile || url.pathname.startsWith("/fonts/") ? new Response(null, { status: 204 }) : Response.error()));
+        // 「地図の保存」（map/offline.js）が取り直すときだけ、保存済みを返さず取りに行く。保存は offline.js が印を付けて行うので、ここでは保存しない
+        if (req.cache === "no-cache" || req.cache === "reload") return fetch(req).catch(() => (tile ? new Response(null, { status: 204 }) : Response.error()));
+        return (await cache.match(key)) || net();
       })
     );
     return;

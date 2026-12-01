@@ -681,6 +681,26 @@ window.GM_MAP = (D, L, { onActivate }) => {
       });
     }
   }
+  // 地図を保存する範囲（sw.js が保存する、tiles.js の MAP_TILES。拡大率14のタイル）の外周を、薄い灰色の線で描く。
+  // タイルの4辺のうち、となりのタイルを選んでいない辺だけを線にする
+  function addCacheRange(map) {
+    const tiles = new Set(self.MAP_TILES ?? []);
+    if (!tiles.size) return;
+    const n = 2 ** 14;
+    const lon = (x) => (x / n) * 360 - 180;
+    const lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+    const lines = [];
+    for (const t of tiles) {
+      const [x, y] = t.split("/").map(Number);
+      if (!tiles.has(`${x}/${y - 1}`)) lines.push([[lon(x), lat(y)], [lon(x + 1), lat(y)]]);
+      if (!tiles.has(`${x}/${y + 1}`)) lines.push([[lon(x), lat(y + 1)], [lon(x + 1), lat(y + 1)]]);
+      if (!tiles.has(`${x - 1}/${y}`)) lines.push([[lon(x), lat(y)], [lon(x), lat(y + 1)]]);
+      if (!tiles.has(`${x + 1}/${y}`)) lines.push([[lon(x + 1), lat(y)], [lon(x + 1), lat(y + 1)]]);
+    }
+    const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
+    map.addSource("cache-range", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines } } });
+    map.addLayer({ id: "cache-range", type: "line", source: "cache-range", layout: { "line-cap": "round" }, paint: { "line-color": "#bbb", "line-width": 1.5 } }, under);
+  }
   const $osm = $("gmOsm");
   let osm = false;
   let lmap = null;
@@ -710,10 +730,15 @@ window.GM_MAP = (D, L, { onActivate }) => {
     lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false });
     lmap.touchZoomRotate.disableRotation();
     lmap.keyboard.disableRotation();
+    // 地図の保存の設定（offline.js）：右上の一番上。キャッシュの使えないブラウザでは出さない
+    if (window.GM_MAP_OFFLINE?.supported) lmap.addControl(window.GM_MAP_OFFLINE.control(), "top-right");
     lmap.addControl(new ML.NavigationControl({ showCompass: false }), "top-right");
     // 現在地：ボタンを押すと位置情報の許可を求め、青い点（と精度の円）を出して追う。地図を動かすと追うのをやめる。位置は端末の中だけで使い、送らない
     lmap.addControl(new ML.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 16 } }), "top-right");
-    lmap.once("load", () => addRail(lmap));
+    lmap.once("load", () => {
+      addCacheRange(lmap);
+      addRail(lmap);
+    });
     // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所
     for (const p of D.osm.pins ?? []) {
       const el = Object.assign(document.createElement("div"), { className: "gm-pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="gm-pin__label">${esc(p.name)}</em>` });
@@ -819,6 +844,11 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }
   setInterval(() => osm && !document.hidden && trainTick?.(), 15000);
   addEventListener("online", fillOsm);
+  // オフラインのあいだ取れなかったタイルは、sw.js が空で返していて地図が空のまま覚えているので、オンラインに戻ったら読み直す
+  addEventListener("online", () => {
+    if (!lmap) return;
+    for (const [id, s] of Object.entries(lmap.getStyle().sources)) if (s.type === "vector" && s.url) lmap.getSource(id)?.setUrl?.(s.url);
+  });
   function setOsm(on) {
     if (on === osm) return;
     osm = on;

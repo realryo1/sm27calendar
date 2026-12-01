@@ -21,17 +21,6 @@ self.PRECACHE = [
   "manifest.webmanifest",
 ];
 
-// 周辺の地図（sw.js）が、ピンから遠いタイルを捨てるために使う会場の座標（[緯度, 経度]）。
-// goods/data-2027.js の osm.pins の at と揃える（会場を変えたらここも変える）。
-self.MAP_PINS = [
-  [43.18391, 141.02273],
-  [43.04935, 141.35316],
-  [43.057105, 141.350519],
-  [43.064278, 141.35084],
-  [43.062695, 141.351727],
-  [43.06962, 141.34344],
-];
-
 // 画像の一覧（{ パス: 版 }）。コードとは別の長持ちのキャッシュ（sm27-img）に持ち、更新ボタンでも版が同じなら取り直さない。
 // 画像を置き換えたら、その行の版を上げる（上げないと端末に古い画像が残る）。追加・削除したときは、この一覧と sw.js の VERSION を更新する。
 self.PRECACHE_IMAGES = {
@@ -66,5 +55,7 @@ self.PRECACHE_GOODS = [
   "map/map.css",
   "map/map.js",
   "map/rail.js",
+  "map/tiles.js",
+  "map/offline.js",
 ];
 if (self.SM27_SITE !== "pages") self.PRECACHE.push(...self.PRECACHE_GOODS);

@@ -1,0 +1,240 @@
+<!doctype html>
+<!-- 地図を保存するタイルのエディタ。website/map/tiles.js（周辺の地図でオフライン用に保存する、拡大率14のタイルの一覧）を、地図の上で選んで書き戻す。
+     手元専用（tools/ はデプロイしない）。Chrome・Edge で開く（file:// でも LiveServer でも可）。地図はサイトと同じ OpenFreeMap（MapLibre GL）。
+     使い方：タイルを押すと選ぶ・外す。Shift＋ドラッグで四角の範囲を選び、Alt＋ドラッグで四角の範囲を外す。Ctrl＋Zで戻す。
+     マス目は拡大率10以上で出る。「保存」で tiles.js に書き戻す（sw.js の VERSION を上げるのは別） -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地図を保存するタイルのエディタ</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css" integrity="sha512-6AYkNPc8EvA9WwC0CvbRQHWpK1zV1+QeW+lVBfYqN2zTfG9IfWMRMyUDOw6GdF5US0poI/C/pz8tkiL+nfmYHg==" crossorigin="anonymous">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-rows: auto 1fr auto; font: 13px/1.5 system-ui, "Noto Sans JP", sans-serif; color: #1f2328; background: #f6f7f9; }
+  button { font: inherit; padding: 3px 10px; border: 1px solid #c9ced6; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover:not(:disabled) { background: #eef3fd; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { border-color: #1a73e8; background: #1a73e8; color: #fff; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 12px; border-bottom: 1px solid #d8dde3; background: #fff; }
+  .bar .sp { flex: 1; }
+  #map { min-height: 0; }
+  .status { padding: 4px 12px; border-top: 1px solid #d8dde3; background: #fff; color: #4b5563; }
+  .pin { padding: 1px 6px; border-radius: 10px; background: #e5489b; color: #fff; font-weight: 700; font-size: 12px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <span id="count"></span>
+  <button id="undo" disabled>元に戻す</button>
+  <button id="clear">すべて外す</button>
+  <span class="sp"></span>
+  <button id="open">ファイルを開く</button>
+  <button id="save" class="primary">保存</button>
+</div>
+<div id="map"></div>
+<div class="status" id="status"></div>
+
+<script src="../website/map/tiles.js"></script>
+<script src="../website/map/rail.js"></script>
+<script src="../website/goods/data-2027.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js" integrity="sha512-x8Bt/82VRs91xVTqHDpQ1t8c4qit3QCRbo9BVqnUsyw5yKqzvL4BAgcz7R34BDCiCwx9ypXPTnxPaNnazQz1ag==" crossorigin="anonymous"></script>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const Z = 14;
+  const N = 2 ** Z;
+  const GRID_MIN_ZOOM = 10;
+  const HEADER = [
+    "// 周辺の地図で保存するタイル（拡大率14の \"x/y\"）。tools/map-tiles-editor.html で地図の上で選んで書き戻す。",
+    "// sw.js はこのタイルとその親（拡大率0〜13）だけを sm27-map に保存する（まとめてダウンロードは offline.js）。map.js は選んだ範囲の外周を描く",
+  ].join("\n");
+  let tiles = new Set(self.MAP_TILES ?? []);
+  let dirty = false;
+  let handle = null; // 保存先（tiles.js）
+  const undoStack = [];
+  const say = (t) => ($("status").textContent = t);
+  const HINT = "押して選ぶ・外す。Shift＋ドラッグで四角を選ぶ、Alt＋ドラッグで四角を外す。Ctrl＋Zで戻す。マス目は拡大率10以上で出る";
+
+  // タイル番号と経緯度（Web メルカトル）
+  const lon = (x) => (x / N) * 360 - 180;
+  const lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / N))) * 180) / Math.PI;
+  const tileAt = ({ lng, lat: la }) => {
+    const r = (la * Math.PI) / 180;
+    return [Math.floor(((lng + 180) / 360) * N), Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * N)];
+  };
+  const square = (x, y) => [[[lon(x), lat(y)], [lon(x + 1), lat(y)], [lon(x + 1), lat(y + 1)], [lon(x), lat(y + 1)], [lon(x), lat(y)]]];
+  // 保存するタイルの数（拡大率0〜13の親を含む）
+  const total = () => new Set([...tiles].flatMap((t) => { const [x, y] = t.split("/").map(Number); return Array.from({ length: Z + 1 }, (_, z) => `${z}/${x >> (Z - z)}/${y >> (Z - z)}`); })).size;
+
+  const snap = () => {
+    undoStack.push([...tiles]);
+    if (undoStack.length > 200) undoStack.shift();
+    dirty = true;
+  };
+
+  // 地図の見た目はサイトの周辺の地図と同じ（map.js の loadStyle）
+  const style = await (await fetch("https://tiles.openfreemap.org/styles/positron")).json();
+  style.layers = style.layers.filter((l) => !["highway-name-minor", "highway-name-path"].includes(l.id));
+  const other = style.layers.find((l) => l.id === "label_other");
+  if (other) other.filter = ["match", ["get", "class"], ["suburb", "island"], true, false];
+  for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name:nonlatin")) l.layout["text-field"] = ["coalesce", ["get", "name:ja"], ["get", "name"]];
+
+  const [w, s, e, n] = window.GM_DATA?.osm?.bbox ?? [141.291, 43.028, 141.415, 43.074];
+  const map = new maplibregl.Map({ container: "map", style, bounds: [[w, s], [e, n]], maxZoom: 19, dragRotate: false, boxZoom: false, doubleClickZoom: false });
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+  if (!map.isStyleLoaded()) await new Promise((ok) => map.once("styledata", ok));
+
+  // 会場のピンと路線（選ぶときの目安）
+  for (const p of window.GM_DATA?.osm?.pins ?? []) new maplibregl.Marker({ element: Object.assign(document.createElement("div"), { className: "pin", textContent: p.letter, title: p.name }) }).setLngLat([p.at[1], p.at[0]]).addTo(map);
+  const EMPTY = { type: "FeatureCollection", features: [] };
+  map.addSource("rail", { type: "geojson", data: { type: "FeatureCollection", features: (window.GM_RAIL ?? []).map((r) => ({ type: "Feature", properties: { color: r.color }, geometry: { type: "MultiLineString", coordinates: r.lines } })) } });
+  map.addLayer({ id: "rail", type: "line", source: "rail", paint: { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.6 } });
+  map.addSource("sel", { type: "geojson", data: EMPTY });
+  map.addSource("grid", { type: "geojson", data: EMPTY });
+  map.addSource("drag", { type: "geojson", data: EMPTY });
+  map.addLayer({ id: "sel", type: "fill", source: "sel", paint: { "fill-color": "#1a73e8", "fill-opacity": 0.25 } });
+  map.addLayer({ id: "grid", type: "line", source: "grid", paint: { "line-color": "#888", "line-width": 0.5, "line-opacity": 0.6 } });
+  map.addLayer({ id: "drag", type: "fill", source: "drag", paint: { "fill-color": ["case", ["get", "add"], "#1a73e8", "#e53935"], "fill-opacity": 0.35, "fill-outline-color": "#222" } });
+
+  function refresh() {
+    map.getSource("sel").setData({ type: "FeatureCollection", features: [...tiles].map((t) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: square(...t.split("/").map(Number)) } })) });
+    $("count").textContent = `${tiles.size}枚（親を含めて${total()}枚を保存）`;
+    $("undo").disabled = !undoStack.length;
+  }
+  // 見えている範囲のマス目（拡大率14のタイルの境）
+  function drawGrid() {
+    if (map.getZoom() < GRID_MIN_ZOOM) return map.getSource("grid").setData(EMPTY);
+    const b = map.getBounds();
+    const [x0, y0] = tileAt(b.getNorthWest());
+    const [x1, y1] = tileAt(b.getSouthEast());
+    const lines = [];
+    for (let x = x0; x <= x1 + 1; x++) lines.push([[lon(x), lat(y0)], [lon(x), lat(y1 + 1)]]);
+    for (let y = y0; y <= y1 + 1; y++) lines.push([[lon(x0), lat(y)], [lon(x1 + 1), lat(y)]]);
+    map.getSource("grid").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines } });
+  }
+  map.on("moveend", drawGrid);
+
+  // 押す：1枚を選ぶ・外す
+  let dragged = false;
+  map.on("click", (ev) => {
+    if (dragged) return (dragged = false);
+    if (map.getZoom() < GRID_MIN_ZOOM) return say("拡大率10以上で選べます");
+    const t = tileAt(ev.lngLat).join("/");
+    snap();
+    tiles.has(t) ? tiles.delete(t) : tiles.add(t);
+    refresh();
+  });
+  // Shift＋ドラッグ：四角を選ぶ、Alt＋ドラッグ：四角を外す
+  let drag = null;
+  const rect = (a, b) => {
+    const out = [];
+    for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) for (let y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++) out.push(`${x}/${y}`);
+    return out;
+  };
+  map.on("mousedown", (ev) => {
+    const o = ev.originalEvent;
+    if (o.button !== 0 || !(o.shiftKey || o.altKey)) return;
+    ev.preventDefault();
+    map.dragPan.disable();
+    drag = { from: tileAt(ev.lngLat), to: tileAt(ev.lngLat), add: o.shiftKey };
+  });
+  map.on("mousemove", (ev) => {
+    if (!drag) return;
+    drag.to = tileAt(ev.lngLat);
+    map.getSource("drag").setData({ type: "FeatureCollection", features: rect(drag.from, drag.to).map((t) => ({ type: "Feature", properties: { add: drag.add }, geometry: { type: "Polygon", coordinates: square(...t.split("/").map(Number)) } })) });
+  });
+  addEventListener("mouseup", () => {
+    if (!drag) return;
+    snap();
+    for (const t of rect(drag.from, drag.to)) drag.add ? tiles.add(t) : tiles.delete(t);
+    drag = null;
+    dragged = true;
+    setTimeout(() => (dragged = false), 0);
+    map.getSource("drag").setData(EMPTY);
+    map.dragPan.enable();
+    refresh();
+  });
+
+  const undo = () => {
+    if (!undoStack.length) return;
+    tiles = new Set(undoStack.pop());
+    dirty = true;
+    refresh();
+  };
+  $("undo").onclick = undo;
+  addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "z") {
+      ev.preventDefault();
+      undo();
+    }
+  });
+  $("clear").onclick = () => {
+    if (!tiles.size) return;
+    snap();
+    tiles.clear();
+    refresh();
+  };
+
+  // ---- 開く・保存 ----
+  // 行ごと（y が同じタイル）に1行で書く
+  const out = () => {
+    const rows = new Map();
+    for (const t of tiles) {
+      const [x, y] = t.split("/").map(Number);
+      rows.set(y, [...(rows.get(y) ?? []), x]);
+    }
+    const body = [...rows].sort((a, b) => a[0] - b[0]).map(([y, xs]) => "  " + xs.sort((a, b) => a - b).map((x) => `"${x}/${y}",`).join(" ")).join("\n");
+    return `${HEADER}\nself.MAP_TILES = [\n${body}${body ? "\n" : ""}];\n`;
+  };
+  const parse = (text) => {
+    const o = {};
+    new Function("self", text)(o);
+    return new Set(o.MAP_TILES ?? []);
+  };
+  const TYPES = [{ description: "保存するタイル（tiles.js）", accept: { "text/javascript": [".js"] } }];
+  if (!window.showOpenFilePicker) $("open").hidden = true;
+  $("open").onclick = async () => {
+    try {
+      [handle] = await showOpenFilePicker({ id: "tiles", types: TYPES });
+      tiles = parse(await (await handle.getFile()).text());
+      undoStack.length = 0;
+      dirty = false;
+      refresh();
+      say(`${handle.name} を開きました`);
+    } catch (e) {
+      if (e.name !== "AbortError") say(`開けませんでした：${e.message}`);
+    }
+  };
+  $("save").onclick = async () => {
+    try {
+      if (window.showSaveFilePicker) {
+        handle ??= await showSaveFilePicker({ suggestedName: "tiles.js", id: "tiles", types: TYPES });
+        const w = await handle.createWritable();
+        await w.write(out());
+        await w.close();
+        say(`${handle.name} に保存しました（website/map/tiles.js に上書きしたか確かめて、sw.js の VERSION を上げる）`);
+      } else {
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([out()], { type: "text/javascript" })), download: "tiles.js" });
+        a.click();
+        say("tiles.js をダウンロードしました（website/map/ に置き換えて、sw.js の VERSION を上げる）");
+      }
+      dirty = false;
+    } catch (e) {
+      if (e.name !== "AbortError") say(`保存できませんでした：${e.message}`);
+    }
+  };
+  addEventListener("beforeunload", (ev) => {
+    if (dirty) ev.preventDefault();
+  });
+
+  refresh();
+  drawGrid();
+  say(HINT);
+})();
+</script>
+</body>
+</html>

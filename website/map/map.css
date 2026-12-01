@@ -212,6 +212,68 @@ body { height: 100%; overflow: hidden; }
 .gm-train.is-rest span { background: var(--col-ink-secondary, #8b8aa0); }
 /* ラベルは左に出す（右は会場のピンの名前と重なりやすい） */
 .gm-osm .gm-train__label { left: auto; right: 100%; margin: 0 6px 0 0; color: var(--c-dark, var(--col-ink-primary)); }
+/* 地図の保存の設定（offline.js）。右上の歯車のボタンと、dialog（見た目はほしいものリストのウィンドウ（../goods/list.css の .gm-wishlist）に寄せる） */
+.gm-mapset-btn .maplibregl-ctrl-icon {
+  background: var(--col-ink);
+  -webkit-mask: var(--gm-gear) no-repeat center / 18px;
+  mask: var(--gm-gear) no-repeat center / 18px;
+}
+/* 歯車：太い輪と、そのまわりの破線（歯） */
+:root { --gm-gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='6.2' stroke-width='3.6'/%3E%3Ccircle cx='12' cy='12' r='8.6' stroke-width='3.4' stroke-dasharray='3.4 3.35'/%3E%3C/svg%3E"); }
+.gm-mapset {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  color: var(--col-ink);
+  background: var(--col-paper);
+  box-shadow: 0 12px 40px rgb(79 69 143 / .3);
+}
+.gm-mapset:focus { outline: none; }
+.gm-mapset::backdrop { background: rgb(79 69 143 / .35); }
+.gm-mapset__head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #ece8fb; }
+.gm-mapset__title { flex: 1; margin: 0; font-size: 1.1rem; font-weight: 900; }
+.gm-mapset__close { width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--col-secondary-lighter); cursor: pointer; }
+.gm-mapset__close::before { content: ""; display: block; width: 14px; height: 14px; margin: auto; background: var(--col-ink); -webkit-mask: var(--gm-close) no-repeat center / contain; mask: var(--gm-close) no-repeat center / contain; }
+.gm-mapset__body { display: grid; gap: 16px; padding: 14px 16px; }
+.gm-mapset__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: .86rem; font-weight: 900; }
+.gm-mapset__row .gm-chip { min-width: 4.5em; }
+.gm-mapset__dl { display: grid; gap: 6px; }
+.gm-mapset__saved { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-size: .86rem; font-weight: 900; }
+.gm-mapset__saved b { font-variant-numeric: tabular-nums; color: var(--col-primary-dark); }
+/* 保存の内訳の棒（左から ダウンロード・自動保存・古い版。残りの地の色が未保存）と、その下の色の見本と枚数 */
+.gm-mapset { --k-dl: #DD67E2; --k-auto: #9185DE; --k-old: #ffc567; --k-none: var(--col-secondary-lighter); }
+.gm-mapset__bar { display: flex; height: 10px; overflow: hidden; border-radius: 999px; background: var(--k-none); }
+.gm-mapset__bar i { height: 100%; transition: width .2s; }
+.gm-mapset__bar i + i { box-shadow: inset 1px 0 var(--col-paper); } /* 色の境に白い細線 */
+.gm-mapset__bar.is-busy { animation: gm-mapset-busy 1.2s ease-in-out infinite alternate; }
+@keyframes gm-mapset-busy { to { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .gm-mapset__bar.is-busy { animation: none; } }
+.gm-mapset .is-dl { --k: var(--k-dl); }
+.gm-mapset .is-auto { --k: var(--k-auto); }
+.gm-mapset .is-old { --k: var(--k-old); }
+.gm-mapset .is-none { --k: var(--k-none); }
+.gm-mapset__bar i { background: var(--k); }
+.gm-mapset__legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: .75rem; font-weight: 700; }
+.gm-mapset__legend li { display: flex; align-items: center; gap: 5px; }
+.gm-mapset__legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
+.gm-mapset__legend .is-none i { box-shadow: inset 0 0 0 1px var(--col-secondary-light); }
+.gm-mapset__legend b { font-variant-numeric: tabular-nums; }
+.gm-mapset__err { margin: 0; font-size: .75rem; font-weight: 700; color: var(--col-primary-dark); }
+.gm-mapset__dates { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: .8rem; }
+.gm-mapset__dates dt { font-weight: 900; color: var(--col-secondary-dark); }
+.gm-mapset__dates dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.gm-mapset__actions { display: flex; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid #ece8fb; }
+.gm-mapset__actions button { height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 900; cursor: pointer; }
+.gm-mapset__actions button:disabled { opacity: .4; cursor: default; }
+.gm-mapset__clear { border: 2px solid var(--col-secondary-light); color: var(--col-ink); background: var(--col-paper); }
+.gm-mapset__main { flex: 1; border: none; color: var(--col-paper); background: var(--brand-gradient); }
+@media (max-width: 640px) {
+  /* スマホは幅いっぱいで上下のまん中（ほしいものリストと同じ） */
+  .gm-mapset { width: 100%; max-width: none; margin: auto 0; padding-bottom: var(--safe-b); border-radius: 0; }
+  .is-embed .gm-mapset { bottom: var(--embed-nav-h, 0px); padding-bottom: 0; }
+  .gm-mapset__actions button { padding: 0 12px; font-size: .86rem; }
+}
 @media (min-width: 641px) {
   .gm-mapbox.is-osm .gm-floors { margin-left: auto; } /* 凡例・ボタンが無くても、タブは右端のまま */
 }
