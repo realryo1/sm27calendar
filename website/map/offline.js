@@ -35,7 +35,7 @@ window.GM_MAP_OFFLINE = (() => {
     never: "—",
     savedLabel: "保存済み",
     // 保存する範囲の説明（tiles.js の範囲を変えたら直す）
-    range: "オフライン保存される範囲は、地図の灰色の線の内側です。（小樽～札幌～新千歳～苫小牧）\n外側は保存しません。",
+    range: "オフライン保存される範囲は、地図の灰色の線の内側です（小樽～札幌～新千歳～苫小牧）。外側は保存しませんが、ネットが繋がっていたら見れます。",
   };
   const supported = "caches" in window;
   const keyOf = (t) => `${ORIGIN}/tiles/${t}.pbf`; // sw.js の mapKey と同じ（セットと版を外した鍵）
