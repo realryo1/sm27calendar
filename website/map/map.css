@@ -283,15 +283,17 @@ body { height: 100%; overflow: hidden; }
 @media (min-width: 641px) {
   .gm-mapbox.is-osm .gm-floors { margin-left: auto; } /* 凡例・ボタンが無くても、タブは右端のまま */
 }
+/* 周辺の地図は枠いっぱい（PC・タブレットは白い枠の端まで、スマホは画面の上の端からカレンダーの下のバーの裏まで）に広げ、
+   下の帯（ボタンとタブ）は地図の上に浮かべる。帯の位置は会場マップと同じ（枠の内側の余白の上。スマホは下のバー・ホームバーの上）。
+   帯のすき間は地図を動かせるよう、押せるのはボタンとタブだけ。角は枠（.gm-sec--map）が丸めて切る */
+.gm-mapbox.is-osm,
+.is-embed .gm-mapbox.is-osm { position: relative; padding: 0; } /* カレンダーの中（下のバーの分を空ける .is-embed .gm-mapbox）でも空けない */
+.gm-mapbox.is-osm .gm-osm { border-radius: 0; }
+.gm-mapbox.is-osm .gm-maptools { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 12px; margin: 0; pointer-events: none; }
+.gm-mapbox.is-osm .gm-maptools > * { pointer-events: auto; }
 @media (max-width: 640px) {
-  .gm-osm { border-radius: 0; }
-  /* 周辺の地図は画面いっぱい（上の端から、カレンダーの下のバーの裏まで）に広げ、下の帯（ボタンとタブ）は地図の上に浮かべる。
-     帯の高さは会場マップと同じ（下のバーの上・ホームバーの上）。帯のすき間は地図を動かせるよう、押せるのはボタンとタブだけ */
-  .gm-mapbox.is-osm,
-  .is-embed .gm-mapbox.is-osm { position: relative; padding: 0; } /* カレンダーの中（下のバーの分を空ける .is-embed .gm-mapbox）でも空けない */
-  .gm-mapbox.is-osm .gm-maptools { position: absolute; z-index: 2; left: var(--safe-l); right: var(--safe-r); bottom: calc(10px + var(--safe-b)); margin: 0; pointer-events: none; }
+  .gm-mapbox.is-osm .gm-maptools { left: var(--safe-l); right: var(--safe-r); bottom: calc(10px + var(--safe-b)); }
   .is-embed .gm-mapbox.is-osm .gm-maptools { bottom: max(10px, var(--embed-nav-h, 0px)); }
-  .gm-mapbox.is-osm .gm-maptools > * { pointer-events: auto; }
 }
 /* マウスでは押したまま動かして移動できるので、手の形にする（ブースや売り場の上は指の形のまま） */
 @media (hover: hover) and (pointer: fine) {
