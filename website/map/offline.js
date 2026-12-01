@@ -1,6 +1,6 @@
 // 周辺の地図の「地図の保存」の設定（マップの下の帯の「保存」ボタンから dialog で開く。見た目はほしいものリストのウィンドウに寄せる）。
 // ・自動で保存：見た範囲のタイルを保存するか（sw.js が見る。保存するのは tiles.js の範囲だけ）
-// ・まとめてダウンロード：tiles.js の範囲のタイルのうち、まだないものを取得して保存する（止められる）。全部そろったら「地図を更新」に変わり、スタイル・タイルの一覧・タイルを全部取り直す
+// ・まとめてダウンロード：tiles.js の範囲のタイルのうち、まだないものを取得して保存する（止められる）。全部そろったら「地図を更新」に変わり、スタイル・タイルの一覧を取り直して、版が変わっていたらタイルを全部取り直す（同じ版なら取らずに「最新です」と出す）
 //   （サイトの更新ボタン（app.js の hardRefresh）では地図を取り直さない）
 // ・保存の内訳の棒：ダウンロードしたもの・自動で保存したもの（どちらも今の地図データの版）・古い版・未保存を色で分ける。
 //   タイルには保存したときに x-sm27-src（dl・auto）と x-sm27-ver（地図データの版）を付ける（sw.js の markTile と同じ）
@@ -28,6 +28,7 @@ window.GM_MAP_OFFLINE = (() => {
     stop: "止める",
     offline: "オフラインのため、ダウンロードできません",
     failed: (n) => `${n}枚を取得できませんでした`,
+    upToDate: "地図データは最新です",
     clear: "保存した地図を消す",
     clearAsk: "保存した地図を消しますか？オフラインでは地図が出なくなります。",
     dataDate: "地図データ",
@@ -80,6 +81,7 @@ window.GM_MAP_OFFLINE = (() => {
   let state = { auto: true, tiles: new Map(), ver: "", dataDate: "", downloadedAt: 0 };
   let job = null; // ダウンロード中：{ failed, abort }
   let lastFailed = 0; // 前のダウンロードで取得できなかった枚数（次に押すまで出す）
+  let upToDate = false; // 地図を更新したが、新しい版が無かった（次に押すまで出す）
   const mb = (b) => (b / 1048576).toFixed(1);
   const fmtTime = (t) => {
     if (!t) return TEXT.never;
@@ -126,6 +128,7 @@ window.GM_MAP_OFFLINE = (() => {
             .join("")}</ul>
           ${(job?.failed ?? lastFailed) ? `<p class="gm-mapset__err">${esc(TEXT.failed(job?.failed ?? lastFailed))}</p>` : ""}
           ${!job && !navigator.onLine ? `<p class="gm-mapset__err">${esc(TEXT.offline)}</p>` : ""}
+          ${!job && upToDate ? `<p class="gm-mapset__ok">${esc(TEXT.upToDate)}</p>` : ""}
         </div>
         <dl class="gm-mapset__dates">
           <dt>${esc(TEXT.dataDate)}</dt><dd>${esc(state.dataDate || TEXT.never)}</dd>
@@ -172,7 +175,8 @@ window.GM_MAP_OFFLINE = (() => {
     const cache = await caches.open(CACHE);
     const ctrl = new AbortController();
     lastFailed = 0;
-    job = { failed: 0, abort: () => ctrl.abort() };
+    upToDate = false;
+    job = { failed: 0, got: 0, abort: () => ctrl.abort() };
     render();
     let todo = [];
     try {
@@ -207,6 +211,7 @@ window.GM_MAP_OFFLINE = (() => {
             headers.set("x-sm27-ver", state.ver);
             await cache.put(keyOf(t), new Response(blob, { headers }));
             state.tiles.set(t, { src: "dl", ver: state.ver, size: blob.size });
+            job.got++;
           } catch {
             if (!ctrl.signal.aborted) job.failed++;
           }
@@ -214,7 +219,9 @@ window.GM_MAP_OFFLINE = (() => {
         }
       };
       await Promise.all(Array.from({ length: 6 }, worker));
-      if (!ctrl.signal.aborted && !job.failed) await writeSettings(cache, { downloadedAt: Date.now() });
+      // ダウンロードした日時は、タイルを実際に取ったときだけ変える（新しい版が無ければ何も取らず、最新と出す）
+      if (!ctrl.signal.aborted && !job.failed && job.got) await writeSettings(cache, { downloadedAt: Date.now() });
+      upToDate = update && !job.got && !job.failed && !ctrl.signal.aborted;
       lastFailed = job.failed;
     } catch {
       lastFailed = ctrl.signal.aborted ? 0 : todo.length || keep.length; // タイルの一覧を取れなかった
@@ -251,6 +258,7 @@ window.GM_MAP_OFFLINE = (() => {
   addEventListener("offline", onNet);
 
   async function open() {
+    upToDate = false; // 「最新です」は押した直後だけ出す
     render();
     $dlg.showModal();
     if (!job) {
