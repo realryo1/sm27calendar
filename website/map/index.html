@@ -37,7 +37,7 @@
   <script src="rail.js" defer></script>
   <!-- 地図を保存するタイル（sw.js と共通。外周を線で描く） -->
   <script src="tiles.js" defer></script>
-  <!-- 地図の保存の設定（右上の歯車から開く） -->
+  <!-- 地図の保存の設定（マップの下の帯の「保存」ボタンから開く） -->
   <script src="offline.js" defer></script>
   <script src="map.js" defer></script>
 </head>
@@ -57,6 +57,8 @@
           <div class="gm-maptools">
             <ul class="gm-legend" id="gmLegend"></ul>
             <div class="gm-zoom" id="gmZoom"></div>
+            <!-- 周辺の地図のタブのときだけ：地図の保存（offline.js） -->
+            <div class="gm-osmtools" id="gmOsmTools" hidden></div>
             <div class="gm-floors" id="gmFloors" hidden></div>
           </div>
         </div>

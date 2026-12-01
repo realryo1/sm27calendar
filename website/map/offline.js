@@ -1,4 +1,4 @@
-// 周辺の地図の「地図の保存」の設定（map.js の周辺の地図の右上の歯車から dialog で開く。見た目はほしいものリストのウィンドウに寄せる）。
+// 周辺の地図の「地図の保存」の設定（マップの下の帯の「保存」ボタンから dialog で開く。見た目はほしいものリストのウィンドウに寄せる）。
 // ・自動で保存：見た範囲のタイルを保存するか（sw.js が見る。保存するのは tiles.js の範囲だけ）
 // ・まとめてダウンロード：tiles.js の範囲のタイルのうち、まだないものを取得して保存する（止められる）。全部そろったら「地図を更新」に変わり、スタイル・タイルの一覧・タイルを全部取り直す
 //   （サイトの更新ボタン（app.js の hardRefresh）では地図を取り直さない）
@@ -15,6 +15,7 @@ window.GM_MAP_OFFLINE = (() => {
   const Z = 14;
   const TEXT = {
     open: "地図の保存",
+    button: "保存",
     title: "地図の保存",
     close: "閉じる",
     auto: "見た範囲を自動で保存",
@@ -255,19 +256,13 @@ window.GM_MAP_OFFLINE = (() => {
     }
   }
 
-  // MapLibre のボタン（右上の＋－の上に置く）
-  const control = () => ({
-    onAdd() {
-      const box = Object.assign(document.createElement("div"), { className: "maplibregl-ctrl maplibregl-ctrl-group" });
-      const b = Object.assign(document.createElement("button"), { type: "button", className: "gm-mapset-btn", title: TEXT.open });
-      b.setAttribute("aria-label", TEXT.open);
-      b.innerHTML = `<span class="maplibregl-ctrl-icon" aria-hidden="true"></span>`;
-      b.addEventListener("click", open);
-      box.append(b);
-      return box;
-    },
-    onRemove() {},
-  });
+  // 開くボタン：マップの下の帯（会場マップの拡大・縮小ボタンの場所。map.css の .gm-osmtools）に置く。
+  // アイコンはカレンダーの下のバー（../nav.js）と同じ線の描き方の「ダウンロード」
+  // 帯の先頭（現在地・縮小・全体・拡大の左。map.js）に足す
+  const mount = ($box) => {
+    $box.insertAdjacentHTML("afterbegin", `<button type="button" class="gm-osmtools__save" aria-label="${esc(TEXT.open)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.5 9.5 12 14l4.5-4.5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>${esc(TEXT.button)}</button>`);
+    $box.firstElementChild.addEventListener("click", open);
+  };
 
-  return { supported, control };
+  return { supported, mount };
 })();

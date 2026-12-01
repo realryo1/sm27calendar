@@ -16,7 +16,7 @@ const LIB_CACHE = "sm27-lib";
 // 周辺の地図（OpenFreeMap）のスタイル・タイル・フォント・スプライトも保存してオフラインで使う（版の更新でも更新ボタンでも消さない）。
 // どれもキャッシュにあれば取りに行かない（回線が細いときに待たせないため）。スタイルとタイルの一覧（TileJSON。週ごとにタイルの版が変わる）とタイルは、「地図の保存」の「地図を更新」（map/offline.js）のときだけ取り直す。
 // タイルは map/tiles.js の MAP_TILES（拡大率14。tools/map-tiles-editor.html で選ぶ）とその親（拡大率0〜13）だけを保存し、ほかは見ても保存しない。
-// 見たタイルを保存するかと、範囲のタイルをまとめて取得するのは、地図の右上の歯車（map/offline.js）で決める。
+// 見たタイルを保存するかと、範囲のタイルをまとめて取得するのは、マップの下の帯の「保存」ボタンの「地図の保存」（map/offline.js）で決める。
 // タイルはセットと版を外した URL（/tiles/z/x/y.pbf）を鍵にして、タイルの一覧の版が変わっても保存済みを使う（版が変わるたびに全部取り直さないため）
 importScripts("map/tiles.js"); // self.MAP_TILES
 const MAP_HOSTS = ["tiles.openfreemap.org"];

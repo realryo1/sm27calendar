@@ -19,6 +19,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     zoom: { out: ["－", "縮小"], fit: ["全体", "全体を表示"], in: ["＋", "拡大"] },
     turn: ["回転", "マップを右へ90度回す"],
     osmOffline: "オフラインのため、地図は表示できません。",
+    geo: ["現在地", "現在地を表示"],
   };
 
   const $ = (id) => document.getElementById(id);
@@ -702,6 +703,45 @@ window.GM_MAP = (D, L, { onActivate }) => {
     map.addLayer({ id: "cache-range", type: "line", source: "cache-range", layout: { "line-cap": "round" }, paint: { "line-color": "#bbb", "line-width": 1.5 } }, under);
   }
   const $osm = $("gmOsm");
+  // 周辺の地図のボタン：マップの下の帯（会場マップの「回転・－・全体・＋」の場所・同じ形。map.css の .gm-osmtools）に、周辺の地図のタブのときだけ出す。
+  // 保存（地図の保存の設定。offline.js。キャッシュの使えないブラウザでは出さない）・現在地・縮小・全体・拡大
+  const $osmTools = $("gmOsmTools");
+  if ($osmTools) {
+    $osmTools.innerHTML =
+      `<button type="button" data-osm="geo" aria-pressed="false" aria-label="${esc(TEXT.geo[1])}">${esc(TEXT.geo[0])}</button>` +
+      Object.entries(TEXT.zoom)
+        .map(([z, [label, aria]]) => `<button type="button" data-osm="${z}" aria-label="${esc(aria)}">${esc(label)}</button>`)
+        .join("");
+    if (window.GM_MAP_OFFLINE?.supported) window.GM_MAP_OFFLINE.mount($osmTools);
+    $osmTools.hidden = false;
+  }
+  let geo = null; // MapLibre の現在地（ボタンは隠し、帯の「現在地」から trigger で動かす）
+  // ＋・－を、これ以上拡大・縮小できないときは押せなくする
+  const markOsmZoom = () => {
+    if (!lmap || !$osmTools) return;
+    const z = lmap.getZoom();
+    $osmTools.querySelector('[data-osm="in"]').disabled = z >= lmap.getMaxZoom() - 0.01;
+    $osmTools.querySelector('[data-osm="out"]').disabled = z <= lmap.getMinZoom() + 0.01;
+  };
+  $osmTools?.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-osm]");
+    if (!b || !lmap) return;
+    const k = b.dataset.osm;
+    if (k === "in") lmap.zoomIn();
+    else if (k === "out") lmap.zoomOut();
+    else if (k === "fit") {
+      const [w, s, e, n] = D.osm.bbox;
+      lmap.fitBounds([[w, s], [e, n]], { padding: 8 });
+    } else if (k === "geo") geo?.trigger();
+  });
+  // スマホでは地図を画面いっぱい（カレンダーの下のバーの裏まで）に広げ、下の帯を地図の上に浮かべる（map.css）。
+  // 帯とバーに隠れる高さを、地図の中心から外す（setPadding）
+  function coverOsm() {
+    if (!lmap) return;
+    const tools = document.querySelector(".gm-maptools");
+    const over = getComputedStyle(tools).position === "absolute" ? Math.max(0, $osm.getBoundingClientRect().bottom - tools.getBoundingClientRect().top) : 0;
+    lmap.setPadding({ top: 0, right: 0, left: 0, bottom: Math.round(over) });
+  }
   let osm = false;
   let lmap = null;
   let osmLoading = false;
@@ -727,14 +767,26 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const ML = window.maplibregl;
     const [w, s, e, n] = D.osm.bbox;
     // 向きは北が上のまま（回さない・傾けない）。ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。右下の出典のリンクは MapLibre の既定で新しいタブ
-    lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false });
+    lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false });
+    // 出典（OpenStreetMap などの表示が条件）：左上に、初めから「i」だけに畳んで置く（押すと開く）。下は帯に、右上はほかと重なるため
+    const attrib = new ML.AttributionControl({ compact: true });
+    lmap.addControl(attrib, "top-left");
+    lmap.once("load", () => attrib._container?.classList.remove("maplibregl-compact-show"));
     lmap.touchZoomRotate.disableRotation();
     lmap.keyboard.disableRotation();
-    // 地図の保存の設定（offline.js）：右上の一番上。キャッシュの使えないブラウザでは出さない
-    if (window.GM_MAP_OFFLINE?.supported) lmap.addControl(window.GM_MAP_OFFLINE.control(), "top-right");
-    lmap.addControl(new ML.NavigationControl({ showCompass: false }), "top-right");
-    // 現在地：ボタンを押すと位置情報の許可を求め、青い点（と精度の円）を出して追う。地図を動かすと追うのをやめる。位置は端末の中だけで使い、送らない
-    lmap.addControl(new ML.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 16 } }), "top-right");
+    // 現在地：帯の「現在地」を押すと位置情報の許可を求め、青い点（と精度の円）を出して追う（追っているあいだはボタンを押した色）。地図を動かすと追うのをやめる。
+    // 位置は端末の中だけで使い、送らない。MapLibre のボタンは隠す（map.css）
+    geo = new ML.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 16 } });
+    lmap.addControl(geo, "top-right");
+    const $geo = $osmTools?.querySelector('[data-osm="geo"]');
+    const pressGeo = (on) => $geo?.setAttribute("aria-pressed", String(on));
+    geo.on("trackuserlocationstart", () => pressGeo(true));
+    geo.on("trackuserlocationend", () => pressGeo(false));
+    geo.on("error", () => pressGeo(false));
+    lmap.on("zoom", markOsmZoom);
+    lmap.once("load", markOsmZoom);
+    if ($osmTools) new ResizeObserver(coverOsm).observe(document.querySelector(".gm-maptools"));
+    coverOsm();
     lmap.once("load", () => {
       addCacheRange(lmap);
       addRail(lmap);
@@ -744,7 +796,11 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const el = Object.assign(document.createElement("div"), { className: "gm-pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="gm-pin__label">${esc(p.name)}</em>` });
       new ML.Marker({ element: el, anchor: "top-left", offset: [-14, -34] }).setLngLat([p.at[1], p.at[0]]).addTo(lmap);
     }
-    new ResizeObserver(() => $osm.clientWidth && lmap.resize()).observe($osm);
+    new ResizeObserver(() => {
+      if (!$osm.clientWidth) return;
+      lmap.resize();
+      coverOsm();
+    }).observe($osm);
     trainTick = trainMarker(ML, lmap);
     trainTick();
   }

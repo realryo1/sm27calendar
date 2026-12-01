@@ -106,7 +106,7 @@ body { height: 100%; overflow: hidden; }
   /* 幅はタブの数（--n。util.js の glassBar が入れる）に合わせ、1つ140px（「ウイングベイ」が1行に収まる）。狭い画面では凡例が先に縮む */
   .gm-floors { width: min(calc(var(--n, 2) * 140px), 100%); margin: 0; }
 }
-.gm-zoom button {
+:is(.gm-zoom, .gm-osmtools) button {
   min-width: 36px;
   height: 32px;
   padding: 0 10px;
@@ -119,12 +119,12 @@ body { height: 100%; overflow: hidden; }
   background: var(--col-paper);
   cursor: pointer;
 }
-.gm-zoom button:hover:not(:disabled) { background: var(--col-secondary-lighter); }
-.gm-zoom button:disabled { opacity: .4; cursor: default; }
+:is(.gm-zoom, .gm-osmtools) button:hover:not(:disabled) { background: var(--col-secondary-lighter); }
+:is(.gm-zoom, .gm-osmtools) button:disabled { opacity: .4; cursor: default; }
 /* 回す・縮小・全体・拡大の4つが、幅320pxでもフロア名の横に収まるように詰める */
 @media (max-width: 360px) {
-  .gm-zoom { gap: 3px; }
-  .gm-zoom button { min-width: 32px; padding: 0 7px; }
+  :is(.gm-zoom, .gm-osmtools) { gap: 3px; }
+  :is(.gm-zoom, .gm-osmtools) button { min-width: 32px; padding: 0 7px; }
 }
 /* 拡大したら、この枠の中を縦横にスクロールして見る。移動（1本指）と拡大縮小（二本指）は map.js が自前で行うので、ブラウザのタッチ操作は止める
    （ブラウザのスクロールは動き始めの向きで縦か横に固定され、斜めに動かないため）。
@@ -212,14 +212,20 @@ body { height: 100%; overflow: hidden; }
 .gm-train.is-rest span { background: var(--col-ink-secondary, #8b8aa0); }
 /* ラベルは左に出す（右は会場のピンの名前と重なりやすい） */
 .gm-osm .gm-train__label { left: auto; right: 100%; margin: 0 6px 0 0; color: var(--c-dark, var(--col-ink-primary)); }
-/* 地図の保存の設定（offline.js）。右上の歯車のボタンと、dialog（見た目はほしいものリストのウィンドウ（../goods/list.css の .gm-wishlist）に寄せる） */
-.gm-mapset-btn .maplibregl-ctrl-icon {
-  background: var(--col-ink);
-  -webkit-mask: var(--gm-gear) no-repeat center / 18px;
-  mask: var(--gm-gear) no-repeat center / 18px;
+/* 地図の保存の設定（offline.js）。開くボタンはマップの下の帯（会場マップの拡大・縮小ボタンの場所・同じ形）に、周辺の地図のタブのときだけ出す。
+   dialog の見た目はほしいものリストのウィンドウ（../goods/list.css の .gm-wishlist）に寄せる */
+.gm-osmtools { display: none; flex: none; gap: 4px; margin-left: auto; }
+.gm-mapbox.is-osm .gm-osmtools:not([hidden]) { display: flex; }
+/* 現在地を追っているあいだは、押した色（.gm-chip と同じグラデーション） */
+.gm-osmtools button[aria-pressed="true"] { border-color: transparent; color: var(--col-paper); background: var(--brand-gradient) border-box; }
+/* MapLibre の現在地のボタンは隠す（帯の「現在地」から動かす）。出典は左上に畳んで置く（map.js）。スマホの全画面ではパンチホール・ノッチを避ける */
+.gm-osm .maplibregl-ctrl-top-right { display: none; }
+.gm-osm .maplibregl-ctrl-top-left { top: var(--safe-t); left: var(--safe-l); }
+.gm-osmtools .gm-osmtools__save { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px 0 9px; }
+.gm-osmtools__save svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 641px) {
+  .gm-mapbox.is-osm .gm-osmtools:not([hidden]) ~ .gm-floors { margin-left: 0; } /* ボタンとタブを右端に並べる */
 }
-/* 歯車：太い輪と、そのまわりの破線（歯） */
-:root { --gm-gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='6.2' stroke-width='3.6'/%3E%3Ccircle cx='12' cy='12' r='8.6' stroke-width='3.4' stroke-dasharray='3.4 3.35'/%3E%3C/svg%3E"); }
 .gm-mapset {
   width: min(440px, calc(100vw - 32px));
   padding: 0;
@@ -279,7 +285,13 @@ body { height: 100%; overflow: hidden; }
 }
 @media (max-width: 640px) {
   .gm-osm { border-radius: 0; }
-  .gm-mapbox.is-osm { padding-top: var(--safe-t); } /* 地図は上の端まで（会場マップの上の余白は付けない） */
+  /* 周辺の地図は画面いっぱい（上の端から、カレンダーの下のバーの裏まで）に広げ、下の帯（ボタンとタブ）は地図の上に浮かべる。
+     帯の高さは会場マップと同じ（下のバーの上・ホームバーの上）。帯のすき間は地図を動かせるよう、押せるのはボタンとタブだけ */
+  .gm-mapbox.is-osm,
+  .is-embed .gm-mapbox.is-osm { position: relative; padding: 0; } /* カレンダーの中（下のバーの分を空ける .is-embed .gm-mapbox）でも空けない */
+  .gm-mapbox.is-osm .gm-maptools { position: absolute; z-index: 2; left: var(--safe-l); right: var(--safe-r); bottom: calc(10px + var(--safe-b)); margin: 0; pointer-events: none; }
+  .is-embed .gm-mapbox.is-osm .gm-maptools { bottom: max(10px, var(--embed-nav-h, 0px)); }
+  .gm-mapbox.is-osm .gm-maptools > * { pointer-events: auto; }
 }
 /* マウスでは押したまま動かして移動できるので、手の形にする（ブースや売り場の上は指の形のまま） */
 @media (hover: hover) and (pointer: fine) {
