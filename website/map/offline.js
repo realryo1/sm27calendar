@@ -34,6 +34,8 @@ window.GM_MAP_OFFLINE = (() => {
     downloaded: "ダウンロード",
     never: "—",
     savedLabel: "保存済み",
+    // 保存する範囲の説明（tiles.js の範囲を変えたら直す）
+    range: "オフライン保存される範囲は、地図の灰色の線の内側です。（小樽～札幌～新千歳～苫小牧）\n外側は保存しません。",
   };
   const supported = "caches" in window;
   const keyOf = (t) => `${ORIGIN}/tiles/${t}.pbf`; // sw.js の mapKey と同じ（セットと版を外した鍵）
@@ -129,6 +131,7 @@ window.GM_MAP_OFFLINE = (() => {
           <dt>${esc(TEXT.dataDate)}</dt><dd>${esc(state.dataDate || TEXT.never)}</dd>
           <dt>${esc(TEXT.downloaded)}</dt><dd>${esc(fmtTime(state.downloadedAt))}</dd>
         </dl>
+        <p class="gm-mapset__note">${esc(TEXT.range)}</p>
       </div>
       <footer class="gm-mapset__actions">
         <button type="button" class="gm-mapset__clear" data-clear${job || !saved ? " disabled" : ""}>${esc(TEXT.clear)}</button>

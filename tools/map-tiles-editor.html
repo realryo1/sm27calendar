@@ -48,7 +48,7 @@
   const GRID_MIN_ZOOM = 10;
   const HEADER = [
     "// 周辺の地図で保存するタイル（拡大率14の \"x/y\"）。tools/map-tiles-editor.html で地図の上で選んで書き戻す。",
-    "// sw.js はこのタイルとその親（拡大率0〜13）だけを sm27-map に保存する（まとめてダウンロードは offline.js）。map.js は選んだ範囲の外周を描く",
+    "// sw.js はこのタイルとその親（拡大率0〜13）だけを sm27-map に保存する（まとめてダウンロードは offline.js）。map.js は選んだ範囲の外周を描く。範囲を変えたら offline.js の TEXT.range（範囲の説明）も直す",
   ].join("\n");
   let tiles = new Set(self.MAP_TILES ?? []);
   let dirty = false;

@@ -20,6 +20,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     turn: ["回転", "マップを右へ90度回す"],
     osmOffline: "オフラインのため、地図は表示できません。",
     geo: ["現在地", "現在地を表示"],
+    geoFar: "距離が離れています。それでも移動しますか？",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -732,8 +733,30 @@ window.GM_MAP = (D, L, { onActivate }) => {
     else if (k === "fit") {
       const [w, s, e, n] = D.osm.bbox;
       lmap.fitBounds([[w, s], [e, n]], { padding: 8 });
-    } else if (k === "geo") geo?.trigger();
+    } else if (k === "geo") locate(b);
   });
+  // 現在地：追い始めるときは、先に位置を1回取り、保存する範囲（tiles.js の拡大率14のタイル）の外なら確かめてから動かす
+  // （範囲の外はオフラインで地図が出ず、会場からも遠いため）。位置が取れないときは MapLibre に任せる（許可の確認・エラーの表示）
+  const inSaved = (lng, lat) => {
+    const tiles = self.MAP_TILES ?? [];
+    if (!tiles.length) return true;
+    const n = 2 ** 14;
+    const r = (lat * Math.PI) / 180;
+    const x = Math.floor(((lng + 180) / 360) * n);
+    const y = Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
+    return tiles.includes(`${x}/${y}`);
+  };
+  function locate(b) {
+    if (!geo) return;
+    if (b.getAttribute("aria-pressed") === "true" || !navigator.geolocation) return geo.trigger(); // 追っているときは止める
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        if (inSaved(p.coords.longitude, p.coords.latitude) || confirm(TEXT.geoFar)) geo.trigger();
+      },
+      () => geo.trigger(),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }, // 前に取った位置は使わない（移動したあとに古い位置で確かめないように）
+    );
+  }
   // スマホでは地図を画面いっぱい（カレンダーの下のバーの裏まで）に広げ、下の帯を地図の上に浮かべる（map.css）。
   // 帯とバーに隠れる高さを、地図の中心から外す（setPadding）
   function coverOsm() {
