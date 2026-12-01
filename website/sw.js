@@ -1,7 +1,7 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v81";
+const VERSION = "v82";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
@@ -14,12 +14,16 @@ const FONT_CACHE = "sm27-fonts";
 const LIB_HOSTS = ["cdnjs.cloudflare.com"];
 const LIB_CACHE = "sm27-lib";
 // 周辺の地図（OpenFreeMap）のスタイル・タイル・フォント・スプライトも、見たぶんだけ保存してオフラインで使う（版の更新でも更新ボタンでも消さない）。
-// タイル・フォント・スプライトは URL に版が入っていて変わらないので、キャッシュにあれば取りに行かない。
-// スタイルとタイルの一覧（TileJSON。週ごとにタイルの版が変わる）はネットワーク優先で、オフラインのときだけ保存済みを返す。増えすぎないよう古い順に削る
+// どれもキャッシュにあれば取りに行かない（回線が細いときに待たせないため）。スタイルとタイルの一覧（TileJSON。週ごとにタイルの版が変わる）は更新ボタンのときだけ取り直す。
+// タイルは版を外した URL（/planet/z/x/y.pbf）を鍵にして、タイルの一覧の版が変わっても保存済みを使う（版が変わるたびに全部取り直さないため）。増えすぎないよう古い順に削る
 const MAP_HOSTS = ["tiles.openfreemap.org"];
 const MAP_CACHE = "sm27-map";
 const MAP_MAX = 4000;
-const isMapIndex = (p) => p.startsWith("/styles/") || p === "/planet";
+const TILE_VER_RE = /^\/planet\/[^/]+\/(\d+\/\d+\/\d+\.pbf)$/; // /planet/<版>/z/x/y.pbf
+const mapKey = (url) => {
+  const m = new URL(url).pathname.match(TILE_VER_RE);
+  return m ? `${new URL(url).origin}/planet/${m[1]}` : url;
+};
 // ピン（会場）から MAP_FAR_KM より遠いタイルは、見た後でも捨てる（会場から離れた範囲は使わないため）。ピンの座標は precache.js の MAP_PINS
 const MAP_FAR_KM = 50;
 const TILE_RE = /\/(\d+)\/(\d+)\/(\d+)\.pbf$/; // タイル（z/x/y）。フォント・スプライト・TileJSON は対象外
@@ -46,6 +50,17 @@ async function trimMap(cache) {
   await Promise.all([...far].map((k) => cache.delete(k)));
   const rest = keys.filter((k) => !far.has(k));
   await Promise.all(rest.slice(0, Math.max(0, rest.length - MAP_MAX)).map((k) => cache.delete(k)));
+}
+// v81 までは版つきの URL でタイルを保存していたので、版を外した鍵に移す
+async function migrateMap() {
+  const cache = await caches.open(MAP_CACHE);
+  for (const k of await cache.keys()) {
+    const key = mapKey(k.url);
+    if (key === k.url) continue;
+    const res = await cache.match(k);
+    if (res && !(await cache.match(key))) await cache.put(key, res);
+    await cache.delete(k);
+  }
 }
 // 画像（precache.js の PRECACHE_IMAGES）は { パス: 版 } で、版を付けた URL を鍵に別のキャッシュへ持つ。版が同じなら取り直さず、版の更新でも更新ボタンでも消さない
 const IMG_CACHE = "sm27-img";
@@ -76,6 +91,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sm27-") && k !== CACHE && k !== FONT_CACHE && k !== LIB_CACHE && k !== IMG_CACHE && k !== MAP_CACHE).map((k) => caches.delete(k))))
+      .then(() => migrateMap().catch(() => {}))
       .then(() => self.clients.claim())
   );
 });
@@ -100,12 +116,14 @@ self.addEventListener("fetch", (event) => {
   if (!sameOrigin && MAP_HOSTS.includes(url.hostname)) {
     event.respondWith(
       caches.open(MAP_CACHE).then(async (cache) => {
+        const key = mapKey(req.url);
         const save = (res) => {
-          if (res.ok) cache.put(req, res.clone()).then(() => trimMap(cache));
+          if (res.ok) cache.put(key, res.clone()).then(() => trimMap(cache));
           return res;
         };
-        if (isMapIndex(url.pathname)) return fetch(req).then(save).catch(async () => (await cache.match(req)) || Response.error());
-        return (await cache.match(req)) || fetch(req).then(save);
+        // 更新ボタン（app.js の hardRefresh）がスタイル・タイルの一覧を取り直すときだけ、保存済みを返さず取りに行く
+        if (req.cache === "no-cache" || req.cache === "reload") return fetch(req).then(save);
+        return (await cache.match(key)) || fetch(req).then(save);
       })
     );
     return;
