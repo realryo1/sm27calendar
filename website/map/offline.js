@@ -13,6 +13,9 @@ window.GM_MAP_OFFLINE = (() => {
   const STYLE = `${ORIGIN}/styles/positron`; // map.js の MAPLIBRE.style と同じ
   const SETTINGS_KEY = `${ORIGIN}/.sm27/settings`;
   const Z = 14;
+  // まとめてダウンロードで、タイル1枚（TILE_TIMEOUT）か全体（JOB_TIMEOUT）にこれより長くかかったら、そこでやめる（ミリ秒）。見たときの自動保存（sw.js）には効かない
+  const TILE_TIMEOUT = 1000;
+  const JOB_TIMEOUT = 60 * 1000;
   const TEXT = {
     open: "地図の保存",
     button: "保存",
@@ -29,6 +32,7 @@ window.GM_MAP_OFFLINE = (() => {
     offline: "オフラインのため、ダウンロードできません",
     failed: (n) => `${n}枚を取得できませんでした`,
     upToDate: "地図データは最新です",
+    cancelled: { tile: "タイルの取得に時間がかかりすぎたためキャンセルしました", total: "ダウンロードに1分以上かかったためキャンセルしました" },
     clear: "保存した地図を消す",
     clearAsk: "保存した地図を消しますか？オフラインでは地図が出なくなります。",
     dataDate: "地図データ",
@@ -82,6 +86,7 @@ window.GM_MAP_OFFLINE = (() => {
   let job = null; // ダウンロード中：{ failed, abort }
   let lastFailed = 0; // 前のダウンロードで取得できなかった枚数（次に押すまで出す）
   let upToDate = false; // 地図を更新したが、新しい版が無かった（次に押すまで出す）
+  let cancelled = null; // 時間がかかりすぎてダウンロードをやめた理由（"tile"：1枚が長い、"total"：全体が長い。次に押すまで出す）
   const mb = (b) => (b / 1048576).toFixed(1);
   const fmtTime = (t) => {
     if (!t) return TEXT.never;
@@ -129,6 +134,7 @@ window.GM_MAP_OFFLINE = (() => {
           ${(job?.failed ?? lastFailed) ? `<p class="gm-mapset__err">${esc(TEXT.failed(job?.failed ?? lastFailed))}</p>` : ""}
           ${!job && !navigator.onLine ? `<p class="gm-mapset__err">${esc(TEXT.offline)}</p>` : ""}
           ${!job && upToDate ? `<p class="gm-mapset__ok">${esc(TEXT.upToDate)}</p>` : ""}
+          ${!job && cancelled ? `<p class="gm-mapset__err">${esc(TEXT.cancelled[cancelled])}</p>` : ""}
         </div>
         <dl class="gm-mapset__dates">
           <dt>${esc(TEXT.dataDate)}</dt><dd>${esc(state.dataDate || TEXT.never)}</dd>
@@ -176,9 +182,15 @@ window.GM_MAP_OFFLINE = (() => {
     const ctrl = new AbortController();
     lastFailed = 0;
     upToDate = false;
+    cancelled = null;
     job = { failed: 0, got: 0, abort: () => ctrl.abort() };
     render();
     let todo = [];
+    // 全体で JOB_TIMEOUT（1分）より長くかかったら、そこでやめる（取れた分は残す）
+    const jobTimer = setTimeout(() => {
+      cancelled ??= "total";
+      ctrl.abort();
+    }, JOB_TIMEOUT);
     try {
       // sw.js は cache: "no-cache" のときだけ保存済みを返さずに取りに行く（保存はここで行う）
       if (update) {
@@ -202,10 +214,19 @@ window.GM_MAP_OFFLINE = (() => {
       const worker = async () => {
         for (let t; !ctrl.signal.aborted && (t = todo.shift()); ) {
           const [z, x, y] = t.split("/");
+          // 1枚でも TILE_TIMEOUT（1秒）より長くかかったら、ダウンロード全体をそこでやめる（回線が細いときに長く待たせないため。取れた分は残す）。止めるボタンでも切る
+          const one = new AbortController();
+          const stop = () => one.abort();
+          ctrl.signal.addEventListener("abort", stop);
+          const timer = setTimeout(() => {
+            cancelled ??= "tile";
+            ctrl.abort();
+          }, TILE_TIMEOUT);
           try {
-            const res = await fetch(tmpl.replace("{z}", z).replace("{x}", x).replace("{y}", y), { cache: "no-cache", signal: ctrl.signal }); // sw.js の保存済み（古い版）を返させない
+            const res = await fetch(tmpl.replace("{z}", z).replace("{x}", x).replace("{y}", y), { cache: "no-cache", signal: one.signal }); // sw.js の保存済み（古い版）を返させない
             if (!res.ok || res.status === 204) throw new Error(); // 204 は sw.js が取れなかったときに返す空（保存済みを空で上書きしない）
             const blob = await res.blob();
+            clearTimeout(timer);
             const headers = new Headers(res.headers);
             headers.set("x-sm27-src", "dl");
             headers.set("x-sm27-ver", state.ver);
@@ -214,6 +235,9 @@ window.GM_MAP_OFFLINE = (() => {
             job.got++;
           } catch {
             if (!ctrl.signal.aborted) job.failed++;
+          } finally {
+            clearTimeout(timer);
+            ctrl.signal.removeEventListener("abort", stop);
           }
           if ($dlg.open) render();
         }
@@ -226,6 +250,7 @@ window.GM_MAP_OFFLINE = (() => {
     } catch {
       lastFailed = ctrl.signal.aborted ? 0 : todo.length || keep.length; // タイルの一覧を取れなかった
     }
+    clearTimeout(jobTimer);
     job = null;
     await load();
     render();
@@ -258,7 +283,8 @@ window.GM_MAP_OFFLINE = (() => {
   addEventListener("offline", onNet);
 
   async function open() {
-    upToDate = false; // 「最新です」は押した直後だけ出す
+    upToDate = false; // 「最新です」「キャンセルしました」は押した直後だけ出す
+    if (!job) cancelled = null;
     render();
     $dlg.showModal();
     if (!job) {
