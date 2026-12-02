@@ -31,8 +31,16 @@
 ## ご注意
 
 - 本プロジェクトはSNOW MIKU公式および初音銀華祭とは無関係です。
-- 初音銀華祭2027（非公式ファンメイドライプ）は北海道大学ボーカロイド同好会様からの掲載許可を頂いています。
+- 初音銀華祭2027（非公式ファンメイドライブ）は北海道大学ボーカロイド同好会様からの掲載許可を頂いています。
 - キャラクターや公式コンテンツに関する権利は各権利者に帰属します。
+
+## ライセンス・出典
+
+本アプリでは以下の外部データ・ライブラリ・フォントを使用しています。
+
+- **地図データ**：[OpenStreetMap](https://www.openstreetmap.org/copyright)（ODbL）／[OpenFreeMap](https://openfreemap.org/)・[OpenMapTiles](https://openmaptiles.org/)
+- **ライブラリ**：[MapLibre GL JS](https://maplibre.org/)（BSD-3-Clause）、[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）、[html2canvas](https://html2canvas.hertzen.com/)（MIT）
+- **フォント**：[Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)（SIL Open Font License 1.1）
 
 ## お問い合わせ
 
