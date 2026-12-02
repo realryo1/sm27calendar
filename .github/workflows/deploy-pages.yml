@@ -72,6 +72,8 @@ jobs:
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          # トークンはコマンドの引数ではなく環境変数で渡す（VercelCLIがVERCEL_TOKENを読む）
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           rm -rf _pages
-          npx -y vercel@64.5.0 deploy --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
+          npx -y vercel@64.5.0 deploy --prod --yes
