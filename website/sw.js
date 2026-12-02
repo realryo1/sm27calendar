@@ -164,7 +164,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // index.html はデプロイのたびに自サイトのファイルへ ?v=（版）を付けて読み込む（deploy-pages.yml）。キャッシュは版を外した URL で持つ
+  // 同一オリジンのキャッシュはクエリ文字列を外した URL で持つ
   const plain = sameOrigin ? url.origin + url.pathname : req;
   event.respondWith(
     caches.open(sameOrigin ? CACHE : FONT_CACHE).then(async (cache) => {

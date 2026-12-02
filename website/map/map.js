@@ -789,7 +789,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $osm.innerHTML = "";
     const ML = window.maplibregl;
     const [w, s, e, n] = D.osm.bbox;
-    // 向きは北が上のまま（回さない・傾けない）。ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。右下の出典のリンクは MapLibre の既定で新しいタブ
+    // 向きは北が上のまま（回さない・傾けない）。ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。左上の出典のリンクは MapLibre の既定で新しいタブ
     lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false });
     // 出典（OpenStreetMap などの表示が条件）：左上に、初めから「i」だけに畳んで置く（押すと開く）。下は帯に、右上はほかと重なるため
     const attrib = new ML.AttributionControl({ compact: true });
@@ -827,12 +827,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
     trainTick = trainMarker(ML, lmap);
     trainTick();
   }
-  // 雪ミク電車の現在位置（時刻表からの予測。考え方は ../train-view.js と同じ）。運行中だけピンを置き、地図が見えているあいだ15秒ごとに動かす
+  // 雪ミク電車の現在位置ピン（時刻表からの予測は ../train.js の共通計算を使用）。運行中は走行位置を、運行外は車庫に「お休み中」を置き、地図が見えているあいだ15秒ごとに更新する
   let trainTick = null;
   function trainMarker(ML, lmap) {
     const T = window.TT_TRAIN;
     if (!T?.GEO) return () => {};
-    const { toMin, nowJST, weekday } = window.TT_UTIL;
+    const { nowJST } = window.TT_UTIL;
+    const { dayType, keypoints, locate, parseAt } = T;
     const N = T.stations.length;
     // 線路の折れ線（緯度経度を東西の縮みに合わせて平面にする）と、停留場ごとの始点からの距離
     const K = Math.cos((43.05 * Math.PI) / 180);
@@ -856,32 +857,6 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const b = pts[(k + 1) % pts.length];
       return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
     };
-    // 1日分の走行キーポイント { t: 分, pos: 停留場位置 }（pos N は一周して戻った西4丁目）
-    const kpsOf = {};
-    const buildKeypoints = (type) => {
-      const { direction, trips } = T[type];
-      const inner = direction === "inner";
-      const kps = [];
-      trips.forEach((trip) =>
-        trip.forEach((hhmm, r) => {
-          if (!hhmm) return;
-          const t = toMin(hhmm);
-          if (r === 0) {
-            if (kps.length) kps.push({ pos: inner ? 0 : N, t });
-            kps.push({ pos: inner ? N : 0, t });
-          } else kps.push({ pos: inner ? N - r : r, t });
-        }),
-      );
-      return kps;
-    };
-    const locate = (kps, t) => {
-      for (let i = 0; i < kps.length - 1; i++) {
-        const a = kps[i];
-        const b = kps[i + 1];
-        if (a.t <= t && t < b.t) return a.pos === b.pos ? { pos: a.pos, stop: true } : { pos: a.pos + ((b.pos - a.pos) * (t - a.t)) / (b.t - a.t) };
-      }
-      return null; // 始発前・終電後
-    };
     // 場所を決まった点で示すピンではなく、動いている現在位置の見た目（まわりに広がる輪と、市電の絵）
     const tram = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 11 4H7a2 2 0 0 0-2 2v9a3 3 0 0 0 2 2.8L5.5 20h2l1-1.5h7l1 1.5h2L17 17.8A3 3 0 0 0 19 15V6a2 2 0 0 0-2-2h-4zM7 7h10v4H7zm2 6.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4m6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4"/></svg>`;
     const name = "雪ミク電車はこのあたりを走行中";
@@ -891,19 +866,12 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const REST = { name: "雪ミク電車はお休み中", at: [43.03044406507684, 141.3363421890199] };
     let marker = null;
     return () => {
-      const now = nowJST();
-      // ?at=2027-02-06T12:45 で日時を指定して表示（確認用。カレンダーの雪ミク電車と同じ）
-      const at0 = new URLSearchParams(location.search).get("at")?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/);
-      if (at0) Object.assign(now, { dateId: at0[1], min: toMin(at0[2]) });
-      let loc = null;
-      let type = "weekday";
-      if (now.dateId >= T.period.start && now.dateId <= T.period.end) {
-        const w = weekday(now.dateId);
-        type = w === 0 || w === 6 || T.holidays.includes(now.dateId) ? "holiday" : "weekday";
-        loc = locate((kpsOf[type] ??= buildKeypoints(type)), now.min);
-      }
+      const now = parseAt() ?? nowJST();
+      const type = dayType(now.dateId);
+      const loc = type ? locate(keypoints(type), now.min) : null;
+      const active = loc && (loc.state === "stop" || loc.state === "run");
       // 運行していないとき（期間外・始発前・終電後）は、車庫の位置に「お休み中」を出す
-      const rest = !loc;
+      const rest = !active;
       el.classList.toggle("is-rest", rest);
       el.title = $label.textContent = rest ? REST.name : name;
       if (rest) {

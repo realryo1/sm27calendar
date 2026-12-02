@@ -1,0 +1,277 @@
+# SNOWMIKU2027非公式アプリ技術仕様
+
+本ドキュメントは、SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開発運用手順をコード正本でまとめた技術仕様書です。タスクと進み具合は[sm27progress.md](sm27progress.md)、作業ルールは[AGENTS.md](../AGENTS.md)、一般ユーザー向けの案内は[README.md](../README.md)を参照してください。
+
+## 1. 全体構成
+
+ビルド不要の静的サイト（HTML/CSS/JavaScriptのみ）です。公開時のみGitHub Actionsで`updatedAt`の更新、公開先ごとの作り分け、esbuildによるJS/CSS圧縮を行います。
+
+|パス|内容|
+|---|---|
+|`website/index.html`|トップページ（カレンダー本体）。title・description・OGP・canonicalはここに静的に記述|
+|`website/data.js`|イベント・会場・日付・画面文言・ナビゲーション設定・引っ越し案内・最終更新日時（`window.TT_DATA`）|
+|`website/app.js`|カレンダー描画、ピンチ拡大縮小、並べ替えモード、更新ボタン（`hardRefresh`）、起動時更新確認|
+|`website/util.js`|共通関数（`window.TT_UTIL`：エスケープ・改行・時刻・曜日・2カラム持ち手`splitter`・独立タッチスクロール`touchPan`・ガラスバー`glassBar`）と、iOSページ全体拡大の抑止（`gesturestart`・`gesturechange`）。グッズ・マップも参照|
+|`website/nav.js`|サイドバー／下部バーによる画面切り替え（カレンダー・マップ・グッズ・運行情報）。iframe管理とマップ⇄グッズ間のメッセージ中継|
+|`website/train.js`|雪ミク電車の事実データ（運行期間・祝日・2027年公式ダイヤ・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`|
+|`website/train-view.js`|カレンダー内の雪ミク電車在線予測（SVG路線図・駅名標・時刻ホイール・公式運行ダイヤ画像）|
+|`website/pwa.js`|Service Worker登録・解除、インストール案内、github.io向け引っ越し案内|
+|`website/precache.js`|公開先フラグ（`SM27_SITE`）と、オフライン保存対象ファイル一覧（`PRECACHE`・`PRECACHE_IMAGES`・`PRECACHE_GOODS`）|
+|`website/sw.js`|オフライン閲覧用Service Worker（新しいドメインと手元用）|
+|`website/manifest.webmanifest`|本番用Web App Manifest（手元・開発用は`manifest-dev.webmanifest`）|
+|`website/base.css`|共通スタイル土台（配色・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）。カレンダー・グッズ・マップで共用|
+|`website/style.css`|カレンダー本体・サイドバー・雪ミク電車欄のスタイル（`base.css`の後に読み込み）|
+|`website/delay/index.html`|姉妹プロジェクト（北海道運行情報）への旧URL転送ページ（`noindex`・PWA対象外）|
+|`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`・`goods.js`・`goodslist.js`・`wishlist.js`・`embed.js`・`data-2027.js`・`data-2026fix.js`・`common.css`・`list.css`・`goods.css`）。データと共通部品はマップからも参照|
+|`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`tiles.js`・`offline.js`）|
+|`document/`|技術仕様（本ファイル）とタスクリスト（`sm27progress.md`）|
+|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`goodsmap-editor.html`）、路線図エディタ（`rail-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、新旧サイト自動テスト（`test-sites.mjs`）|
+|`.github/workflows/deploy-pages.yml`|GitHub Pages・Vercelへのビルド加工および同時デプロイワークフロー|
+|`.vscode/launch.json`|VSCodeのF5デプロイ設定（単体・一括・確認のみ）|
+
+---
+
+## 2. カレンダーと雪ミク電車
+
+### 2.1 カレンダー本体（`app.js`・`data.js`・`style.css`）
+
+- **レイアウト**：幅641px以上で2カラム（左：時間割、右：会場一覧）、640px以下で1カラム。2カラム時はページ全体ではなく各列が独立してスクロールし、タッチ操作では`util.js`の`touchPan`により左右の列を別の指で同時に操作できる（ページ全体を`touchPan`するとiOSで振動するため要素スクロールを採用）。
+- **2カラムの持ち手**：`util.js`の`splitter`を使用。初期幅50%、下限は左300px・右260px。幅は`localStorage`の`sm27-board-w`に保存する。ドラッグ中は会場カードに`.is-frozen`を付けて中身の再レイアウトを止め、確定後に組み直す。高さはAndroid Chromeの`dvh`残留対策として`innerHeight`から`--app-h`を設定する。
+- **時間軸と拡大縮小**：表示時間帯は`data.js`の`range`（6〜23時）。縦ピンチ（時間方向：28〜220px/時、偶数px丸め）と横ピンチ（会場列幅：75〜420px）に対応。PCでは`Ctrl+ホイール`で縦、`Ctrl+Shift+ホイール`で横を拡大縮小する。縮小時は`fitEvents`で予定カードの中身を「バッジ→サブタイトル→時刻→OPEN文字→`minTitle`」の順に段階的に省略し、境界でのちらつきを防ぐため復帰時に`SLACK = 10px`の余裕を設ける。
+- **並べ替えモード**：右上の「並べ替え」ボタンで各会場列の左右移動・表示／非表示を切り替えられる（最低1列は残す）。設定は`localStorage`の`sm27-venue-pref`に保存し、更新ボタン実行時も維持する。
+- **予定詳細・現在時刻**：時間割の予定タップで対応する会場カードへスクロールして強調表示（`.is-flash`）。開催期間中は現在時刻ライン（`.tt-now`）を1分ごとに更新する。URLハッシュ`#YYYY-MM-DD`で該当日に初期移動し、開催当日は現在時刻付近を表示する。
+- **起動時の最新確認**：オンラインかつ同一セッション初回（`sessionStorage`の`sm27-update-checked`）のみ`data.js`を`cache: "no-cache"`で取得し、`updatedAt`が変わっていれば自動でリロードする。
+
+### 2.2 雪ミク電車の在線予測（`train.js`・`train-view.js`）
+
+- **データと共通計算**：運行期間（2026-11-21〜2027-03-21）、土日祝扱い日（`holidays`）、全24停留場、2027年公式ダイヤ（平日＝内回り循環、土日祝＝外回り循環）、SVG路線図座標（`LAYOUT`）、OSM停留場座標（`GEO`）、地下鉄乗継指定駅（`TRANSFER`）と、時刻表からの共通位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）を`train.js`に保持する。カレンダー側（`train-view.js`：在線予測の路線図・駅名標・時刻ホイール）とマップ側（`map/map.js`：地図上の現在位置ピン）は、共通計算のみを共有し表示と運行外表現を役割ごとに分離している。
+- **予測表示**：現在時刻（JST）または指定日時から走行キーポイントを生成し、停車中・走行中・始発前・終電後・運行期間外を判定する。SVG路線図上の電車マーカーと駅名標風ステータスを15秒ごとに更新する（画面に表示中のみ）。
+- **操作**：日付選択、時刻ホイール（6〜22時、分は3周分ループして時へ繰り上げ／繰り下げ）、±30分ボタン、「いま」ボタンを備える。URLクエリ`?at=YYYY-MM-DDTHH:MM`で日時を固定表示できる。
+- **公式運行ダイヤ画像**：発車時刻の折りたたみ内に、選んだ日付の平日・土日祝に応じて公式運行ダイヤ画像（`image/yukimiku_h_2027.png`・`image/yukimiku_y_2027.png`、出典：札幌市交通事業振興公社）を切り替えて表示する。
+- **遅延生成**：起動負荷を下げるため、雪ミク電車の欄は`IntersectionObserver`で画面の600px手前に近づくまでDOMを生成しない（予定タップで下へ移動する際は`window.TT_TRAIN_ENSURE()`で先行生成する）。
+
+### 2.3 イベント情報の更新
+
+- カレンダーのイベント情報は`website/data.js`を編集する。
+- `updatedAt`（最終更新日時）はデプロイ時にワークフローが日本時間の現在時刻へ自動で書き換える。
+
+---
+
+## 3. ナビゲーション・サイドバー（`nav.js`）
+
+カレンダーをトップページのまま、サイドバー（狭い画面では画面下部のバー）で「カレンダー」「マップ」「グッズ」「運行情報」を切り替える。
+
+- **公開先による制御**：`precache.js`の`SM27_SITE`が`"app"`または`"dev"`のときのみ切り替えボタンを表示する（`html.has-views`）。`"pages"`（github.io）では切り替えボタンを出さず、日付のガラスバーのみ表示する。
+- **配置と操作**：iOSタブバー（Liquid Glass）風のバー（`util.js`の`glassBar`）。幅1024px以上は左サイドバーに縦配置、641〜1023pxの2カラムでは下部に横一列でコンテンツと重ならない位置に配置、640px以下はすりガラスで画面下部に重ねて配置する。2カラム時は日付バー（`.day-nav`）をサイドバー側へ移動する。
+- **iframe重ね表示**：カレンダー以外の項目は`iframe`（`.app-view`）でカレンダーの上に重ねて表示する。裏のカレンダーには`inert`を付与し、スクロール位置と拡大率を保持したまま戻れる。URLは`history.pushState`で`?view=map`等に変更し、ブラウザの戻る操作に対応する。
+- **埋め込み用パラメータ**：iframeのURLには`?embed=1`を付与する。グッズ・マップは`goods/embed.js`で親からセーフエリア（`--safe-t/r/b/l`）と下部バー重なり高さ（`--embed-nav-h`）を同期する。外部URL（運行情報）へは`postMessage({ sm27: "embed", navH })`で下部バー高さを通知し、親枠（`.app-view--ext`）側でセーフエリアを確保する。
+- **引数の受け渡し（`pass`）**：カレンダーURLの指定クエリをiframeへ引き継ぐ（マップ：`year`・`at`、グッズ：`year`・`wish`）。`wish`は引き継ぎ後にカレンダーURLから除去する。
+- **手元確認用URL（`localUrl`）**：`localhost`または`127.0.0.1`で開いた場合、運行情報は公開URLではなく手元の`/hokkaido_delay/website/?embed=1`を開く。
+- **先読みとオフライン**：`preload: true`の項目（マップ・グッズ）は`load`後に`requestIdleCallback`で1つずつ裏で先読みする（`navigator.connection.saveData`が有効な場合は先読みしない）。運行情報は1分ごとの自動取得があるため、ポインタ接触・フォーカス時（`warm`）または選択時に読み込む。外部URLはオフライン時にiframeを作らず「オフラインのため、運行情報は表示できません。」と表示し、`online`イベントで復帰させる（`fillExt`）。
+- **マップ⇄グッズ間の連携**：`nav.js`が`sm27: "goodsmap"`の`postMessage`を中継する。相手iframeの読み込み完了（`ready`）前に届いたメッセージはキューに保持し、`hits`は最後の状態を保持して後発読み込み時にも反映する。
+  - マップ→親→グッズ：`{ type: "booth", id }`→グッズへ切り替え、`{ type: "card", id }`を送信
+  - グッズ→親→マップ：`{ type: "map", id }`→マップへ切り替え、`{ type: "pick", id, show: true }`を送信
+  - グッズ→親→マップ：`{ type: "select", id }`→切り替えず、`{ type: "pick", id, show: false }`を送信
+  - グッズ→親→マップ：`{ type: "hits", hits, active }`→検索・しぼり込み結果をマップへ伝達
+
+---
+
+## 4. マップ（`website/map/`）
+
+会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データ（`data-2027.js`等）と一覧部品（`goodslist.js`）、共通CSS・埋め込み処理（`common.css`・`embed.js`）は`../goods/`から読み込む。正式公開までは`noindex`。
+
+- **タブとハッシュ**：データに`osm`があれば先頭に「地図」タブを置き、初期表示にする。続けて`floors`の各フロアタブ（2027年は「ウイングベイ」「チ・カ・ホ」）を画面下端のガラスバーに並べる。`#map-○○`（地図は`#map-osm`）で該当タブ、`#booth-○○`で該当ブースを会場マップ上で表示する。
+- **高さと配置**：`innerHeight`を`--app-h`に反映し、ページ全体はスクロールしない。PCは枠付き、スマホは画面端まで広げる（`?embed=1`時は下部バーの上または裏まで）。
+
+### 4.1 周辺の地図タブ（`osm`）
+
+- **地図エンジンとスタイル**：OpenFreeMapのPositronベクタ地図をMapLibre GL（4.7.1、BSD-3、cdnjsからSRI付きでタブ表示時に遅延読み込み）で描画する。`loadStyle`で細かい道路名（`highway-name-minor`・`highway-name-path`）と丁目・街区の地名を除外し、残る地名を日本語優先（`coalesce(name:ja, name)`）に書き換える。回転・傾きは無効（北が上）。
+- **会場ピン**：`osm.pins`の座標に、カレンダーの会場記号（`letter`）と列色（`theme`）を合わせたしずく型ピンと名前ラベルを配置する。2027年はAウイングベイ小樽・B Zepp Sapporo・C SYNC north・Dチ・カ・ホ2か所（北3条交差点広場（西）・憩いの空間（北1東））・F北大クラーク会館。初期表示範囲（`bbox`）は札幌市部で、小樽のピンは移動すると見える。
+- **路線図（`map/rail.js`）**：JR北海道（快速エアポート）・JR千歳線・札幌市営地下鉄（南北線・東西線・東豊線）・札幌市電を、道路の上・地名の下のレイヤーに重ねて路線名を線沿いに表示する（`addRail`）。JRは白い破線入りで、OSMの複線自動処理では途切れや重なりが出たため`tools/rail-editor.html`で手描きしている。色は南北線・東西線・市電がOSMの`colour`、東豊線は青系、JRは独自に決めた緑（`#2cb431`）。
+- **雪ミク電車マーカー（`trainMarker`）**：`train.js`の時刻表と`GEO`座標から現在位置を予測し、15秒ごとに更新する（`?at=`対応）。運行中はインディゴの丸・市電アイコン・進行方向の▲と「雪ミク電車はこのあたりを走行中」のラベルを表示する。期間外・始発前・終電後は車庫の位置（`43.030444, 141.336342`）に「雪ミク電車はお休み中」を表示する。
+- **操作ボタン・出典**：マップ下の帯（`.gm-osmtools`）に「保存・現在地・－・全体・＋」を並べる。現在地は隠した`GeolocateControl`を`trigger`で制御し、追尾開始前に`getCurrentPosition`で位置を取得して保存範囲（`map/tiles.js`）の外なら確認ダイアログを出す。出典（MapLibre・OpenFreeMap・OpenMapTiles・OpenStreetMap）は左上に「i」で畳んで配置する。帯と下部バーに隠れる領域は`setPadding`で中心から外す。
+- **オフラインと復帰**：初回読み込み時にMapLibreまたはスタイルを取得できない場合は「オフラインのため、地図は表示できません。」を表示し、`online`イベントで再構築する。オフライン中に204（空）で返ったタイルも、`online`復帰時にベクタソースを再設定して読み直す。サイトに`Referrer-Policy: no-referrer`は付けない。
+
+### 4.2 地図のオフライン保存（`map/offline.js`・`map/tiles.js`）
+
+- **保存対象**：`map/tiles.js`の`MAP_TILES`（拡大率14のタイル群。小樽〜札幌〜新千歳〜苫小牧の帯、`tools/map-tiles-editor.html`で選択）と、その親タイル（拡大率0〜13）のみを`sm27-map`キャッシュに保存する。対象外タイルは見ても保存せず、一覧から外したタイルはService Worker切り替え時に削除する。保存範囲の外周は地図上に薄い灰色の線で描く（`addCacheRange`）。
+- **キャッシュ鍵と更新方針**：タイルはセットと版を外した`/tiles/z/x/y.pbf`を鍵にして保存し、地図データの版が変わっても保存済みをそのまま使う。タイル一覧（TileJSON）のURLはOpenFreeMapの`planet`／`backup_planet`切り替えに対応するためスタイルから動的に読む。スタイル・タイル一覧・タイルの再取得は「地図の保存」の「地図を更新」のみで行い、アプリの更新ボタンでは取り直さない。
+- **設定画面（`dialog.gm-mapset`）**：マップ下の帯の「保存」ボタンから開く。以下の機能を持つ。
+  - 見た範囲の自動保存のオン／オフ（既定オン。設定は`sm27-map`内の`https://tiles.openfreemap.org/.sm27/settings`にJSON保存し`sw.js`と共有）
+  - まとめてダウンロード（6並列。1枚1秒超過`TILE_TIMEOUT`または全体1分超過`JOB_TIMEOUT`で中断し、取得済み分は保持）
+  - 全タイルが最新版で揃うと「地図を更新」に変化（版が同じなら再取得せず「地図データは最新です」と表示）
+  - 保存済み枚数・容量、内訳バー（ダウンロード・自動保存・古い版・未保存。タイルの`x-sm27-src`・`x-sm27-ver`ヘッダで判別）、地図データ日付、最終ダウンロード日時、保存した地図の削除
+
+### 4.3 会場マップ（SVG）
+
+- **描画**：公式画像を使わず、データ上の位置関係から自前のSVGで描く。床外形や壁線は描かない。ブースの色は「販売（ピンク）＞展示・体験（紫）＞配布・特典（オレンジ）」の優先順で決め、公式物販は金、主催展示は斜線とする（`base.css`のテーマ色を共用）。
+- **操作**：枠に収まる大きさを1倍とし、最大10倍まで拡大可能。マウスはホイールでカーソル中心に拡大縮小、ドラッグで移動。タッチは二本指ピンチ、1本指は`touch-action: none`で斜め移動と慣性スクロールを自前実装する。
+- **3段階の詳細表示**：画面上のブース幅に応じて、44px未満は番号のみ、44px以上は番号＋短縮名（2行まで）、140px以上（マップ1単位2.4px以上）はカード縮小版（会社名・最大4品の品名と価格・展示・配布）を表示する。見えない段階の要素は`content-visibility: hidden`等でレイアウト負荷を抑える。
+- **拡大時のブース拡張（`grownOf`）**：ブース名以上が表示される倍率では、通路に面した辺を縦横12単位（`GROW`）広げて見やすくする（隣接ブースと接する辺は広げない。両側が通路なら右・下へ寄せる）。通路幅が16単位（`AISLE`）未満になる等の異常は手元実行時に`[map]`警告を出す。
+- **90度回転（`turned`）**：右上の「回転」ボタンで右へ90度ずつ回転（状態は保存しない）。SVG全体を回さず座標データを回転して再描画するため文字は正立を保つ。0.375秒（`TURN`）のアニメーション中は文字を消し、回転後に表示する。見えている領域に横書きで収まらない売り場名は縦書きまたは1行横書きへ自動調整し、矢印記号も回転に合わせる。
+- **初期拡大と準備中表示**：スマホ幅（〜640px）かつブースが存在するフロアでは、ブース名が出る倍率まで拡大して右下寄せにする（利用者操作まで`anchored`を維持）。フロアデータに`pending`がある場合はSVGをぼかして中央に文言を重ねる（2027年ウイングベイは「準備中」）。非表示時（幅0）は計測せず、`ResizeObserver`で表示サイズ確定後に初期化する。
+
+---
+
+## 5. グッズ・ほしいものリスト（`website/goods/`）
+
+グッズを売り場（公式物販・企業ブース・ライブ物販・売り場の記載なし・会場案内）ごとに整理し、検索・しぼり込みとほしいものリストを提供するページ（`website/goods/index.html`）。正式公開までは`noindex`。
+
+### 5.1 レイアウトと一覧（`goods.js`・`goodslist.js`）
+
+- **レイアウト**：幅641px以上で2カラム（左：ほしいものリスト常時表示、右：一覧）、640px以下は一覧のみ（ほしいものリストは右下の浮かぶボタン`.gm-wishfab`からdialogで開く）。2カラムの持ち手は`util.js`の`splitter`を使用（初期40%、左300px・右320px下限、`localStorage`の`sm27-goods-wish-w`に保存）。タッチ時は`touchPan`で左右独立スクロールに対応。
+- **しぼり込み・検索**：上部に検索欄と売り場ボタン（すべて・公式物販・企業ブース・ライブ物販、各件数付き）を置く。検索は`NFKC`正規化・小文字化・カタカナ→ひらがな統一・空白と中黒除去を行い、品名・会社名・ブース名を対象にする。検索・しぼり込み中は該当カードを自動展開（`data-auto`）し、解除時は自動展開したカードのみ閉じる。該当ブース一覧は`hits`としてマップへ送る。
+- **カード開閉**：各カードは`details.gm-fold`。既定は閉じているが、ライブ物販は`live.open === true`のとき初期展開する。カード見出しのブース番号ボタンを押すと開閉せずマップへ移動する。カードを手動で開いたときは、ページを切り替えずマップ側で該当ブースを選択状態にする。
+- **タグと並び順**：タグ（`.gm-tag`）は品名の前に`TAG_ORDER`の順（`限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約`）で並べる。情報元タグ（「公式」「企業」）は企業ブースの品にのみ付与する。その節自体の売り場タグ（ライブ物販の「ライブ会場」など）は省略する。カード内の品もこのタグ順で先頭に寄せる。品名はリンクにせず、情報元へはカードのリンク列から遷移する。
+- **フッター**：データ更新日（`updated`）、非公式・問い合わせ・免責、出典（`sources`・`notices`の`maker`・`officialMap`）を表示する。
+
+### 5.2 ほしいものリスト（`wishlist.js`）
+
+- **保存と同期**：品の行の左端の♡（`.gm-wish`）で追加／削除する。年ごとに`localStorage`の`sm27-wish-{year}`へ`{ id: 個数 }`形式で保存し、別タブ・iframe間は`storage`イベントで同期する。データから消えた`id`は読み込み時に除外する。
+- **表示・設定**：まとめ方（タグ／ブース、`sm27-wish-group`、既定：ブース）、並び順（値段／ブース、`sm27-wish-sort`、既定：値段）、タグ表示オン／オフ（`sm27-wish-tags`、既定：オン）、全画面表示（保存しない）を「設定・保存」メニュー内に持つ。価格未定の品は合計金額に含めず件数を注記する。
+- **共有リンク**：カレンダーURL形式`…/?view=goods&wish=id.個数,…`（1個は`.個数`省略、2026年は`year=2026`付き）を生成してコピーできる。リンクを開いた際、現在のリストが空なら即取り込み、空でなければプレビュー付きdialogで「今のリストに合わせる（多い方の個数）／置き換える／読み込まない」を選択させる。取り込み後、URLから`wish`を消す。
+- **PDF・印刷**：印刷用テーブル（`#gmWishPrint`）のみを`@media print`で出力する。印刷時のみ`document.title`を「ほしいものリスト_イベント名」へ一時変更する。右上には共有リンクとQRコード（`qrcode-generator` 1.4.4、MIT、cdnjsからSRI付きでリスト表示時に読み込み、3秒タイムアウト時はQRなしで印刷）を載せる。
+- **画像で保存**：印刷用テーブルを画面外にA4幅（`.gm-wishprint.is-capture`）で描画し、`html2canvas`（1.4.1、MIT、cdnjsからSRI付き）で2倍解像度のPNG dataURLを生成して重ね表示する（記号重なり防止のため表内は`font-feature-settings: "palt"`と字間を外す）。スマホでは長押し保存、PC（`pointer: fine`）ではダウンロードボタンも表示する。
+
+### 5.3 グッズ・マップのデータ構造と更新手順
+
+- **ファイル**：既定は`website/goods/data-2027.js`。URLに`?year=2026`を付けると`embed.js`の`GM_DATA_SRC`により前年の見本`data-2026fix.js`を読み込む（正式リリース時に見本と読み分けを削除予定）。
+- **主要フィールド**：
+  - `goods`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）
+  - `notices`：情報元（`kind`: `"official"` / `"maker"`、`booth`、`label`、`url`、`date`）
+  - `booths`：出展ブース（ガチャコーナー`g1`/`g2`、ねんどろいど引換所`n1`を含む）。`no`・`name`・`short`・`org`・`more`（品名・価格未掲載の紹介品）・`shows`・`gifts`・`notes`・`links`
+  - `live`：ライブ物販の説明（`title`・`lines`・`links`・`open`）
+  - `osm`：周辺の地図タブ設定（`label`・`bbox`・`pins`）
+  - `floors`：フロアタブ（`id`・`label`・`sub`・`pending`・`view`・`tile`・`areas`・`booths`・`groups`（エディタ用））
+  - `spots`：売り場・設備の説明
+- **2027年データ作成手順**：
+  1. `data-2026fix.js`を見本に、`data-2027.js`へ`goods`・`booths`を追加する。
+  2. 公式グッズ一覧を正として`goods`を作成し、企業のお品書きが出たら`notices`へ追加して`src`を付与する（1品1行）。
+  3. 公式の出展ブース一覧と販売元を突き合わせて`booth`を割り当て、紹介文は書き写さず事実のみ短くまとめる。
+  4. `floors`の区画・座標を入れ、`tools/goodsmap-editor.html`で配置を整える。
+  5. 手元（`localhost`・`127.0.0.1`）で`map/`を開き、開発者コンソールに`[map]`警告（`id`重複・ブース割り当て漏れ・マップと一覧のずれ・通路幅不足など）が出ないことを確認する。
+
+---
+
+## 6. PWA・キャッシュ・更新
+
+PWA（インストールとオフライン保存）は新しいドメイン（Vercel）と手元のみで有効にし、github.ioでは無効化している。
+
+### 6.1 キャッシュ構成（`precache.js`・`sw.js`）
+
+|キャッシュ名|対象|方針|バージョン更新・更新ボタン時|
+|---|---|---|---|
+|`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除。更新ボタンで削除して再構築|
+|`sm27-img`|画像（`PRECACHE_IMAGES`の`{ パス: 版 }`）。URLに`?v=版`を付けた鍵で保存|版が変わらない限り再取得しない。画像を差し替えたら該当行の版を上げる|残す（更新ボタンでは版が変わった画像のみ再取得）|
+|`sm27-fonts`|Google Fonts（見出し用`Dela Gothic One`のみ。本文は端末フォント）|キャッシュ優先|残す|
+|`sm27-lib`|cdnjsライブラリ（`qrcode-generator`・`html2canvas`・`maplibre-gl`）|URLに版が含まれるためキャッシュにあれば再取得しない（CORS応答のみ保存）|残す|
+|`sm27-map`|OpenFreeMapのスタイル・タイル一覧・対象タイル・フォント・スプライト|キャッシュ優先。オフラインで未保存のタイル・フォントは204を返す。更新は「地図の保存」からのみ|残す|
+
+- **PWA対象外**：`website/delay/`（運行情報への転送ページ）と`website/test_`で始まる試験フォルダはService Workerで横取りしない。
+- **ページ要求とリロード**：`navigate`要求はフォルダごとの`index.html`キャッシュを返す（iframe含む）。`Ctrl+R`等の`no-cache`リロードはオンラインなら最新を取得してキャッシュ更新し、オフラインなら保存済みを返す。更新ボタンなど`navigate`以外の`no-cache`取得はオフライン時に失敗させる。
+- **ファイル追加・削除時の必須手順**：`website/precache.js`を更新し、`website/sw.js`の`VERSION`を上げる。
+
+### 6.2 更新ボタン（`app.js`の`hardRefresh`）
+
+1. 最新の`precache.js`を`cache: "no-cache"`で取得・評価し、最新のコード一覧と画像版一覧を得る。
+2. コード一覧（フォルダURLはクエリを外して条件付き304取得に寄せる）と、版が変わった画像のみをネットワークから取得し、進捗を吹き出しに表示する。1件でも失敗したら何も消さず中断する（オフライン時に真っ白にならないようにするため）。
+3. すべて成功したら、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
+4. `localStorage`の`sm27-install-dismissed`・`sm27-board-w`・`sm27-goods-wish-w`をリセットする（`sm27-venue-pref`やほしいものリストは保持）。
+5. `sessionStorage`に`sm27-refreshed`を残してリロードし、再読み込み後に「更新に成功しました！」を表示する。描画完了前は`html:not(.is-ready) .main`で空枠を隠す。
+
+### 6.3 インストール案内とgithub.ioからの引っ越し（`pwa.js`・`tools/sw-pages.js`）
+
+- **インストール案内**：スタンドアロン／フルスクリーン表示でなく未閉じ（`sm27-install-dismissed`）の場合、Chrome/Edge/Androidでは`beforeinstallprompt`、iOSでは共有メニュー手順の案内を表示する（10秒タイマーで自動フェードアウト）。
+- **github.ioの扱い**：`SM27_SITE === "pages"`では`pwa.js`がService Workerを解除し`sm27-`キャッシュを削除する。また`data.js`の`migrate.enabled`が`true`なら、開くたびに新ドメインのURLコピー付き引っ越し案内を表示する（Android WebAPKでは外部リンクがアプリ内Custom Tabで開くためコピー方式を採用）。デプロイ時に差し替える`tools/sw-pages.js`は、旧版PWA導入済み端末の`sm27-`キャッシュ削除・登録解除・ページ再読み込みのみを行う。
+
+---
+
+## 7. パフォーマンス設計（速さのための決まり）
+
+- **レイアウト計測のキャッシュ**：時間割の帯・見出し高さ・各日位置（`app.js`の`measure`）は保持し、画面サイズ変更・拡大縮小・フォント読み込み時のみ再計測する。スクロールごとにDOM計測や同一値の書き戻しを行わない。
+- **イベント間引き**：`resize`・`scroll`・持ち手ドラッグは`requestAnimationFrame`で1フレーム1回にまとめる。`fitEvents`は画面幅が変わったとき・ピンチ終了時・持ち手確定時のみ実行する。2カラム幅計測は641px以上のみ。
+- **遅延生成と可視範囲制御**：雪ミク電車欄は600px手前で生成し、15秒更新は可視時のみ。マップ拡大時のブース名・中身は非表示段階で`content-visibility: hidden`とし、MapLibreやライブラリ類も必要になるまで読み込まない。
+- **軽量なフォントと差分更新**：Webフォントは見出し用のDela Gothic Oneのみ非同期読み込みし、本文は端末フォントを使う。ほしいものリストの♡更新は押した品のみ反映する。手元バリデーション（`[map]`警告）は`localhost`・`127.0.0.1`のみで実行する。
+
+---
+
+## 8. 姉妹プロジェクト（`hokkaido_delay/`）
+
+- [北海道運行情報](https://github.com/realryo1/hokkaido_delay)（<https://realryo1.github.io/hokkaido_delay/>）は、2026-10-27に別リポジトリへ分離した姉妹プロジェクト。手元では`.gitignore`済みの`hokkaido_delay/`に配置する。
+- 本リポジトリから運行情報のファイルは参照・読み込みしない（許可されているのはリンク、サイドバーからの公開URLのiframe表示、手元実行時の`localUrl`によるiframe表示、`.vscode/launch.json`の一括デプロイのみ）。
+- デザインはサイトごとに独立管理する（`base.css`を変更しても運行情報側へは反映しない）。
+
+---
+
+## 9. 開発ツール・テスト・画像・デプロイ
+
+### 9.1 ローカル確認と自動テスト
+
+- **静的配信**：`website/`をVSCodeのLive Server等で配信する（手元では`SM27_SITE === "dev"`となり、開発用マニフェスト`manifest-dev.webmanifest`とモノクロアイコンに切り替わる）。
+- **新旧サイト自動テスト**：`node tools/test-sites.mjs`（依存なし、Node22以降とChromeが必要）。`tools/split-sites.sh`で作り分け、新ドメインを`http://127.0.0.1:8801/`、旧サイトを`http://127.0.0.1:8802/sm27calendar/`で配信してヘッドレスChromeで検証する。
+  - 新ドメイン：OGP・マニフェスト・Service Workerとキャッシュ・オフライン表示・更新ボタン
+  - 旧サイト：引っ越し案内・OGP/マニフェスト削除・旧版PWA（既定`d05b59e`、`--old-ref`で変更可）からの解除と移行・同オリジン運行情報PWAの維持
+  - `--serve`で配信のみ実行可能（`http://127.0.0.1:8802/__switch?to=old|new`で旧サイト版を切り替え）。
+
+### 9.2 専用エディタ（`tools/`・手元専用）
+
+- **`tools/goodsmap-editor.html`**：会場マップのブース・売り場座標エディタ（Chrome/Edgeで直接またはLive Serverで開く）。ドラッグ移動・サイズ変更・複数選択・グリッド／要素吸着（Altで一時解除）・整列・等間隔・グループ化（Ctrl+G / Ctrl+Shift+G、`floors.groups`に保存）・拡大時プレビューと警告チェック。Ctrl+Sで`floors`の数値部分のみ書き戻し（保存先ファイルはIndexedDBに記憶。要素の追加削除はデータファイルを直接編集）。
+- **`tools/rail-editor.html`**：周辺の地図の路線図（`website/map/rail.js`）をMapLibre上で編集・書き戻すエディタ。保存後は`sw.js`の`VERSION`を上げる。
+- **`tools/map-tiles-editor.html`**：オフライン保存する拡大率14のタイル（`website/map/tiles.js`）を地図上で選択・書き戻すエディタ。範囲変更時は`offline.js`の`TEXT.range`と`sw.js`の`VERSION`も更新する。
+- **`tools/icon-app.html`・`iconnew.html`・`ogp.html`**：アイコン・favicon（`?favicon`）・OGP画像の元HTML。
+
+### 9.3 画像形式（PNG-8減色）
+
+`website/image/`のPNG（`favicon-32.png`を除く）はPNG-8（256色・中央値カット・ディザなし）に減色して配置する（オクトリーやディザありではグラデーションに段差やノイズが出るため）。
+
+```python
+from PIL import Image
+
+im = Image.open("ogp.png").convert("RGB")
+im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save("ogp.png", optimize=True)
+```
+
+### 9.4 デプロイと公開先の作り分け
+
+- **実行方法**：VSCodeでF5（「Deploy:カレンダー（sm27calendar）」または姉妹プロジェクト同時の「Deploy:一括（カレンダー＋運行情報）」）を実行すると、`tools/deploy-pages.mjs`が未コミット変更を確認したうえで`main`をpushし、GitHub Actionsの`.github/workflows/deploy-pages.yml`を起動して両公開先のCDN反映（`data.js`の`updatedAt`・`Last-Modified`変化）まで待機する。`--dry-run`で確認のみ実行可能。
+- **ワークフロー処理**：`updatedAt`書き換え→`tools/split-sites.sh`で新ドメイン用（`website/`）とgithub.io用（`_pages/`）に分離→esbuildでJS/CSS圧縮→GitHub PagesとVercel CLI（Secrets：`VERCEL_TOKEN`・`VERCEL_ORG_ID`・`VERCEL_PROJECT_ID`、Vercel側はRoot Directoryを`website`・Git連携オフ）へ公開。
+- **新ドメインURLの管理**：`deploy-pages.yml`の`APP_URL`、`website/index.html`（canonical・OGP）、`website/data.js`（`migrate.appUrl`）の3か所を一致させる（不一致時は`split-sites.sh`が中断）。github.ioのURLは画面やドキュメントに出さない。
+
+|項目|新しいドメイン（Vercel）|github.io（GitHub Pages）|手元（Live Server等）|
+|---|---|---|---|
+|`SM27_SITE`|`"app"`|`"pages"`|`"dev"`|
+|サイドバー（マップ・グッズ・運行情報）|出す|出さない（日付バーのみ）|出す|
+|オフライン保存|カレンダー＋グッズ＋マップ|しない（`sw.js`は解除用`sw-pages.js`）|カレンダー＋グッズ＋マップ|
+|インストール（マニフェスト）|できる（`id: "/"`）|できない（`PWA:start`〜`end`とマニフェスト削除）|できる（`manifest-dev.webmanifest`）|
+|OGP・canonical|新ドメインのURL|OGP削除（`OGP:start`〜`end`）。canonicalは新ドメイン|新ドメインのURL|
+|更新ボタン|キャッシュ入れ替え|最新取得して再読み込み（`sm27-`のみ削除）|キャッシュ入れ替え|
+|アイコン|`image/app/`で`image/`を上書きし`image/app/`削除|元のまま（案内用に`image/app/`を残す）|開発用（モノクロ）|
+|引っ越し案内|出さない|`migrate.enabled`が`true`なら毎回出す|出さない|
+
+- **github.ioの廃止方針**：同一github.io配下の別PWAとAndroidで競合する不具合があるため廃止予定。移行期間中はPWAとOGPを外したカレンダー＋引っ越し案内として残し、廃止後は新ドメインへ転送する`index.html`と解除用`sw.js`の2ファイル構成にする。
+
+---
+
+## 10. 制作・運用上の注意とストレージキー一覧
+
+### 10.1 制作・データ作成時の注意
+
+- **著作権・引用**：`official/`はコミット禁止。公式の文章は書き写さず、事実とカラーパレットのみ使用する。公式画像はイラストを使わず、文字・図柄中心のものや一部分・引用の範囲に留め出典を示す。
+- **グッズデータ整理**：1つのグッズは1行・1ブースにのみ入れ、公式グッズ一覧を正として企業のお品書きは`src`に追加する。品名・価格が不明な紹介品のみ`more`へ書く。26年と27年のデータは混ぜない。`floors.areas`の並びを変えたら`groups`の`"a"`番号も直す。チ・カ・ホ広場マップの面積・使用料は入れない。
+- **表記補正例**：2026年データで公式一覧に「ぬいくるみバッジ」とあったものは、ブース紹介・商品名に合わせて「ぬいぐるみバッジ」に統一している。
+
+### 10.2 ブラウザ保存キー一覧
+
+|ストレージ|キー|用途|更新ボタン時|
+|---|---|---|---|
+|localStorage|`sm27-venue-pref`|カレンダーの会場列の並び順・表示設定|保持|
+|localStorage|`sm27-board-w`|カレンダー2カラムの左列幅（%）|削除|
+|localStorage|`sm27-goods-wish-w`|グッズ2カラムの左列幅（%）|削除|
+|localStorage|`sm27-install-dismissed`|インストール案内を閉じた状態|削除|
+|localStorage|`sm27-wish-{year}`|年ごとのほしいものリスト（`{ id: 個数 }`）|保持|
+|localStorage|`sm27-wish-group`|ほしいものリストのまとめ方（`where`/`tag`）|保持|
+|localStorage|`sm27-wish-sort`|ほしいものリストの並び順（`price`/`where`）|保持|
+|localStorage|`sm27-wish-tags`|ほしいものリストのタグ表示（`on`/`off`）|保持|
+|sessionStorage|`sm27-refreshed`|更新ボタン成功後の通知表示フラグ|一時使用|
+|sessionStorage|`sm27-update-checked`|起動時の`data.js`更新確認済みフラグ|一時使用|
+|Cache Storage|`sm27-map`内`/.sm27/settings`|地図の自動保存設定と最終ダウンロード日時|保持|

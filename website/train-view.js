@@ -7,56 +7,13 @@
   const $root = document.getElementById("trainLive");
   if (!$root) return;
 
-  const { nl, toMin, nowJST, weekday } = window.TT_UTIL;
+  const { nl, toMin, nowJST } = window.TT_UTIL;
+  const { dayType, keypoints, locate, parseAt } = T;
   const fmt = (min) => {
     const r = Math.round(min);
     return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
   };
   const ymd = (id) => id.replace(/-0?/g, "/");
-
-  function dayType(dateId) {
-    if (dateId < T.period.start || dateId > T.period.end) return null;
-    const w = weekday(dateId);
-    return w === 0 || w === 6 || T.holidays.includes(dateId) ? "holiday" : "weekday";
-  }
-
-  // 1日分の走行キーポイント { t: 分, pos: 停留場位置 }
-  function buildKeypoints(type) {
-    const { direction, trips } = T[type];
-    const isInner = direction === "inner";
-    const kps = [];
-    const push = (pos, t) => kps.push({ pos, t });
-
-    trips.forEach((trip) => {
-      trip.forEach((hhmm, r) => {
-        if (!hhmm) return;
-        const t = toMin(hhmm);
-        if (r === 0) {
-          // 西4丁目で前便を完結させ、同刻で次便を始める（内回りは0→N、外回りはN→0で折り返し）
-          if (kps.length) push(isInner ? 0 : N, t);
-          push(isInner ? N : 0, t);
-        } else {
-          push(isInner ? N - r : r, t);
-        }
-      });
-    });
-    return kps;
-  }
-
-  function locate(kps, t) {
-    if (t < kps[0].t) return { state: "before" };
-    if (t >= kps[kps.length - 1].t) return { state: "after" };
-    for (let i = 0; i < kps.length - 1; i++) {
-      const a = kps[i];
-      const b = kps[i + 1];
-      if (a.t <= t && t < b.t) {
-        if (a.pos === b.pos) return { state: "stop", pos: a.pos, at: a, until: b };
-        const frac = (t - a.t) / (b.t - a.t);
-        return { state: "run", pos: a.pos + (b.pos - a.pos) * frac, from: a, to: b, frac };
-      }
-    }
-    return { state: "after" };
-  }
 
   function nextTimes(kps, t) {
     const res = new Array(N).fill(null);
@@ -77,9 +34,8 @@
     dateId: inPeriod ? init.dateId : "2027-02-06",
     min: inPeriod ? init.min : toMin("12:45"),
   };
-  // ?at=2027-02-06T08:10 で日時を指定して表示（共有・確認用）
-  const at = new URLSearchParams(location.search).get("at")?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/);
-  if (at) Object.assign(state, { live: false, dateId: at[1], min: toMin(at[2]) });
+  const at = parseAt();
+  if (at) Object.assign(state, { live: false, ...at });
 
   // ---------- 路線図レイアウト（札幌市電 ループ線） ----------
   const TOP_PAD = 34; // 雪像ピンを東西線より上に置くための上余白
@@ -333,9 +289,6 @@
       };
       anim.raf = requestAnimationFrame(step);
     }
-
-    const cache = {};
-    const keypoints = (type) => (cache[type] ??= buildKeypoints(type));
 
     const DIR = {
       outer: { name: "外回り", en: "Outer Loop", step: 1 },

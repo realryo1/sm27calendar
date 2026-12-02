@@ -37,14 +37,6 @@ jobs:
           grep -q "updatedAt: \"${now}\"" website/data.js
           echo "updatedAt: ${now}"
 
-      # index.html から読み込む自サイトの JS / CSS に ?v=（デプロイ時刻）を付ける。
-      # 更新ボタンで読み込み直したとき、ブラウザが直前のページで読み込んだ古いファイル（max-age=600 の間はメモリ上に残る）を使い回さないようにする
-      - name: Version asset URLs
-        run: |
-          v="$(date -u '+%Y%m%d%H%M%S')"
-          sed -i -E "s/(src|href)=\"((base|style)\.css|[a-z-]+\.js)\"/\1=\"\2?v=${v}\"/g" website/index.html
-          grep -o -E "(src|href)=\"[a-z.-]+\?v=[0-9]+\"" website/index.html
-
       # 公開先ごとに分ける。website/ は新しいドメイン（Vercel）、_pages/ は github.io（GitHub Pages）。中身は tools/split-sites.sh（手元の試験と共用）
       - name: Split sites
         run: bash tools/split-sites.sh website _pages

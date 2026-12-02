@@ -1,4 +1,5 @@
-// 雪ミク電車の事実データ（時刻表・停留場・祝日・路線図の座標）。表示ロジックは train-view.js
+// 雪ミク電車の事実データ（時刻表・停留場・祝日・路線図の座標）と共通の位置計算。
+// カレンダーの在線予測は train-view.js、周辺の地図の現在位置ピンは map/map.js が受け持つ
 
 window.TT_TRAIN = {
   // 雪ミク電車2027公式運行ダイヤ
@@ -129,3 +130,61 @@ window.TT_TRAIN = {
   // 地下鉄乗継指定駅の最寄り（SC番号）
   TRANSFER: ["01", "04", "17", "20", "23", "24"],
 };
+
+// 共通の運行計算（カレンダー train-view.js・周辺の地図 map/map.js で共用。util.js の後に読み込む）
+(() => {
+  const T = window.TT_TRAIN;
+  const N = T.stations.length; // pos N は一周して戻った西4丁目
+  const kpsCache = {};
+
+  T.dayType = (dateId) => {
+    if (dateId < T.period.start || dateId > T.period.end) return null;
+    const w = window.TT_UTIL.weekday(dateId);
+    return w === 0 || w === 6 || T.holidays.includes(dateId) ? "holiday" : "weekday";
+  };
+
+  // 1日分の走行キーポイント { t: 分, pos: 停留場位置 }
+  T.keypoints = (type) =>
+    (kpsCache[type] ??= (() => {
+      const { toMin } = window.TT_UTIL;
+      const { direction, trips } = T[type];
+      const isInner = direction === "inner";
+      const kps = [];
+      const push = (pos, t) => kps.push({ pos, t });
+      trips.forEach((trip) => {
+        trip.forEach((hhmm, r) => {
+          if (!hhmm) return;
+          const t = toMin(hhmm);
+          if (r === 0) {
+            // 西4丁目で前便を完結させ、同刻で次便を始める（内回りは0→N、外回りはN→0で折り返し）
+            if (kps.length) push(isInner ? 0 : N, t);
+            push(isInner ? N : 0, t);
+          } else {
+            push(isInner ? N - r : r, t);
+          }
+        });
+      });
+      return kps;
+    })());
+
+  T.locate = (kps, t) => {
+    if (t < kps[0].t) return { state: "before" };
+    if (t >= kps[kps.length - 1].t) return { state: "after" };
+    for (let i = 0; i < kps.length - 1; i++) {
+      const a = kps[i];
+      const b = kps[i + 1];
+      if (a.t <= t && t < b.t) {
+        if (a.pos === b.pos) return { state: "stop", pos: a.pos, at: a, until: b };
+        const frac = (t - a.t) / (b.t - a.t);
+        return { state: "run", pos: a.pos + (b.pos - a.pos) * frac, from: a, to: b, frac };
+      }
+    }
+    return { state: "after" };
+  };
+
+  // ?at=2027-02-06T08:10 で日時を指定して表示（共有・確認用）
+  T.parseAt = (search = location.search) => {
+    const m = new URLSearchParams(search).get("at")?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/);
+    return m ? { dateId: m[1], min: window.TT_UTIL.toMin(m[2]) } : null;
+  };
+})();

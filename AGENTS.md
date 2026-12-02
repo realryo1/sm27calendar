@@ -1,4 +1,4 @@
-プロジェクトの概要・構成・仕様はREADME.mdを参照。ここには作業時のルールだけを書く。
+プロジェクトの概要はREADME.md、全体の構成・技術仕様はdocument/technicalSpec.mdを参照。ここには作業時のルールだけを書く。
 
 全般
 ・文節に半角スペースを入れないこと。コードはこの限りではない。
@@ -7,9 +7,9 @@
 ・ドキュメント、コード、ユーザーの返答や希望の食い違いを見つけたら、どれかに寄せず、すべて挙げ、判断を待つ。
 ・pushしない。ユーザーがF5（.vscode/launch.jsonのDeploy）でまとめてpushする。
 ・サイト名や説明文を変えたら、website/index.htmlのtitle/metaも直す。
-・website/image/のPNGを置き換えたら、READMEの手順でPNG-8に減色する。
+・website/image/のPNGを置き換えたら、document/technicalSpec.mdの手順でPNG-8に減色する。
 ・タスク（これから・食い違い・解決）はdocument/sm27progress.mdに書き、進めたら更新する。仕様や経緯はそこに書かない。
-・グッズ・出展ブースマップの構成・仕様・注意はdocument/goodsmap.mdに書く。
+・アプリ全体の構成・技術仕様・注意はdocument/technicalSpec.mdに書く。
 ・不要なセカンダリラベルや説明を避ける。レイアウトに説明させる。
 ・gitのメールアドレスは公開のままで問題ない。
 
@@ -21,6 +21,6 @@
 PWA・キャッシュ
 ・オフライン保存するファイルの一覧はwebsite/precache.jsの1か所だけに持つ。
 ・ファイルを追加・削除したら、precache.jsを更新し、website/sw.jsのVERSIONを上げる。
-・更新ボタンとsw.jsのキャッシュ方針はREADMEの「PWA」の仕様を崩さない。
+・更新ボタンとsw.jsのキャッシュ方針はdocument/technicalSpec.mdの「PWA・キャッシュ・更新」の仕様を崩さない。
 ・website/delay/（運行情報への転送ページ）はPWAの対象外。キャッシュしない。
 ・website/test_で始まるフォルダ（試験ページ）もPWAの対象外。キャッシュしない。
