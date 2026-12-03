@@ -1,4 +1,4 @@
-// PWA：Service Worker の登録と、インストール（ホーム画面に追加）の案内。新しいドメインと手元だけ。
+// PWA：Service Worker の登録と、インストール（ホーム画面に追加）の案内と、新しい内容の知らせ。新しいドメインと手元だけ。
 // github.io（SM27_SITE が "pages"）は登録せず、このページの登録と sm27- のキャッシュを消す（解除用の sw.js（tools/sw-pages.js）の更新を待たないため。
 // 同じオリジンの運行情報には触れない）。ただし前の版の Service Worker がこのページを制御しているときは、ここで解除すると
 // 制御したまま残り（閉じるまで）、消したキャッシュを作り直してしまう。そのときは解除用の sw.js に更新し、キャッシュの削除・解除・読み込み直しを任せる
@@ -66,8 +66,59 @@
     return;
   }
 
-  // github.io はインストールできない（マニフェストを消している）ので、インストールの案内も出さない。パッケージ版（file://）も同じ
+  // github.io はインストールできない（マニフェストを消している）ので、インストールの案内も出さない。パッケージ版（file://）も同じ。
+  // どちらも Service Worker が無いので、新しい内容の知らせも出さない
   if (pages || TT_UTIL.file) return;
+
+  // 案内のカード。インストールの案内と、新しい内容の知らせで使い回す（同じ場所に出るので、重ねない）
+  const $card = document.createElement("div");
+  $card.className = "install";
+  $card.hidden = true;
+  $card.setAttribute("role", "dialog");
+  document.body.append($card);
+  // 上端のバー（app.css の .install::after）が10秒で無くなったら、フェードアウトして閉じる。今回だけ閉じ、次に開いたときはまた出す
+  $card.addEventListener("animationend", (ev) => {
+    if (ev.animationName === "install-timer") $card.classList.add("is-leaving");
+    if (ev.animationName === "install-out") {
+      $card.hidden = true;
+      $card.classList.remove("is-leaving");
+    }
+  });
+  function card(label, html, onClose) {
+    $card.innerHTML = `
+      <img class="install__icon" src="assets/img/icon-maskable-512.png" alt="" width="48" height="48">
+      <div class="install__body">${html}</div>
+      <button type="button" class="install__close" aria-label="閉じる">×</button>`;
+    $card.setAttribute("aria-label", label);
+    $card.dataset.kind = label;
+    // 出ている途中で中身を替えたときも、残り時間のバーを初めからにする
+    $card.hidden = true;
+    $card.classList.remove("is-leaving");
+    void $card.offsetWidth;
+    $card.hidden = false;
+    $card.querySelector(".install__close").addEventListener("click", () => {
+      $card.hidden = true;
+      onClose?.();
+    });
+  }
+
+  // 新しい内容の知らせ：sw.js が裏で取り直したファイルが変わっていたとき（sm27-updated）と、新しい版の Service Worker に替わったとき
+  // （初めての登録で替わったときは出さない）。キャッシュはもう新しいので、更新ボタンのように取り直さず、読み込み直すだけ。開いている間に1回だけ出す
+  const UPDATE_LABEL = "新しい内容があります";
+  const sw = navigator.serviceWorker;
+  if (sw) {
+    let told = false;
+    const hadController = !!sw.controller;
+    const tell = () => {
+      if (told) return;
+      told = true;
+      card(UPDATE_LABEL, `<p class="install__title">${UPDATE_LABEL}</p>
+        <button type="button" class="install__btn" data-reload>読み込み直す</button>`);
+      $card.querySelector("[data-reload]").addEventListener("click", () => location.reload());
+    };
+    sw.addEventListener("message", (ev) => ev.data?.type === "sm27-updated" && tell());
+    sw.addEventListener("controllerchange", () => hadController && tell());
+  }
 
   const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
   if (standalone) return;
@@ -84,29 +135,9 @@
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Mac") && navigator.maxTouchPoints > 1);
 
   let deferred = null;
-  const $card = document.createElement("div");
-  $card.className = "install";
-  $card.hidden = true;
-  $card.setAttribute("role", "dialog");
-  $card.setAttribute("aria-label", "アプリとしてインストール");
-  document.body.append($card);
-  // 上端のバー（app.css の .install::after）が10秒で無くなったら、フェードアウトして閉じる。今回だけ閉じ、次に開いたときはまた出す
-  $card.addEventListener("animationend", (ev) => {
-    if (ev.animationName === "install-timer") $card.classList.add("is-leaving");
-    if (ev.animationName === "install-out") {
-      $card.hidden = true;
-      $card.classList.remove("is-leaving");
-    }
-  });
-
   function show(html) {
-    $card.innerHTML = `
-      <img class="install__icon" src="assets/img/icon-maskable-512.png" alt="" width="48" height="48">
-      <div class="install__body">${html}</div>
-      <button type="button" class="install__close" aria-label="閉じる">×</button>`;
-    $card.hidden = false;
-    $card.querySelector(".install__close").addEventListener("click", () => {
-      $card.hidden = true;
+    if (!$card.hidden && $card.dataset.kind === UPDATE_LABEL) return; // 新しい内容の知らせが出ているときは、上書きしない
+    card("アプリとしてインストール", html, () => {
       try {
         localStorage.setItem(DISMISS_KEY, "1");
       } catch {}

@@ -90,6 +90,21 @@ async function syncImages() {
   await Promise.all(Object.keys(IMAGES).map(async (p) => ((await cache.match(imgKey(p))) ? null : fetchImage(cache, p))));
 }
 
+// 裏で取り直したファイルが保存済みと違っていたら、取り直しがすべて終わったところで、開いている枠のページに知らせる
+// （pwa.js が「新しい内容があります」を出す。途中で知らせると、読み込み直したときに古いファイルが混ざるため）
+let revalidating = 0;
+let changed = false;
+async function differs(a, b) {
+  if (a.headers.get("etag") && a.headers.get("etag") === b.headers.get("etag")) return false;
+  const [x, y] = (await Promise.all([a.arrayBuffer(), b.arrayBuffer()])).map((buf) => new Uint8Array(buf));
+  return x.length !== y.length || x.some((n, i) => n !== y[i]);
+}
+async function settle() {
+  if (--revalidating > 0 || !changed) return;
+  changed = false;
+  for (const c of await self.clients.matchAll({ type: "window" })) if (c.frameType === "top-level") c.postMessage({ type: "sm27-updated" });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(Promise.all([caches.open(CACHE).then((c) => c.addAll(PRECACHE)), syncImages()]).then(() => self.skipWaiting()));
 });
@@ -196,14 +211,18 @@ self.addEventListener("fetch", (event) => {
       const key = sameOrigin && req.mode === "navigate" && url.pathname.endsWith("/") ? new URL("index.html", url).href : plain;
       const cached = await cache.match(key, { ignoreSearch: sameOrigin });
       // 取って間もないキャッシュ（更新ボタン・インストールの直後など）は、裏で取り直さない（回線を食って、画面に出す分が遅れるため）。
-      // 取得時刻は保存した応答の Date。分からないとき（opaque など）は取り直す。新しい内容は、起動時の data.js の確認や次の起動で届く
+      // 取得時刻は保存した応答の Date。分からないとき（opaque など）は取り直す。新しい内容は、起動時の data.js の確認や「新しい内容があります」（settle）、次の起動で届く
       if (cached && Date.now() - new Date(cached.headers.get("date")).getTime() < FRESH_MS) return cached;
+      const old = sameOrigin ? cached?.clone() : null; // 中身が変わったかを比べる（cached はページに渡すので、先に写しを取る）
+      revalidating++;
       const network = fetch(req)
-        .then((res) => {
+        .then(async (res) => {
           if (res && (res.ok || res.type === "opaque")) cache.put(key, res.clone());
+          if (old && res?.ok && (await differs(old, res.clone()))) changed = true;
           return res;
         })
         .catch(() => cached);
+      event.waitUntil(network.then(settle));
       return cached || network;
     })
   );
