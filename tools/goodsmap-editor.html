@@ -165,10 +165,10 @@
         <button id="addArc">円弧を足す</button>
         <button id="dup" title="Ctrl+D">複製</button>
         <button id="del" title="Delete">消す</button>
-        <button id="front">前面へ</button>
-        <button id="back">背面へ</button>
+        <button id="front" title="Ctrl+Shift+]">最前面</button>
+        <button id="back" title="Ctrl+Shift+[">最背面</button>
       </div>
-      <p class="note">売り場はデータの順に重なる（前面へ＝データの後ろへ移す）。壁はいつも売り場の上、ブースはいつも壁の上。</p>
+      <p class="note">下から、売り場の下の壁・売り場・壁・ブースの順に重なる。売り場と壁はそれぞれデータの順（最前面＝データの後ろへ移す）。壁を最背面にすると売り場の下、最前面にすると売り場の上。ブースはいつもいちばん上。</p>
     </section>
     <section>
       <h2>そろえる（1つだけ選んだときはマップに対して）</h2>
@@ -207,6 +207,7 @@
         <dt>Ctrl+D</dt><dd>複製（ブースは空いている番号にする）</dd>
         <dt>Delete</dt><dd>消す</dd>
         <dt>Shift+H / V</dt><dd>左右反転／上下反転</dd>
+        <dt>Ctrl+Shift+] / [</dt><dd>最前面／最背面（壁は売り場の上／下）</dd>
         <dt>ダブルクリック</dt><dd>グループの中の1つだけを選ぶ</dd>
         <dt>空き地をドラッグ</dt><dd>範囲で選ぶ</dd>
         <dt>矢印</dt><dd>スナップ中は隣のグリッドへ（Shift：5マス、Alt：1ずつ）。スナップなしなら1ずつ（Shift：10）</dd>
@@ -276,7 +277,7 @@
     nextUid = 0;
     const areas = f.areas.map((a) => ({ ...clone(a), uid: nextUid++ }));
     const lines = (f.lines ?? []).map((l) => ({ ...clone(l), uid: nextUid++ }));
-    const booths = Object.entries(f.booths).map(([no, [x, y]]) => ({ uid: nextUid++, no, x, y }));
+    const booths = Object.entries(f.booths).map(([no, [x, y, w, h, deg]]) => ({ uid: nextUid++, no, x, y, ...(w == null ? {} : { w, h }), ...(deg == null ? {} : { deg }) }));
     const byNo = new Map(booths.map((b) => [b.no, b.uid]));
     const conv = (id) => {
       const rest = id.slice(1);
@@ -294,6 +295,10 @@
       groups: (f.groups ?? []).map((g) => g.map(conv).filter(Boolean)).filter((g) => g.length > 1),
     };
   }
+  // ブースのデータの値：[x, y]（大きさは tile）か、そのブースだけ大きさを変えるときは [x, y, 幅, 高さ]、傾けるときは [x, y, 幅, 高さ, 角度]
+  const boothVals = (b) => (b.deg != null ? [b.x, b.y, b.w, b.h, b.deg] : b.w == null ? [b.x, b.y] : [b.x, b.y, b.w, b.h]);
+  // 傾けたブースの transform 属性（四角の中心で右回り。website/map/map.js と同じ）
+  const tiltAttr = (r, deg) => (deg ? ` transform="rotate(${deg} ${r.x + r.w / 2} ${r.y + r.h / 2})"` : "");
   const mapOf = (m) => ({ areas: m.areas.map((a) => a.uid), lines: m.lines.map((l) => l.uid), booths: new Map(m.booths.map((b) => [b.uid, b.no])) });
   // 売り場のデータの形（キーはこの順、ほかのキーはその後ろ。数字は小数2桁まで）
   const CANON = ["kind", "spot", "x", "y", "w", "h", "label", "size", "labelY"];
@@ -304,7 +309,7 @@
     return o;
   }
   // 壁（lines）の形：points（[x, y] の並び）・width（太さ）・closed（最後の点から最初の点へも結ぶ）・arc（3点を通る円弧）
-  const LCANON = ["points", "width", "closed", "arc"];
+  const LCANON = ["points", "width", "closed", "arc", "under"];
   // 3点 A・B・C を通る円弧の SVG の d（website/map/map.js の arcPath と同じ）
   function arcPath([[ax, ay], [bx, by], [cx, cy]], closed) {
     const z = closed ? "Z" : "";
@@ -341,7 +346,7 @@
       tile: m.tile.map(r2),
       areas: m.areas.map(plainArea),
       lines: m.lines.map(plainLine),
-      booths: Object.fromEntries(m.booths.map((b) => [b.no, [r2(b.x), r2(b.y)]])),
+      booths: Object.fromEntries(m.booths.map((b) => [b.no, boothVals(b).map(r2)])),
       groups: m.groups.map((g) => g.map(idx)),
     };
   }
@@ -534,8 +539,8 @@
       const y = Math.min(...ps.map((p) => p[1]));
       return { x, y, w: Math.max(...ps.map((p) => p[0])) - x, h: Math.max(...ps.map((p) => p[1])) - y };
     }
-    const { x, y } = boothOf(id);
-    return { x, y, w: M.tile[0], h: M.tile[1] };
+    const { x, y, w, h } = boothOf(id);
+    return { x, y, w: w ?? M.tile[0], h: h ?? M.tile[1] };
   }
   // 見た目の四角（売り場はマップと同じく各辺を INSET 縮める）
   const visOfRect = (id, r) => {
@@ -652,8 +657,7 @@
   // ---------- 拡大時のブース（website/map/map.js の grownOf と同じ計算。警告は文字で返す） ----------
   function grown() {
     const [vx, vy, vw, vh] = M.view;
-    const [tw, th] = M.tile;
-    const tiles = M.booths.map((b) => ({ id: "b" + b.uid, no: b.no, x: b.x, y: b.y, w: tw, h: th }));
+    const tiles = M.booths.map((b) => ({ id: "b" + b.uid, no: b.no, deg: b.deg, ...rectOf("b" + b.uid) }));
     const overlapY = (a, b) => a.y < b.y + b.h && a.y + a.h > b.y;
     const overlapX = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x;
     const joined = (t, side) =>
@@ -667,6 +671,7 @@
     const split = (a, b) => (b ? [0, GROW] : a ? [GROW, 0] : [0, 0]);
     const big = new Map(
       tiles.map((t) => {
+        if (t.deg) return [t.id, { x: t.x, y: t.y, w: t.w, h: t.h, deg: t.deg }]; // 傾けたブースは大きくしない
         const [l, r] = split(!joined(t, "l"), !joined(t, "r"));
         const [tp, bt] = split(!joined(t, "t"), !joined(t, "b"));
         return [t.id, { x: t.x - l, y: t.y - tp, w: t.w + l + r, h: t.h + tp + bt }];
@@ -744,6 +749,23 @@
       s += `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id})" pointer-events="none"/>`;
     }
 
+    // 壁。太さはマップの単位なので、画面の px に直して描く。押しやすいよう透明の太い線を重ねる
+    const lineSvg = (l) => {
+      const id = "l" + l.uid;
+      const sw = `style="stroke-width:${Math.max(1.5, (l.width ?? 5) * cam.s)}px"`;
+      if (isArc(l)) {
+        const d = arcPath(l.points, l.closed);
+        return `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}"><path class="ln" d="${d}" ${sw}/><path class="hit" d="${d}"/></g>`;
+      }
+      const pts = l.points.map((p) => p.join(",")).join(" ");
+      const tag = l.closed ? "polygon" : "polyline";
+      return `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
+        <${tag} class="ln" points="${pts}" ${sw}/>
+        <${tag} class="hit" points="${pts}"/>
+      </g>`;
+    };
+    // 下から、売り場の下の壁（under）・売り場・壁・ブース（サイトと同じ順）
+    for (const l of M.lines) if (l.under) s += lineSvg(l);
     for (const a of M.areas) {
       const id = "a" + a.uid;
       const v = visOf(id);
@@ -755,28 +777,14 @@
         ${lines.map((t, k) => `<text x="${v.x + v.w / 2}" y="${top + k * size * 1.2}" dy=".36em" font-size="${size}">${esc(t)}</text>`).join("")}
       </g>`;
     }
-    // 壁（売り場の上、ブースの下。サイトと同じ順）。太さはマップの単位なので、画面の px に直して描く。押しやすいよう透明の太い線を重ねる
-    for (const l of M.lines) {
-      const id = "l" + l.uid;
-      const sw = `style="stroke-width:${Math.max(1.5, (l.width ?? 5) * cam.s)}px"`;
-      if (isArc(l)) {
-        const d = arcPath(l.points, l.closed);
-        s += `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}"><path class="ln" d="${d}" ${sw}/><path class="hit" d="${d}"/></g>`;
-        continue;
-      }
-      const pts = l.points.map((p) => p.join(",")).join(" ");
-      const tag = l.closed ? "polygon" : "polyline";
-      s += `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
-        <${tag} class="ln" points="${pts}" ${sw}/>
-        <${tag} class="hit" points="${pts}"/>
-      </g>`;
-    }
-    const [tw, th] = M.tile;
-    for (const { uid, no, x, y } of M.booths) {
+    for (const l of M.lines) if (!l.under) s += lineSvg(l);
+    for (const { uid, no, deg } of M.booths) {
       const id = "b" + uid;
+      const r = rectOf(id);
+      const { x, y, w: tw, h: th } = r;
       const nm = boothName(no);
       const fs = Math.min(13, (tw - 8) / Math.max(1, [...nm].length));
-      s += `<g class="item k-booth${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
+      s += `<g class="item k-booth${sel.has(id) ? " is-sel" : ""}" data-id="${id}"${tiltAttr(r, deg)}>
         <rect x="${x}" y="${y}" width="${tw}" height="${th}" rx="8"/>
         <text x="${x + tw / 2}" y="${y + th * 0.42}" dy=".36em" font-size="${Math.min(th * 0.4, tw * 0.36)}">${esc(no)}</text>
         ${nm ? `<text class="nm" x="${x + tw / 2}" y="${y + th * 0.78}" dy=".36em" font-size="${fs}">${esc(nm)}</text>` : ""}
@@ -790,7 +798,7 @@
     if (pref.grown) {
       const { big: gs, warns } = grown();
       const bad = new Set(warns.flatMap((w) => w.ids));
-      for (const [id, r] of gs) s += `<rect class="grown${bad.has(id) ? " is-bad" : ""}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8"/>`;
+      for (const [id, r] of gs) s += `<rect class="grown${bad.has(id) ? " is-bad" : ""}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8"${tiltAttr(r, r.deg)}/>`;
     }
 
     // グループの枠（選んでいれば青、中に入っていれば青の点線）
@@ -825,7 +833,7 @@
         s += `<circle class="handle" data-lp="${i}" style="cursor:move" cx="${x}" cy="${y}" r="${5 * px}"/>`;
       });
     }
-    if (!refMode && list.length === 1 && isArea(list[0])) {
+    if (!refMode && list.length === 1 && (isArea(list[0]) || (!isLine(list[0]) && boothOf(list[0]).w != null && !boothOf(list[0]).deg))) {
       const v = visOf(list[0]);
       const hs = 8 * px;
       const pos = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
@@ -897,6 +905,7 @@
         <div class="fields">${field("width", "太さ", l.width, "5")}</div>
         <label class="check"><input type="checkbox" data-f="closed"${l.closed ? " checked" : ""}>閉じる（最後の点から最初の点へも結ぶ）</label>
         <label class="check"><input type="checkbox" data-f="arc"${l.arc ? " checked" : ""}>円弧（始点・通る点・終点の3点を通る）</label>
+        <label class="check"><input type="checkbox" data-f="under"${l.under ? " checked" : ""}>売り場の下に描く</label>
         <div class="stack" style="margin-top:6px">
           <label>点<textarea data-f="points" rows="${Math.min(12, Math.max(3, l.points.length))}" placeholder="1行に x, y">${esc(l.points.map((p) => p.join(", ")).join("\n"))}</textarea></label>
         </div>
@@ -911,8 +920,9 @@
       const nm = boothName(b.no);
       h = `<p class="name">${esc(nameOf(list[0]))}${nm ? `：${esc(nm)}` : ""}</p>
         <div class="stack">${text("no", "番号", b.no)}</div>
-        <div class="fields" style="margin-top:6px">${field("x", "x", b.x)}${field("y", "y", b.y)}</div>
-        <p class="note">番号は一覧（booths）の no と同じにする。大きさはすべてのブースで共通（何も選んでいないときに変える）</p>`;
+        <div class="fields" style="margin-top:6px">${field("x", "x", b.x)}${field("y", "y", b.y)}${b.w == null ? "" : field("w", "幅", b.w) + field("h", "高さ", b.h)}${field("deg", "角度", b.deg, "0")}</div>
+        <label class="check"><input type="checkbox" data-f="ownSize"${b.w == null ? "" : " checked"}>このブースの大きさを変える</label>
+        <p class="note">番号は一覧（booths）の no と同じにする。チェックしないブースは、何も選んでいないときに決めるブースの大きさ（すべて同じ）。角度は四角の中心で右回りの度（傾けると、このブースの大きさも書く。持ち手は出ない）</p>`;
     } else {
       const b = bboxOf(list.map(visOf));
       const g = groupOf(list[0]);
@@ -929,7 +939,7 @@
     $("ungroup").disabled = !list.some((id) => groupOf(id) >= 0);
     for (const b of document.querySelectorAll("[data-size]")) b.disabled = areas.length < 2 || !isArea(primary ?? "");
     $("dup").disabled = $("del").disabled = !list.length;
-    $("front").disabled = $("back").disabled = !areas.length;
+    $("front").disabled = $("back").disabled = !list.some((id) => isArea(id) || isLine(id));
     const opt = $("floor").options[fi];
     if (opt) opt.textContent = M.floor.label || M.floor.id;
 
@@ -1223,10 +1233,16 @@
       let R = r0.x + r0.w;
       let T = r0.y;
       let B = r0.y + r0.h;
-      if (h.includes("w")) L = Math.min(edge(r0.x + dx, INSET, cs.xs), R - 10);
-      if (h.includes("e")) R = Math.max(edge(R + dx, -INSET, cs.xs), L + 10);
-      if (h.includes("n")) T = Math.min(edge(r0.y + dy, INSET, cs.ys), B - 10);
-      if (h.includes("s")) B = Math.max(edge(B + dy, -INSET, cs.ys), T + 10);
+      const k = isArea(id) ? INSET : 0;
+      if (h.includes("w")) L = Math.min(edge(r0.x + dx, k, cs.xs), R - 10);
+      if (h.includes("e")) R = Math.max(edge(R + dx, -k, cs.xs), L + 10);
+      if (h.includes("n")) T = Math.min(edge(r0.y + dy, k, cs.ys), B - 10);
+      if (h.includes("s")) B = Math.max(edge(B + dy, -k, cs.ys), T + 10);
+      if (!isArea(id)) {
+        Object.assign(boothOf(id), { x: r2(L), y: r2(T), w: r2(R - L), h: r2(B - T) });
+        guides = free || !pref.guides ? [] : guidesFor([id]);
+        return render();
+      }
       const a = areaOf(id);
       if ("labelY" in a && T !== a.y) a.labelY = r2(a.labelY + T - a.y);
       Object.assign(a, { x: r2(L), y: r2(T), w: r2(R - L), h: r2(B - T) });
@@ -1334,6 +1350,7 @@
       const ly = isArea(id) ? areaOf(id).labelY : undefined; // 動かす前の文字の高さ
       if (axis === "x") moveTo(id, r2(c2 - r.x - r.w), r.y);
       else moveTo(id, r.x, r2(c2 - r.y - r.h));
+      if (!isArea(id) && boothOf(id).deg) boothOf(id).deg = -boothOf(id).deg; // 鏡写しにすると傾きは逆向き
       if (isArea(id)) {
         const a = areaOf(id);
         if (axis === "y" && ly !== undefined) a.labelY = r2(c2 - ly);
@@ -1468,7 +1485,7 @@
         out.push("l" + l.uid);
       } else {
         const b = boothOf(id);
-        const nb = { uid: nextUid++, no: nos.shift(), x: r2(b.x + d), y: r2(b.y + d) };
+        const nb = { uid: nextUid++, no: nos.shift(), x: r2(b.x + d), y: r2(b.y + d), ...(b.w == null ? {} : { w: b.w, h: b.h }), ...(b.deg == null ? {} : { deg: b.deg }) };
         M.booths.push(nb);
         out.push("b" + nb.uid);
       }
@@ -1486,13 +1503,20 @@
     selectOnly([]);
     done(before);
   }
-  // 選んだ売り場を、重なりのいちばん上（データの後ろ）か下（前）へ。選んだものどうしの順は変えない
+  // 選んだ売り場・壁を、重なりのいちばん上（データの後ろ）か下（前）へ。選んだものどうしの順は変えない。
+  // 壁は最背面で売り場の下（under）、最前面で売り場の上に移す
   function restack(front) {
-    const picked = M.areas.filter((a) => sel.has("a" + a.uid));
-    if (!picked.length) return;
+    const pa = M.areas.filter((a) => sel.has("a" + a.uid));
+    const pl = M.lines.filter((l) => sel.has("l" + l.uid));
+    if (!pa.length && !pl.length) return;
     const before = snap();
-    const rest = M.areas.filter((a) => !sel.has("a" + a.uid));
-    M.areas = front ? [...rest, ...picked] : [...picked, ...rest];
+    const move = (list, picked, pre) => {
+      const rest = list.filter((x) => !sel.has(pre + x.uid));
+      return front ? [...rest, ...picked] : [...picked, ...rest];
+    };
+    M.areas = move(M.areas, pa, "a");
+    for (const l of pl) front ? delete l.under : (l.under = true);
+    M.lines = move(M.lines, pl, "l");
     done(before);
   }
 
@@ -1524,7 +1548,7 @@
     const v = Number(raw);
     // 数字の欄：空は「消す」（文字の大きさ）か「元に戻す」、数字でなければ元に戻す
     if (t.type === "number" && raw !== "" && !Number.isFinite(v)) return renderSide();
-    if (t.type === "number" && raw === "" && f !== "size" && f !== "width") return renderSide();
+    if (t.type === "number" && raw === "" && f !== "size" && f !== "width" && f !== "deg") return renderSide();
     const before = snap();
     if (f.startsWith("p:")) M.floor[f.slice(2)] = raw.trim();
     else if (f[0] === "v" && f.length === 2) M.view[+f[1]] = v;
@@ -1550,6 +1574,7 @@
         const l = lineOf(id);
         if (f === "width") raw === "" ? delete l.width : (l.width = Math.max(0.5, v));
         if (f === "closed") raw ? (l.closed = true) : delete l.closed;
+        if (f === "under") raw ? (l.under = true) : delete l.under;
         if (f === "arc") {
           if (raw) {
             l.arc = true;
@@ -1575,6 +1600,19 @@
         if (f === "no" && raw.trim()) b.no = raw.trim();
         if (f === "x") b.x = v;
         if (f === "y") b.y = v;
+        if (f === "w" || f === "h") b[f] = Math.max(1, v);
+        if (f === "ownSize") {
+          if (raw) [b.w, b.h] = M.tile;
+          else delete b.w, delete b.h, delete b.deg;
+        }
+        if (f === "deg") {
+          const d = raw === "" ? 0 : r2((((v % 360) + 540) % 360) - 180); // -180〜180 にそろえる
+          if (!d) delete b.deg;
+          else {
+            if (b.w == null) [b.w, b.h] = M.tile;
+            b.deg = d;
+          }
+        }
       }
     }
     done(before);
@@ -1620,6 +1658,8 @@
     if (mod && k === "y") return ev.preventDefault(), redo();
     if (mod && k === "g") return ev.preventDefault(), ev.shiftKey ? ungroup() : group();
     if (mod && k === "d") return ev.preventDefault(), duplicate();
+    if (mod && ev.shiftKey && "]}".includes(ev.key)) return ev.preventDefault(), restack(true);
+    if (mod && ev.shiftKey && "[{".includes(ev.key)) return ev.preventDefault(), restack(false);
     if (!mod && ev.shiftKey && (k === "h" || k === "v")) return ev.preventDefault(), flip(k === "h" ? "x" : "y");
     if ((ev.key === "Delete" || ev.key === "Backspace") && sel.size) return ev.preventDefault(), removeSel();
     if (mod && k === "a") {
@@ -1896,7 +1936,11 @@
         continue;
       }
       if (b.no !== k) reps.push([pos, pos + mm[1].length * 2 + k.length, keyText(b.no)]);
-      nums(vo, [b.x, b.y], `ブース${b.no}`);
+      // 大きさを足した・外したブースは [ ] を丸ごと書き直す
+      const vals = boothVals(b);
+      const vc = closeOf(sh, vo);
+      if ([...sh.slice(vo, vc).matchAll(/-?(?:\d+\.?\d*|\.\d+)/g)].length === vals.length) nums(vo, vals, `ブース${b.no}`);
+      else reps.push([vo, vc + 1, `[${vals.map(fmt).join(", ")}]`]);
     }
     if (seen.size !== fileKeys.size) throw new Error("ブースが読み込んだときと違います（ファイルを読み込み直してください）");
     const byLine = new Map();
@@ -1919,7 +1963,7 @@
     }
     const news = m.booths.filter((b) => !fmap.booths.has(b.uid));
     if (news.length) {
-      const text = news.map((b) => `${keyText(b.no)}: [${fmt(b.x)}, ${fmt(b.y)}]`).join(", ");
+      const text = news.map((b) => `${keyText(b.no)}: [${boothVals(b).map(fmt).join(", ")}]`).join(", ");
       const ind = indOf(keyAt(fo, "booths"));
       if (!sh.slice(bo + 1, bc).trim()) reps.push([bo, bc + 1, `{\n${ind}  ${text},\n${ind}}`]);
       else {

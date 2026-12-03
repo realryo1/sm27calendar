@@ -57,6 +57,12 @@ window.GM_MAP = (D, L, { onActivate }) => {
   let floor = D.floors[0];
   let setFloorIndex = () => {};
   const tileOf = (f) => f.tile ?? [57, 35]; // ブースの大きさ（フロアごとのデータ。無ければ公式の会場マップのブースと同じ）
+  // ブースの四角。データは [x, y]（大きさは tile）か、そのブースだけ大きさを変えるときは [x, y, 幅, 高さ]、
+  // 傾けるときは [x, y, 幅, 高さ, 角度]（四角の中心で右回りに傾ける度。番号やブース名も一緒に傾く）
+  const cellOf = (f, [x, y, w, h, deg]) => ({ x, y, w: w ?? tileOf(f)[0], h: h ?? tileOf(f)[1], deg: deg ?? 0 });
+  // 傾けたブースの SVG の transform 属性・HTML の style
+  const tiltAttr = (r) => (r.deg ? ` transform="rotate(${r.deg} ${r1(r.x + r.w / 2)} ${r1(r.y + r.h / 2)})"` : "");
+  const tiltCss = (r) => (r.deg ? `;transform:rotate(${r.deg}deg)` : "");
   const INSET = 2.5; // 売り場・設備の四角を少し縮めて、となりとの間を空ける
   // ブース名が出る拡大率（NAMED 以上）では、通路を狭めてその分ブースを大きくする（番号だけのあいだは元の大きさ）。
   // どのブースも同じ大きさ（縦横とも GROW ずつ大きく）にそろえる。広げるのは通路に面した辺だけで、となりのブースとくっついている辺は広げない
@@ -67,8 +73,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   function grownOf(f) {
     if (grownCache.has(f)) return grownCache.get(f);
     const [vx, vy, vw, vh] = f.view;
-    const [tw, th] = tileOf(f);
-    const tiles = Object.entries(f.booths).map(([no, [x, y]]) => ({ no, x, y, w: tw, h: th }));
+    const tiles = Object.entries(f.booths).map(([no, v]) => ({ no, ...cellOf(f, v) }));
     const overlapY = (a, b) => a.y < b.y + b.h && a.y + a.h > b.y;
     const overlapX = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x;
     // その辺のすぐ向こうに、となりのブースがくっついているか
@@ -83,6 +88,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const split = (a, b) => (b ? [0, GROW] : a ? [GROW, 0] : [0, 0]);
     const big = new Map(
       tiles.map((t) => {
+        if (t.deg) return [t.no, { x: t.x, y: t.y, w: t.w, h: t.h, deg: t.deg }]; // 傾けたブースは大きくしない
         const [l, r] = split(!joined(t, "l"), !joined(t, "r"));
         const [tp, bt] = split(!joined(t, "t"), !joined(t, "b"));
         return [t.no, { x: t.x - l, y: t.y - tp, w: t.w + l + r, h: t.h + tp + bt }];
@@ -119,7 +125,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     if (all[q]) return all[q];
     let view = f.view;
     let [tw, th] = tileOf(f);
-    let booths = Object.entries(f.booths).map(([no, [x, y]]) => [no, { x, y, w: tw, h: th }]);
+    let booths = Object.entries(f.booths).map(([no, v]) => [no, cellOf(f, v)]);
     let big = [...grownOf(f)];
     let areas = f.areas.map((a) => ({ ...a, lx: a.x + a.w / 2, ly: a.labelY ?? a.y + a.h / 2 }));
     let lines = f.lines ?? [];
@@ -150,7 +156,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       }
       return { ...a, label: lines, labelX: lx, labelY: ly, vert };
     });
-    const t = { ...f, view, tile: [tw, th], booths: Object.fromEntries(booths.map(([no, r]) => [no, [r.x, r.y]])), areas, lines };
+    const t = { ...f, view, tile: [tw, th], booths: Object.fromEntries(booths.map(([no, r]) => [no, [r.x, r.y, r.w, r.h, r.deg]])), areas, lines };
     grownCache.set(t, new Map(big));
     all[q] = t;
     return t;
@@ -174,7 +180,6 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }
   function mapSvg(f) {
     const [vx, vy, vw, vh] = f.view;
-    const [tw, th] = tileOf(f);
     const big = grownOf(f);
     const area = (a) => {
       const x = a.x + INSET;
@@ -207,18 +212,20 @@ window.GM_MAP = (D, L, { onActivate }) => {
         ${(a.vert ? vert() : lines.map((t, i) => text(t, cx, top + i * size * 1.2))).join("")}
       </g>`;
     };
-    const tile = ([no, [x, y]]) => {
+    const tile = ([no, v]) => {
+      const c = cellOf(f, v);
+      const { x, y, w: tw, h: th } = c;
       const b = boothBy.get(no);
       const g = big.get(no);
       // 元の大きさの四角と、ブース名が出るときの大きい四角（map.css で入れ替える）
-      return `<g class="gm-tile theme-${info.get(no)?.theme ?? "pink"}" data-pick="${esc(no)}" tabindex="0" role="button" aria-label="${esc(L.TEXT.boothName(no) + (b ? `：${b.name}` : ""))}">
+      return `<g class="gm-tile theme-${info.get(no)?.theme ?? "pink"}" data-pick="${esc(no)}" tabindex="0" role="button" aria-label="${esc(L.TEXT.boothName(no) + (b ? `：${b.name}` : ""))}"${tiltAttr(c)}>
         <rect class="gm-tile__box" x="${x}" y="${y}" width="${tw}" height="${th}" rx="8"/>
         <rect class="gm-tile__big" x="${r1(g.x)}" y="${r1(g.y)}" width="${r1(g.w)}" height="${r1(g.h)}" rx="8"/>
         <text x="${r1(x + tw / 2)}" y="${r1(y + th / 2)}" dy=".36em" font-size="${r1(Math.min(th * 0.55, tw * 0.48))}">${esc(no)}</text>
       </g>`;
     };
     // 壁（データの lines）。points を順に結ぶ。closed なら最後の点から最初の点へも結ぶ。太さは width（マップの単位、省略時は5）。
-    // arc なら、3つの点（始点・通る点・終点）を通る円弧にする
+    // arc なら、3つの点（始点・通る点・終点）を通る円弧にする。ふつうは売り場の上、under なら売り場の下に描く
     const line = (l) => {
       if (l.arc && l.points.length === 3) return `<path class="gm-line" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
       const pts = l.points.map(([x, y]) => `${r1(x)},${r1(y)}`).join(" ");
@@ -233,8 +240,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
         <linearGradient id="gmPickedOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-orange-a"/><stop offset="1" class="gm-svg__picked-orange-b"/></linearGradient>
       </defs>
       <rect class="gm-svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>
+      ${(f.lines ?? []).filter((l) => l.under).map(line).join("")}
       ${f.areas.map(area).join("")}
-      ${(f.lines ?? []).map(line).join("")}
+      ${(f.lines ?? []).filter((l) => !l.under).map(line).join("")}
       ${Object.entries(f.booths).map(tile).join("")}
     </svg>`;
   }
@@ -252,13 +260,14 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const pct = (v, all) => `${r1((v / all) * 1000) / 10}%`;
     return Object.keys(f.booths)
       .map((no) => {
-        const { x, y, w: tw, h: th } = big.get(no);
+        const g = big.get(no);
+        const { x, y, w: tw, h: th } = g;
         const b = boothBy.get(no);
         if (!b) return "";
         const name = miniName(b.short ?? b.name);
         // 名前の文字の大きさ（マップの単位）：2行に収まる大きさ。小さくしすぎると読めないので下限を置き、それでも入らない分は見切れる
         const k = r1(Math.max(9, Math.min(th * 0.2, (2 * (tw - 8)) / [...name].length)));
-        return `<div class="gm-label theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x - vx, vw)};top:${pct(y - vy, vh)};width:${pct(tw, vw)};height:${pct(th, vh)};--nk:${k};--th:${th}">
+        return `<div class="gm-label theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x - vx, vw)};top:${pct(y - vy, vh)};width:${pct(tw, vw)};height:${pct(th, vh)};--nk:${k};--th:${th}${tiltCss(g)}">
           <b class="gm-label__no">${esc(no)}</b><span class="gm-label__name">${esc(name)}</span>
         </div>`;
       })
@@ -267,7 +276,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
 
   function minisHtml(f) {
     const [vx, vy, vw, vh] = f.view;
-    const box = (no, x, y, w, h) => {
+    const box = (no, x, y, w, h, deg = 0) => {
       const b = boothBy.get(no);
       if (!b) return "";
       const gs = goodsAt.get(b.no) ?? [];
@@ -280,15 +289,15 @@ window.GM_MAP = (D, L, { onActivate }) => {
         ...(b.gifts ?? []).map((t) => li(t, "", "theme-orange")),
       ].slice(0, 4);
       const pct = (v, o, all) => `${r1(((v - o) / all) * 1000) / 10}%`;
-      return `<div class="gm-mini theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x, vx, vw)};top:${pct(y, vy, vh)};width:${pct(w + vx, vx, vw)};height:${pct(h + vy, vy, vh)}">
+      return `<div class="gm-mini theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x, vx, vw)};top:${pct(y, vy, vh)};width:${pct(w + vx, vx, vw)};height:${pct(h + vy, vy, vh)}${tiltCss({ deg })}">
         <p class="gm-mini__head" style="--hk:${headK(boothLabel(b), miniName(b.short ?? b.name), w)}"><span class="gm-mini__no">${esc(boothLabel(b))}</span><span class="gm-mini__name">${esc(miniName(b.short ?? b.name))}</span></p>
         <ul class="gm-mini__items">${rows.join("")}</ul>
       </div>`;
     };
     const big = grownOf(f);
     const tiles = Object.keys(f.booths).map((no) => {
-      const { x, y, w, h } = big.get(no);
-      return box(no, x, y, w, h);
+      const { x, y, w, h, deg } = big.get(no);
+      return box(no, x, y, w, h, deg);
     });
     const inAreas = f.areas
       .filter((a) => a.label && D.spots[a.spot]?.booths)
@@ -579,7 +588,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }
     const pos = shown.booths[key];
     const a = shown.areas.find((x) => x.spot === key && x.label);
-    if (pos) centerOn([pos[0] + tileOf(shown)[0] / 2, pos[1] + tileOf(shown)[1] / 2], true);
+    const c = pos && cellOf(shown, pos);
+    if (c) centerOn([c.x + c.w / 2, c.y + c.h / 2], true);
     else if (a) centerOn([a.x + a.w / 2, a.y + a.h / 2], true);
   }
 
