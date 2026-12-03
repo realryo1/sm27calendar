@@ -122,12 +122,14 @@ window.GM_MAP = (D, L, { onActivate }) => {
     let booths = Object.entries(f.booths).map(([no, [x, y]]) => [no, { x, y, w: tw, h: th }]);
     let big = [...grownOf(f)];
     let areas = f.areas.map((a) => ({ ...a, lx: a.x + a.w / 2, ly: a.labelY ?? a.y + a.h / 2 }));
+    let lines = f.lines ?? [];
     for (let i = 0; i < q; i++) {
       const [vx, vy, vw, vh] = view;
       const rect = (r) => ({ ...r, x: vx + vy + vh - r.y - r.h, y: vy + r.x - vx, w: r.h, h: r.w });
       booths = booths.map(([no, r]) => [no, rect(r)]);
       big = big.map(([no, r]) => [no, rect(r)]);
       areas = areas.map((a) => ({ ...rect(a), lx: vx + vy + vh - a.ly, ly: vy + a.lx - vx }));
+      lines = lines.map((l) => ({ ...l, points: l.points.map(([x, y]) => [vx + vy + vh - y, vy + x - vx]) }));
       view = [vx, vy, vh, vw];
       [tw, th] = [th, tw];
     }
@@ -148,12 +150,28 @@ window.GM_MAP = (D, L, { onActivate }) => {
       }
       return { ...a, label: lines, labelX: lx, labelY: ly, vert };
     });
-    const t = { ...f, view, tile: [tw, th], booths: Object.fromEntries(booths.map(([no, r]) => [no, [r.x, r.y]])), areas };
+    const t = { ...f, view, tile: [tw, th], booths: Object.fromEntries(booths.map(([no, r]) => [no, [r.x, r.y]])), areas, lines };
     grownCache.set(t, new Map(big));
     all[q] = t;
     return t;
   }
   let shown = floor; // 描いているフロア（floor を rot だけ回したもの）
+  // 3点 A・B・C を通る円弧（A から B を通って C まで）の SVG の d。3点が一直線なら折れ線。
+  // 向き（sweep）は A→B→C が時計回りかどうか、大きい弧か（large）は円の中心が弦 AC から見て B と同じ側かどうか。
+  // tools/goodsmap-editor.html にも同じものがある
+  function arcPath([[ax, ay], [bx, by], [cx, cy]], closed, f = (v) => v) {
+    const z = closed ? "Z" : "";
+    const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    if (Math.abs(d) < 1e-9) return `M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}L${f(cx)} ${f(cy)}${z}`;
+    const [a2, b2, c2] = [ax * ax + ay * ay, bx * bx + by * by, cx * cx + cy * cy];
+    const ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
+    const uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+    const r = Math.hypot(ax - ux, ay - uy);
+    const side = (x, y) => Math.sign((cx - ax) * (y - ay) - (cy - ay) * (x - ax));
+    const sweep = side(bx, by) < 0 ? 1 : 0;
+    const large = side(ux, uy) === side(bx, by) ? 1 : 0;
+    return `M${f(ax)} ${f(ay)}A${f(r)} ${f(r)} 0 ${large} ${sweep} ${f(cx)} ${f(cy)}${z}`;
+  }
   function mapSvg(f) {
     const [vx, vy, vw, vh] = f.view;
     const [tw, th] = tileOf(f);
@@ -199,6 +217,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
         <text x="${r1(x + tw / 2)}" y="${r1(y + th / 2)}" dy=".36em" font-size="${r1(Math.min(th * 0.55, tw * 0.48))}">${esc(no)}</text>
       </g>`;
     };
+    // 壁（データの lines）。points を順に結ぶ。closed なら最後の点から最初の点へも結ぶ。太さは width（マップの単位、省略時は5）。
+    // arc なら、3つの点（始点・通る点・終点）を通る円弧にする
+    const line = (l) => {
+      if (l.arc && l.points.length === 3) return `<path class="gm-line" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
+      const pts = l.points.map(([x, y]) => `${r1(x)},${r1(y)}`).join(" ");
+      return `<${l.closed ? "polygon" : "polyline"} class="gm-line" points="${pts}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
+    };
     // 大きさは sizeMap が枠に合わせて入れる（width・height を書くと、その大きさが列の最小幅になって画面からはみ出す）
     return `<svg class="gm-svg" viewBox="${f.view.join(" ")}" width="0" height="0" role="group" aria-label="${esc(`${f.label}${f.sub ? `（${f.sub}）` : ""}の会場マップ`)}">
       <defs>
@@ -209,6 +234,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       </defs>
       <rect class="gm-svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>
       ${f.areas.map(area).join("")}
+      ${(f.lines ?? []).map(line).join("")}
       ${Object.entries(f.booths).map(tile).join("")}
     </svg>`;
   }

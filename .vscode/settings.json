@@ -1,6 +1,7 @@
 {
   "liveServer.settings.ignoreFiles": [
     "tools/**", ".git/**", ".github/**", "hokkaido_delay/**",
-    "**/tools/**", "**/.git/**", "**/.github/**","website/goods/*.js", "website/map/*.js"
+    "**/tools/**", "**/.git/**", "**/.github/**","website/goods/*.js", "website/map/*.js",
+    "**/website/goods/data-2027.js"
   ]
 }

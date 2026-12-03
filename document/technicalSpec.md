@@ -151,7 +151,8 @@
   - `booths`：出展ブース（ガチャコーナー`g1`/`g2`、ねんどろいど引換所`n1`を含む）。`no`・`name`・`short`・`org`・`more`（品名・価格未掲載の紹介品）・`shows`・`gifts`・`notes`・`links`
   - `live`：ライブ物販の説明（`title`・`lines`・`links`・`open`）
   - `osm`：周辺の地図タブ設定（`label`・`bbox`・`pins`）
-  - `floors`：フロアタブ（`id`・`label`・`sub`・`pending`・`view`・`tile`・`areas`・`booths`・`groups`（エディタ用））
+  - `floors`：フロアタブ（`id`・`label`・`sub`・`pending`・`view`・`tile`・`areas`・`lines`・`booths`・`groups`（エディタ用））
+  - `lines`：壁（省略可）。`points`（`[x, y]`の並びを順に結ぶ）・`width`（太さ。マップの単位、省略時5）・`closed`（最後の点から最初の点へも結ぶ）・`arc`（点を3つにして、始点・通る点・終点を通る円弧にする。3点が一直線なら折れ線）。売り場の上・ブースの下に描き、押せない。マップを回すと一緒に回る
   - `spots`：売り場・設備の説明
 - **2027年データ作成手順**：
   1. `archive/goods/data-2026fix.js`（前年のデータ）を見本に、`data-2027.js`へ`goods`・`booths`を追加する。
@@ -227,7 +228,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 ### 9.2 専用エディタ（`tools/`・手元専用）
 
-- **`tools/goodsmap-editor.html`**：会場マップのブース・売り場座標エディタ（Chrome/Edgeで直接またはLive Serverで開く）。ドラッグ移動・サイズ変更・複数選択・グリッド／要素吸着（Altで一時解除）・整列・等間隔・グループ化（Ctrl+G / Ctrl+Shift+G、`floors.groups`に保存）・拡大時プレビューと警告チェック。Ctrl+Sで`floors`の数値部分のみ書き戻し（保存先ファイルはIndexedDBに記憶。要素の追加削除はデータファイルを直接編集）。
+- **`tools/goodsmap-editor.html`**：会場マップのブース・売り場座標エディタ（Chrome/Edgeで直接またはLive Serverで開く）。ドラッグ移動・サイズ変更・複数選択・グリッド／要素吸着（Altで一時解除）・整列・等間隔・左右／上下反転（Shift+H / Shift+V。選んだものの外枠を軸に位置関係を保って鏡写しにし、壁の点と`labelY`も反転、名前の矢印を入れ替える）・グループ化（Ctrl+G / Ctrl+Shift+G、`floors.groups`に保存）・拡大時プレビューと警告チェック。売り場・ブースの追加・削除・複製（Ctrl+D・Delete）・重なり順の変更、売り場の種類・説明（`spot`）・名前・文字の大きさ・`labelY`、ブースの番号、壁（`lines`。足す・点の移動・ダブルクリックで点を足す・Alt+クリックで点を消す・太さ・閉じる・3点を通る円弧）、フロアの`id`・`label`・`sub`・`pending`・`view`・`tile`も編集できる。Ctrl+Sで、開いているフロアの変えたところだけを書き戻す（変えた売り場はその1行を書き直し、ほかの行とコメントは残す。消した売り場の上のコメントは次の売り場へ付け替える。保存先ファイルはIndexedDBに記憶）。書き戻したあと読み直してエディタと同じか確かめ、違えば保存しない。フロアの追加・削除と`spots`・`booths`（一覧）の中身はデータファイルを直接編集。参照画像（公式の会場マップなど）を複数枚、マップの下に置ける。「位置を編集」（R）のあいだは画像だけを動かせ（ドラッグ・四隅で縦横比を保って拡大縮小・矢印）、画像ごとに表示・透過度・重なり順を変えられる。参照画像はデータに書かず、ブラウザのIndexedDBにデータとフロアの`id`ごとに保存する（開いたURLのオリジンごとに別。`file://`とLive Serverでは共有されない）。
 - **`tools/rail-editor.html`**：周辺の地図の路線図（`website/map/rail.js`）をMapLibre上で編集・書き戻すエディタ。保存後は`sw.js`の`VERSION`を上げる。
 - **`tools/map-tiles-editor.html`**：オフライン保存する拡大率14のタイル（`website/map/tiles.js`）を地図上で選択・書き戻すエディタ。範囲変更時は`offline.js`の`TEXT.range`と`sw.js`の`VERSION`も更新する。
 - **`tools/icon-app.html`・`iconnew.html`・`ogp.html`**：アイコン・favicon（`?favicon`）・OGP画像の元HTML。

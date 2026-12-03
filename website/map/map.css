@@ -365,6 +365,8 @@ body { height: 100%; overflow: hidden; }
 .gm-area--street text { font-weight: 900; letter-spacing: .3em; fill: var(--col-secondary-dark); }
 .gm-area--entrance rect { fill: var(--col-paper); stroke: var(--col-ink-primary); stroke-dasharray: 6 4; }
 .gm-area--entrance text { font-weight: 900; fill: var(--col-ink-primary); }
+/* 壁（データの lines）。押せない */
+.gm-line { fill: none; stroke: #b8b4d6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .gm-area.is-link { cursor: pointer; }
 .gm-area.is-link:hover rect { stroke: var(--col-ink-primary); }
 .gm-area.is-picked rect { stroke: var(--col-ink-primary); stroke-width: 4; }

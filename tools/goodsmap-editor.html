@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- ブースマップのエディタ。website/goods/ のデータ（data-○○○○.js）の floors の配置（view・tile・areas・booths）を
-     ドラッグで直し、そのファイルに書き戻す。書き戻すのは数字だけで、コメントや並びはそのまま残す。
+<!-- ブースマップのエディタ。website/goods/ のデータ（data-○○○○.js）の floors の1フロア（id・label・sub・pending・view・tile・areas・lines（壁）・booths）を
+     直し、そのファイルに書き戻す。売り場・ブースは足す・消す・複製・重なりの順の入れ替えもでき、売り場の種類・説明・名前・文字の大きさ、ブースの番号も変えられる。
+     書き戻すのは変えたところだけで、コメントや並びはそのまま残す（変えた売り場はその1行を書き直す。消した売り場の上のコメントは次の売り場に付け替える）。
      手元専用（tools/ はデプロイしない）。Chrome・Edge で開く（file:// でも LiveServer でも可）。既定は27年（data-2027.js）。上のデータの選択（または ?data=）でデータを変えられる。
      フロアが複数あるデータは、その隣の選択でフロアを切り替える（ウイングベイ・チ・カ・ホなど） -->
 <html lang="ja">
@@ -52,9 +53,24 @@
   aside { overflow: auto; border-left: 1px solid #d8dde3; background: #fff; }
   aside section { padding: 10px 12px; border-bottom: 1px solid #eef0f3; }
   aside h2 { margin: 0 0 6px; font-size: 12px; color: #57606a; }
-  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
-  .fields label { display: grid; grid-template-columns: 3.2em 1fr; align-items: center; }
-  .fields input { width: 100%; padding: 2px 4px; border: 1px solid #c9ced6; border-radius: 4px; }
+  .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; }
+  .fields label { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); align-items: center; }
+  .fields input { width: 100%; min-width: 0; padding: 2px 4px; border: 1px solid #c9ced6; border-radius: 4px; }
+  .stack { display: grid; gap: 6px; }
+  .stack label { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; }
+  .stack input, .stack select, .stack textarea { width: 100%; min-width: 0; padding: 2px 4px; border: 1px solid #c9ced6; border-radius: 4px; }
+  .stack textarea { resize: vertical; }
+  .check { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  button.is-on { border-color: #f0287e; background: #f0287e; color: #fff; }
+  button.is-on:hover { background: #d81b6e; }
+  .ref-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 6px; padding: 6px; border: 1px solid #e3e7ec; border-radius: 6px; cursor: pointer; }
+  .ref-item.is-sel { border-color: #f0287e; box-shadow: 0 0 0 1px #f0287e; }
+  .ref-item .row { display: flex; align-items: center; gap: 6px; }
+  .ref-item .rn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .ref-item input[type="range"] { flex: 1; min-width: 0; }
+  .ref-item .op { width: 3em; text-align: right; color: #57606a; }
+  .ref-item .row button { padding: 1px 6px; }
+  .ref-item .fields input { padding: 1px 4px; }
   .name { margin: 0 0 6px; font-weight: 700; }
   .note { margin: 6px 0 0; color: #57606a; font-size: 12px; }
   .btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 4px; }
@@ -89,6 +105,9 @@
   .k-shop rect, .k-entrance rect { fill: #def4f2; stroke: #39c5bb; }
   .k-booth rect { fill: #ffe3f1; stroke: #e0559a; }
   .item.is-sel rect { stroke: #1a73e8; stroke-width: 2.5; }
+  .k-line .ln { fill: none; stroke: #8f8ab8; stroke-linecap: round; stroke-linejoin: round; }
+  .k-line .hit { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; }
+  .k-line.is-sel .ln { stroke: #1a73e8; }
   .grown { fill: none; stroke: #e0559a; stroke-dasharray: 5 3; pointer-events: none; }
   .grown.is-bad { stroke: #d1242f; stroke-width: 2; }
   .selbox { fill: none; stroke: #1a73e8; stroke-dasharray: 4 3; pointer-events: none; }
@@ -98,6 +117,12 @@
   .handle { fill: #fff; stroke: #1a73e8; stroke-width: 1.5; }
   .guide { stroke: #f0287e; stroke-width: 1; pointer-events: none; }
   .marquee { fill: rgb(26 115 232 / .08); stroke: #1a73e8; pointer-events: none; }
+  /* 参照画像：ふだんは押せない。参照画像の編集中は画像だけを押せて、売り場・ブースは押せない */
+  .ref { pointer-events: none; }
+  #cv.is-refmode .ref { pointer-events: auto; cursor: move; }
+  #cv.is-refmode .item { pointer-events: none; }
+  .refsel { fill: none; stroke: #f0287e; stroke-width: 2; pointer-events: none; }
+  .refhandle { fill: #fff; stroke: #f0287e; stroke-width: 1.5; }
   .tip { fill: #1f2328; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 3; pointer-events: none; }
 </style>
 </head>
@@ -123,6 +148,29 @@
   <aside>
     <section id="insp"></section>
     <section>
+      <h2>参照画像（このブラウザにフロアごとに保存。データには書かない）</h2>
+      <div class="btns">
+        <button id="refAdd">画像を足す…</button>
+        <button id="refMode" title="R">位置を編集</button>
+      </div>
+      <div id="refList"></div>
+      <p class="note">下にあるものほど上に重なる。「位置を編集」のあいだは画像だけを動かせる：ドラッグで移動（Shift：縦か横だけ）、四隅で大きさ（縦横比はそのまま）、矢印で1ずつ（Shift：10）。足したときは左上が(0, 0)で、幅は画像のピクセル数（公式の会場マップの座標と同じ）。</p>
+    </section>
+    <section>
+      <h2>足す・消す</h2>
+      <div class="btns">
+        <button id="addArea">売り場を足す</button>
+        <button id="addBooth">ブースを足す</button>
+        <button id="addLine">壁を足す</button>
+        <button id="addArc">円弧を足す</button>
+        <button id="dup" title="Ctrl+D">複製</button>
+        <button id="del" title="Delete">消す</button>
+        <button id="front">前面へ</button>
+        <button id="back">背面へ</button>
+      </div>
+      <p class="note">売り場はデータの順に重なる（前面へ＝データの後ろへ移す）。壁はいつも売り場の上、ブースはいつも壁の上。</p>
+    </section>
+    <section>
       <h2>そろえる（1つだけ選んだときはマップに対して）</h2>
       <div class="btns">
         <button data-align="l">左</button>
@@ -142,8 +190,11 @@
       <div class="btns">
         <button id="group" title="Ctrl+G">グループ化</button>
         <button id="ungroup" title="Ctrl+Shift+G">グループ解除</button>
+        <span></span>
+        <button data-flip="x" title="Shift+H">左右反転</button>
+        <button data-flip="y" title="Shift+V">上下反転</button>
       </div>
-      <p class="note">売り場の大きさは、最後に押したものに合わせる。グループはまとめて1つとしてそろえる。</p>
+      <p class="note">売り場の大きさは、最後に押したものに合わせる。グループはまとめて1つとしてそろえる。反転は、選んだものをまとめて囲む四角のまん中で折り返す（文字は裏返さず、名前の矢印の向きだけ変える）。</p>
     </section>
     <section id="checks"></section>
     <section class="help">
@@ -153,12 +204,16 @@
         <dt>四隅・辺</dt><dd>売り場の大きさを変える</dd>
         <dt>Shift+クリック</dt><dd>選択に足す・外す</dd>
         <dt>Ctrl+G</dt><dd>グループにする（Ctrl+Shift+G：解除）</dd>
+        <dt>Ctrl+D</dt><dd>複製（ブースは空いている番号にする）</dd>
+        <dt>Delete</dt><dd>消す</dd>
+        <dt>Shift+H / V</dt><dd>左右反転／上下反転</dd>
         <dt>ダブルクリック</dt><dd>グループの中の1つだけを選ぶ</dd>
         <dt>空き地をドラッグ</dt><dd>範囲で選ぶ</dd>
         <dt>矢印</dt><dd>スナップ中は隣のグリッドへ（Shift：5マス、Alt：1ずつ）。スナップなしなら1ずつ（Shift：10）</dd>
         <dt>ホイール</dt><dd>拡大縮小</dd>
         <dt>Space+ドラッグ</dt><dd>見る場所を動かす（中・右ボタンも）</dd>
         <dt>F</dt><dd>全体を表示</dd>
+        <dt>R</dt><dd>参照画像の位置を編集する／やめる</dd>
         <dt>Ctrl+A / Esc</dt><dd>すべて選ぶ／選択を外す</dd>
         <dt>Ctrl+Z / Y</dt><dd>元に戻す／やり直す</dd>
         <dt>Ctrl+S</dt><dd>データのファイルに保存</dd>
@@ -192,8 +247,11 @@
   // ---------- データ ----------
   let D; // window.GM_DATA
   let fi = 0; // フロアの番号
-  let F; // 元のフロア（ラベルなど、編集しないもの）
-  let M; // 編集する配置 { view, tile, areas: [{x, y, w, h, labelY?}], booths: {no: [x, y]} }
+  // 編集するフロア { floor: {id, label, sub, pending}, view, tile, areas: [{uid, kind, x, y, w, h, …}], booths: [{uid, no, x, y}], groups }
+  // uid はエディタの中だけの番号（足す・消す・並べ替え・番号の変更をしても選択とグループが変わらないように）。選択の id は "a"＋uid（売り場）・"b"＋uid（ブース）
+  let M;
+  let fmap; // 読み込んだ（保存した）ファイルとの対応 { areas: [uid…]（ファイルの順）, booths: Map(uid → ファイルのキー) }
+  let nextUid = 0;
   let base; // 最後に読み込んだ・保存した配置（未保存の判定）
   let hist = [];
   let fut = [];
@@ -206,15 +264,102 @@
   let spaceDown = false;
   let entered = -1; // ダブルクリックで中に入っているグループ（中の1つずつを選べる）
   let lastDown = null; // ダブルクリックの判定 { id, t }
+  // 参照画像（フロアごと。IndexedDB に保存し、データには書かない）。[{ id, name, blob, nw, nh, x, y, w, op, show }]。後ろのものほど上に描く
+  let refs = [];
+  let refKey = ""; // 保存する鍵（データとフロアの id）
+  let refSel = -1; // 選んでいる参照画像の番号
+  let refMode = false; // 参照画像の位置を編集している
+  const refUrls = new Map(); // id → 画像の URL（blob:）
 
-  // groups：エディタだけで使うグループ（"b"＋ブースの番号、"a"＋areas の番号の配列）。データの floors に保存し、マップの表示には使わない
-  const geomOf = (f) => ({
-    view: [...f.view],
-    tile: [...(f.tile ?? [57, 35])],
-    areas: f.areas.map((a) => ({ x: a.x, y: a.y, w: a.w, h: a.h, ...("labelY" in a ? { labelY: a.labelY } : {}) })),
-    booths: Object.fromEntries(Object.entries(f.booths).map(([k, v]) => [k, [...v]])),
-    groups: (f.groups ?? []).map((g) => [...g]),
-  });
+  // groups：エディタだけで使うグループ。ファイルでは "b"＋ブースの番号、"a"＋areas の番号の配列。データの floors に保存し、マップの表示には使わない
+  function modelOf(f) {
+    nextUid = 0;
+    const areas = f.areas.map((a) => ({ ...clone(a), uid: nextUid++ }));
+    const lines = (f.lines ?? []).map((l) => ({ ...clone(l), uid: nextUid++ }));
+    const booths = Object.entries(f.booths).map(([no, [x, y]]) => ({ uid: nextUid++, no, x, y }));
+    const byNo = new Map(booths.map((b) => [b.no, b.uid]));
+    const conv = (id) => {
+      const rest = id.slice(1);
+      if (id[0] === "a") return areas[+rest] ? "a" + areas[+rest].uid : null;
+      if (id[0] === "l") return lines[+rest] ? "l" + lines[+rest].uid : null;
+      return byNo.has(rest) ? "b" + byNo.get(rest) : null;
+    };
+    return {
+      floor: { id: f.id ?? "", label: f.label ?? "", sub: f.sub ?? "", pending: f.pending ?? "" },
+      view: [...f.view],
+      tile: [...(f.tile ?? [57, 35])],
+      areas,
+      lines,
+      booths,
+      groups: (f.groups ?? []).map((g) => g.map(conv).filter(Boolean)).filter((g) => g.length > 1),
+    };
+  }
+  const mapOf = (m) => ({ areas: m.areas.map((a) => a.uid), lines: m.lines.map((l) => l.uid), booths: new Map(m.booths.map((b) => [b.uid, b.no])) });
+  // 売り場のデータの形（キーはこの順、ほかのキーはその後ろ。数字は小数2桁まで）
+  const CANON = ["kind", "spot", "x", "y", "w", "h", "label", "size", "labelY"];
+  const NUMK = new Set(["x", "y", "w", "h", "size", "labelY"]);
+  function plainArea({ uid, ...a }) {
+    const o = {};
+    for (const k of [...CANON.filter((k) => k in a), ...Object.keys(a).filter((k) => !CANON.includes(k))]) o[k] = NUMK.has(k) && typeof a[k] === "number" ? r2(a[k]) : a[k];
+    return o;
+  }
+  // 壁（lines）の形：points（[x, y] の並び）・width（太さ）・closed（最後の点から最初の点へも結ぶ）・arc（3点を通る円弧）
+  const LCANON = ["points", "width", "closed", "arc"];
+  // 3点 A・B・C を通る円弧の SVG の d（website/map/map.js の arcPath と同じ）
+  function arcPath([[ax, ay], [bx, by], [cx, cy]], closed) {
+    const z = closed ? "Z" : "";
+    const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    if (Math.abs(d) < 1e-9) return `M${ax} ${ay}L${bx} ${by}L${cx} ${cy}${z}`;
+    const [a2, b2, c2] = [ax * ax + ay * ay, bx * bx + by * by, cx * cx + cy * cy];
+    const ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
+    const uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+    const r = Math.hypot(ax - ux, ay - uy);
+    const side = (x, y) => Math.sign((cx - ax) * (y - ay) - (cy - ay) * (x - ax));
+    const sweep = side(bx, by) < 0 ? 1 : 0;
+    const large = side(ux, uy) === side(bx, by) ? 1 : 0;
+    return `M${ax} ${ay}A${r} ${r} 0 ${large} ${sweep} ${cx} ${cy}${z}`;
+  }
+  const isArc = (l) => l.arc && l.points.length === 3;
+  function plainLine({ uid, ...l }) {
+    const o = {};
+    for (const k of [...LCANON.filter((k) => k in l), ...Object.keys(l).filter((k) => !LCANON.includes(k))]) {
+      o[k] = k === "points" ? l.points.map((p) => p.map(r2)) : k === "width" && typeof l[k] === "number" ? r2(l[k]) : l[k];
+    }
+    return o;
+  }
+  // エディタのフロアを、ファイルに書く形にする
+  function fileOf(m) {
+    const idx = (id) => {
+      const u = +id.slice(1);
+      if (id[0] === "a") return "a" + m.areas.findIndex((a) => a.uid === u);
+      if (id[0] === "l") return "l" + m.lines.findIndex((l) => l.uid === u);
+      return "b" + m.booths.find((b) => b.uid === u).no;
+    };
+    return {
+      ...m.floor,
+      view: m.view.map(r2),
+      tile: m.tile.map(r2),
+      areas: m.areas.map(plainArea),
+      lines: m.lines.map(plainLine),
+      booths: Object.fromEntries(m.booths.map((b) => [b.no, [r2(b.x), r2(b.y)]])),
+      groups: m.groups.map((g) => g.map(idx)),
+    };
+  }
+  // 比べるための形（キーの順と、省略できる値をそろえる）
+  const sortKeys = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+  const normOf = (f) =>
+    JSON.stringify({
+      id: f.id ?? "",
+      label: f.label ?? "",
+      sub: f.sub ?? "",
+      pending: f.pending ?? "",
+      view: f.view,
+      tile: f.tile ?? [57, 35],
+      areas: f.areas.map((a) => sortKeys(plainArea(a))),
+      lines: (f.lines ?? []).map((l) => sortKeys(plainLine(l))),
+      booths: Object.entries(f.booths).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      groups: f.groups ?? [],
+    });
   const evalData = (text) => {
     const w = {};
     new Function("window", text)(w);
@@ -231,8 +376,8 @@
   function setFloor(i) {
     fi = i;
     $("floor").value = i;
-    F = D.floors[i];
-    M = geomOf(F);
+    M = modelOf(D.floors[i]);
+    fmap = mapOf(M);
     base = clone(M);
     hist = [];
     fut = [];
@@ -240,19 +385,156 @@
     entered = -1;
     fit();
     renderSide();
+    loadRefs(`refs:${DATA_SRC}:${D.floors[i].id}`);
   }
 
+  // ---------- 参照画像 ----------
+  async function loadRefs(key) {
+    refKey = key;
+    for (const u of refUrls.values()) URL.revokeObjectURL(u);
+    refUrls.clear();
+    refs = [];
+    refSel = -1;
+    const got = (await idb("readonly", (s) => s.get(key)).catch(() => null)) ?? [];
+    if (refKey !== key) return; // 読んでいるあいだにフロアが変わった
+    refs = got;
+    for (const r of refs) refUrls.set(r.id, URL.createObjectURL(r.blob));
+    render();
+    renderRefs();
+  }
+  let refTimer = 0;
+  function saveRefs() {
+    clearTimeout(refTimer);
+    const key = refKey;
+    const list = refs.slice();
+    refTimer = setTimeout(() => idb("readwrite", (s) => s.put(list, key)).catch((e) => alert(`参照画像を保存できませんでした：${e.message}`)), 300);
+  }
+  const refH = (r) => r2((r.w * r.nh) / r.nw);
+  async function addRefFile(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    try {
+      await img.decode();
+    } catch {
+      URL.revokeObjectURL(url);
+      return alert(`画像として読めません：${file.name}`);
+    }
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    refs.push({ id, name: file.name, blob: file, nw: img.naturalWidth, nh: img.naturalHeight, x: 0, y: 0, w: img.naturalWidth, op: 0.5, show: true });
+    refUrls.set(id, url);
+    refSel = refs.length - 1;
+    saveRefs();
+    render();
+    renderRefs();
+  }
+  function addRefs() {
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true });
+    input.onchange = async () => {
+      for (const file of input.files) await addRefFile(file);
+    };
+    input.click();
+  }
+  function setRefMode(on) {
+    refMode = on;
+    $("refMode").classList.toggle("is-on", on);
+    $("refMode").textContent = on ? "編集をやめる" : "位置を編集";
+    cv.classList.toggle("is-refmode", on);
+    if (on && refSel < 0 && refs.length) refSel = refs.length - 1;
+    render();
+    renderRefs();
+  }
+  function renderRefs() {
+    const num = (f, label, v) => `<label>${label}<input type="number" step="any" data-rf="${f}" value="${v}"></label>`;
+    $("refList").innerHTML = refs
+      .map(
+        (r, i) => `<div class="ref-item${i === refSel ? " is-sel" : ""}" data-ri="${i}">
+          <div class="row">
+            <input type="checkbox" data-rf="show" title="表示する"${r.show ? " checked" : ""}>
+            <span class="rn" title="${esc(r.name)}（${r.nw}×${r.nh}）">${esc(r.name)}</span>
+            <button data-ra="up" title="1つ下へ（下に重ねる）"${i ? "" : " disabled"}>↑</button>
+            <button data-ra="down" title="1つ上へ（上に重ねる）"${i < refs.length - 1 ? "" : " disabled"}>↓</button>
+            <button data-ra="del" title="消す">✕</button>
+          </div>
+          <div class="row"><span>透過度</span><input type="range" min="0" max="100" step="1" data-rf="op" value="${Math.round((1 - r.op) * 100)}"><span class="op">${Math.round((1 - r.op) * 100)}%</span></div>
+          <div class="fields">${num("x", "x", r.x)}${num("y", "y", r.y)}${num("w", "幅", r.w)}<label>高さ<input type="number" value="${refH(r)}" disabled></label></div>
+        </div>`
+      )
+      .join("");
+  }
+  const refList = $("refList");
+  refList.addEventListener("input", (ev) => {
+    const t = ev.target;
+    const it = t.closest("[data-ri]");
+    if (!it || !t.dataset.rf) return;
+    const r = refs[+it.dataset.ri];
+    const f = t.dataset.rf;
+    if (f === "show") r.show = t.checked;
+    else if (f === "op") {
+      r.op = 1 - +t.value / 100; // 透過度（0で不透明、100で見えない）
+      it.querySelector(".op").textContent = `${t.value}%`;
+    } else {
+      const v = Number(t.value);
+      if (t.value === "" || !Number.isFinite(v)) return;
+      if (f === "w") r.w = Math.max(1, v);
+      else r[f] = v;
+      it.querySelector("input[disabled]").value = refH(r);
+    }
+    saveRefs();
+    render();
+  });
+  refList.addEventListener("click", (ev) => {
+    const it = ev.target.closest("[data-ri]");
+    if (!it) return;
+    const i = +it.dataset.ri;
+    const a = ev.target.closest("[data-ra]")?.dataset.ra;
+    if (a === "del") {
+      if (!confirm(`参照画像「${refs[i].name}」を消しますか？`)) return;
+      URL.revokeObjectURL(refUrls.get(refs[i].id));
+      refUrls.delete(refs[i].id);
+      refs.splice(i, 1);
+      refSel = Math.min(refSel, refs.length - 1);
+      saveRefs();
+    } else if (a === "up" || a === "down") {
+      const j = a === "up" ? i - 1 : i + 1;
+      [refs[i], refs[j]] = [refs[j], refs[i]];
+      refSel = j;
+      saveRefs();
+    } else if (!ev.target.closest("input, button")) refSel = i;
+    else if (refSel !== i) {
+      refSel = i;
+      it.classList.add("is-sel");
+      render();
+      return; // 欄を押したときは作り直さない（打てなくなるので）
+    } else return;
+    render();
+    renderRefs();
+  });
+  $("refAdd").addEventListener("click", addRefs);
+  $("refMode").addEventListener("click", () => setRefMode(!refMode));
+
   // ---------- 四角 ----------
-  // id は売り場が "a" + 番号、ブースが "b" + ブースの番号
+  // id は売り場が "a" + uid、壁が "l" + uid、ブースが "b" + uid
   const isArea = (id) => id[0] === "a";
-  const areaOf = (id) => M.areas[+id.slice(1)];
-  const allIds = () => [...M.areas.map((_, i) => "a" + i), ...Object.keys(M.booths).map((n) => "b" + n)];
+  const isLine = (id) => id[0] === "l";
+  const areaOf = (id) => M.areas.find((a) => a.uid === +id.slice(1));
+  const lineOf = (id) => M.lines.find((l) => l.uid === +id.slice(1));
+  const boothOf = (id) => M.booths.find((b) => b.uid === +id.slice(1));
+  const exists = (id) => !!(isArea(id) ? areaOf(id) : isLine(id) ? lineOf(id) : boothOf(id));
+  const allIds = () => [...M.areas.map((a) => "a" + a.uid), ...M.lines.map((l) => "l" + l.uid), ...M.booths.map((b) => "b" + b.uid)];
   function rectOf(id) {
     if (isArea(id)) {
       const { x, y, w, h } = areaOf(id);
       return { x, y, w, h };
     }
-    const [x, y] = M.booths[id.slice(1)];
+    if (isLine(id)) {
+      // 壁は点を囲む四角（動かす・そろえるときはこの四角で扱う）
+      const ps = lineOf(id).points;
+      const x = Math.min(...ps.map((p) => p[0]));
+      const y = Math.min(...ps.map((p) => p[1]));
+      return { x, y, w: Math.max(...ps.map((p) => p[0])) - x, h: Math.max(...ps.map((p) => p[1])) - y };
+    }
+    const { x, y } = boothOf(id);
     return { x, y, w: M.tile[0], h: M.tile[1] };
   }
   // 見た目の四角（売り場はマップと同じく各辺を INSET 縮める）
@@ -268,7 +550,13 @@
     return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
   }
   function moveTo(id, x, y) {
-    if (!isArea(id)) return void (M.booths[id.slice(1)] = [x, y]);
+    if (isLine(id)) {
+      const r = rectOf(id);
+      const l = lineOf(id);
+      l.points = l.points.map(([px, py]) => [r2(px + x - r.x), r2(py + y - r.y)]);
+      return;
+    }
+    if (!isArea(id)) return void Object.assign(boothOf(id), { x, y });
     const a = areaOf(id);
     if ("labelY" in a) a.labelY = r2(a.labelY + y - a.y); // 文字も一緒に動かす
     a.x = x;
@@ -280,11 +568,14 @@
   };
   function nameOf(id) {
     if (isArea(id)) {
-      const a = F.areas[+id.slice(1)];
-      return a.label?.join("").replace(/[←→]/g, "") || `${a.kind}（名前なし）`;
+      const a = areaOf(id);
+      return a.label?.join("").replace(/[←→↑↓]/g, "") || `${KINDS[a.kind] ?? a.kind}（名前なし）`;
     }
-    return `ブース${id.slice(1)}`;
+    if (isLine(id)) return `壁${M.lines.findIndex((l) => l.uid === +id.slice(1)) + 1}`;
+    return `ブース${boothOf(id).no}`;
   }
+  // 売り場の種類（website/map/map.css の .gm-area--○○）
+  const KINDS = { store: "店舗", street: "通り", facility: "設備", entrance: "出入口", void: "吹抜け・外", exhibit: "展示", market: "マーケット", workshop: "ワークショップ", marche: "マルシェ", gacha: "ガチャ", goods: "グッズ販売", official: "公式物販", shop: "ショップ" };
   // ---------- グループ ----------
   const groupOf = (id) => M.groups.findIndex((g) => g.includes(id));
   // 押したもの（id）で選ぶもの。グループの中に入っていなければ、グループ全部
@@ -334,11 +625,17 @@
     fut = [];
     renderSide();
   }
+  // 無くなったもの（足したのを元に戻したときなど）を選択から外す
+  function prune() {
+    for (const id of [...sel]) if (!exists(id)) sel.delete(id);
+    if (primary && !exists(primary)) primary = null;
+  }
   function undo() {
     if (!hist.length) return;
     fut.push(snap());
     M = JSON.parse(hist.pop());
     entered = -1;
+    prune();
     render();
     renderSide();
   }
@@ -347,6 +644,7 @@
     hist.push(snap());
     M = JSON.parse(fut.pop());
     entered = -1;
+    prune();
     render();
     renderSide();
   }
@@ -355,7 +653,7 @@
   function grown() {
     const [vx, vy, vw, vh] = M.view;
     const [tw, th] = M.tile;
-    const tiles = Object.entries(M.booths).map(([no, [x, y]]) => ({ no, x, y, w: tw, h: th }));
+    const tiles = M.booths.map((b) => ({ id: "b" + b.uid, no: b.no, x: b.x, y: b.y, w: tw, h: th }));
     const overlapY = (a, b) => a.y < b.y + b.h && a.y + a.h > b.y;
     const overlapX = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x;
     const joined = (t, side) =>
@@ -371,46 +669,55 @@
       tiles.map((t) => {
         const [l, r] = split(!joined(t, "l"), !joined(t, "r"));
         const [tp, bt] = split(!joined(t, "t"), !joined(t, "b"));
-        return [t.no, { x: t.x - l, y: t.y - tp, w: t.w + l + r, h: t.h + tp + bt }];
+        return [t.id, { x: t.x - l, y: t.y - tp, w: t.w + l + r, h: t.h + tp + bt }];
       })
     );
     const warns = [];
-    const walls = M.areas.map((a, i) => ({ id: "a" + i, x: a.x + INSET, y: a.y + INSET, w: a.w - INSET * 2, h: a.h - INSET * 2 }));
+    const walls = M.areas.map((a) => ({ id: "a" + a.uid, x: a.x + INSET, y: a.y + INSET, w: a.w - INSET * 2, h: a.h - INSET * 2 }));
     const near = (a, b) => overlapX(a, b) || overlapY(a, b);
     const gapOf = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
-    for (const [no, g] of big) {
-      const t = tiles.find((x) => x.no === no);
+    tiles.forEach((t, i) => {
+      const g = big.get(t.id);
       const edge = Math.min(g.x - vx, vx + vw - g.x - g.w, g.y - vy, vy + vh - g.y - g.h);
-      if (edge < AISLE / 2) warns.push({ ids: ["b" + no], text: `ブース${no}を大きくすると、マップの端に近すぎる（${r2(edge)}）` });
-      for (const [no2, g2] of big) {
-        if (no2 <= no) continue;
-        const t2 = tiles.find((x) => x.no === no2);
-        if (near(g, g2) && gapOf(t, t2) >= AISLE && gapOf(g, g2) < AISLE) warns.push({ ids: ["b" + no, "b" + no2], text: `ブース${no}と${no2}の間の通路が狭すぎる（${r2(gapOf(g, g2))}）` });
+      if (edge < AISLE / 2) warns.push({ ids: [t.id], text: `ブース${t.no}を大きくすると、マップの端に近すぎる（${r2(edge)}）` });
+      for (const t2 of tiles.slice(i + 1)) {
+        const g2 = big.get(t2.id);
+        if (near(g, g2) && gapOf(t, t2) >= AISLE && gapOf(g, g2) < AISLE) warns.push({ ids: [t.id, t2.id], text: `ブース${t.no}と${t2.no}の間の通路が狭すぎる（${r2(gapOf(g, g2))}）` });
       }
-      for (const w of walls) if (near(g, w) && gapOf(g, w) < AISLE / 2) warns.push({ ids: ["b" + no, w.id], text: `ブース${no}を大きくすると、${nameOf(w.id)}に近すぎる（${r2(gapOf(g, w))}）` });
-    }
+      for (const w of walls) if (near(g, w) && gapOf(g, w) < AISLE / 2) warns.push({ ids: [t.id, w.id], text: `ブース${t.no}を大きくすると、${nameOf(w.id)}に近すぎる（${r2(gapOf(g, w))}）` });
+    });
     return { big, warns };
   }
   function checks() {
     const out = [...grown().warns];
     const ids = allIds();
-    M.groups.forEach((g, i) => {
-      const lost = g.filter((id) => !ids.includes(id));
-      if (lost.length) out.push({ ids: g.filter((id) => ids.includes(id)), text: `グループ${i + 1}の${lost.join("・")}がデータにない` });
-    });
+    if (!M.floor.id || !M.floor.label) out.push({ ids: [], text: "フロアの id・タブ名が空（保存できない）" });
+    const seen = new Map();
+    for (const b of M.booths) {
+      const id = "b" + b.uid;
+      if (!b.no) out.push({ ids: [id], text: "番号のないブースがある（保存できない）" });
+      else if (seen.has(b.no)) out.push({ ids: [seen.get(b.no), id], text: `ブース${b.no}の番号が重なっている（保存できない）` });
+      else seen.set(b.no, id);
+      if (b.no && D.booths && !D.booths.some((x) => x.no === b.no)) out.push({ ids: [id], text: `ブース${b.no}が一覧（booths）にない` });
+    }
     const hit = (a, b) => a.x < b.x + b.w - 0.01 && a.x + a.w > b.x + 0.01 && a.y < b.y + b.h - 0.01 && a.y + a.h > b.y + 0.01;
     for (let i = 0; i < ids.length; i++) {
       for (let j = i + 1; j < ids.length; j++) {
         const [p, q] = [ids[i], ids[j]];
+        if (isLine(p) || isLine(q)) continue; // 壁は売り場やブースに重ねてよい
         // 同じ説明の売り場どうし（主催展示の区画と張り出し）は、重ねて1つに見せている
-        if (isArea(p) && isArea(q) && F.areas[+p.slice(1)].spot && F.areas[+p.slice(1)].spot === F.areas[+q.slice(1)].spot) continue;
+        if (isArea(p) && isArea(q) && areaOf(p).spot && areaOf(p).spot === areaOf(q).spot) continue;
         if (hit(visOf(p), visOf(q))) out.push({ ids: [p, q], text: `${nameOf(p)}と${nameOf(q)}が重なっている` });
       }
     }
+    for (const l of M.lines) {
+      if (l.points.length < 2) out.push({ ids: ["l" + l.uid], text: `${nameOf("l" + l.uid)}の点が2つより少ない（保存できない）` });
+      if (l.arc && l.points.length !== 3) out.push({ ids: ["l" + l.uid], text: `${nameOf("l" + l.uid)}は円弧なのに点が3つでない（保存できない）` });
+    }
     const v = viewRect();
-    for (const no of Object.keys(M.booths)) {
-      const r = visOf("b" + no);
-      if (r.x < v.x || r.y < v.y || r.x + r.w > v.x + v.w || r.y + r.h > v.y + v.h) out.push({ ids: ["b" + no], text: `ブース${no}がマップの外にはみ出している` });
+    for (const b of M.booths) {
+      const r = visOf("b" + b.uid);
+      if (r.x < v.x || r.y < v.y || r.x + r.w > v.x + v.w || r.y + r.h > v.y + v.h) out.push({ ids: ["b" + b.uid], text: `ブース${b.no}がマップの外にはみ出している` });
     }
     return out;
   }
@@ -424,6 +731,10 @@
     cv.setAttribute("viewBox", `${cam.x} ${cam.y} ${W * px} ${H * px}`);
     const [vx, vy, vw, vh] = M.view;
     let s = `<rect class="view" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>`;
+    // 参照画像（マップの白地の上、グリッド・売り場の下）
+    refs.forEach((r, i) => {
+      if (r.show && refUrls.has(r.id)) s += `<image class="ref" data-ref="${i}" href="${refUrls.get(r.id)}" x="${r.x}" y="${r.y}" width="${r.w}" height="${refH(r)}" opacity="${r.op}" preserveAspectRatio="none"/>`;
+    });
     // グリッドの線と、5マスごとの濃い線（画面で5px より細かくなる線は出さない）
     const g = +pref.grid;
     let defs = "";
@@ -433,21 +744,36 @@
       s += `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id})" pointer-events="none"/>`;
     }
 
-    M.areas.forEach((a, i) => {
-      const id = "a" + i;
-      const src = F.areas[i];
+    for (const a of M.areas) {
+      const id = "a" + a.uid;
       const v = visOf(id);
-      const lines = src.label ?? [];
-      const size = src.size ?? 15;
+      const lines = a.label ?? [];
+      const size = a.size ?? 15;
       const top = (a.labelY ?? v.y + v.h / 2) - ((lines.length - 1) * size * 1.2) / 2;
-      s += `<g class="item k-${esc(src.kind)}${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
+      s += `<g class="item k-${esc(a.kind)}${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
         <rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${Math.min(10, v.h / 3)}"/>
         ${lines.map((t, k) => `<text x="${v.x + v.w / 2}" y="${top + k * size * 1.2}" dy=".36em" font-size="${size}">${esc(t)}</text>`).join("")}
       </g>`;
-    });
+    }
+    // 壁（売り場の上、ブースの下。サイトと同じ順）。太さはマップの単位なので、画面の px に直して描く。押しやすいよう透明の太い線を重ねる
+    for (const l of M.lines) {
+      const id = "l" + l.uid;
+      const sw = `style="stroke-width:${Math.max(1.5, (l.width ?? 5) * cam.s)}px"`;
+      if (isArc(l)) {
+        const d = arcPath(l.points, l.closed);
+        s += `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}"><path class="ln" d="${d}" ${sw}/><path class="hit" d="${d}"/></g>`;
+        continue;
+      }
+      const pts = l.points.map((p) => p.join(",")).join(" ");
+      const tag = l.closed ? "polygon" : "polyline";
+      s += `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
+        <${tag} class="ln" points="${pts}" ${sw}/>
+        <${tag} class="hit" points="${pts}"/>
+      </g>`;
+    }
     const [tw, th] = M.tile;
-    for (const [no, [x, y]] of Object.entries(M.booths)) {
-      const id = "b" + no;
+    for (const { uid, no, x, y } of M.booths) {
+      const id = "b" + uid;
       const nm = boothName(no);
       const fs = Math.min(13, (tw - 8) / Math.max(1, [...nm].length));
       s += `<g class="item k-booth${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
@@ -464,7 +790,7 @@
     if (pref.grown) {
       const { big: gs, warns } = grown();
       const bad = new Set(warns.flatMap((w) => w.ids));
-      for (const [no, r] of gs) s += `<rect class="grown${bad.has("b" + no) ? " is-bad" : ""}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8"/>`;
+      for (const [id, r] of gs) s += `<rect class="grown${bad.has(id) ? " is-bad" : ""}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8"/>`;
     }
 
     // グループの枠（選んでいれば青、中に入っていれば青の点線）
@@ -483,7 +809,23 @@
       const b = bboxOf(list.map(visOf));
       s += `<rect class="selbox" x="${b.x - 3 * px}" y="${b.y - 3 * px}" width="${b.w + 6 * px}" height="${b.h + 6 * px}"/>`;
     }
-    if (list.length === 1 && isArea(list[0])) {
+    // 参照画像の編集中は、選んだ画像の枠と四隅の持ち手（売り場の持ち手は出さない）
+    if (refMode && refs[refSel]?.show) {
+      const r = refs[refSel];
+      const h = refH(r);
+      const hs = 10 * px;
+      s += `<rect class="refsel" x="${r.x}" y="${r.y}" width="${r.w}" height="${h}"/>`;
+      for (const [k, fx, fy, c] of [["nw", 0, 0, "nwse"], ["ne", 1, 0, "nesw"], ["sw", 0, 1, "nesw"], ["se", 1, 1, "nwse"]]) {
+        s += `<rect class="refhandle" data-rh="${k}" style="cursor:${c}-resize" x="${r.x + r.w * fx - hs / 2}" y="${r.y + h * fy - hs / 2}" width="${hs}" height="${hs}"/>`;
+      }
+    }
+    // 壁を1つだけ選んだときは、点ごとの持ち手（ドラッグで動かす、Alt+クリックで消す）
+    if (!refMode && list.length === 1 && isLine(list[0])) {
+      lineOf(list[0]).points.forEach(([x, y], i) => {
+        s += `<circle class="handle" data-lp="${i}" style="cursor:move" cx="${x}" cy="${y}" r="${5 * px}"/>`;
+      });
+    }
+    if (!refMode && list.length === 1 && isArea(list[0])) {
       const v = visOf(list[0]);
       const hs = 8 * px;
       const pos = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
@@ -505,6 +847,14 @@
       const v = visOf(id);
       s += `<text class="tip" x="${v.x}" y="${v.y - 8 * px}" font-size="${12 * px}">${t}</text>`;
     }
+    if (drag?.mode === "point") {
+      const [x, y] = lineOf(drag.id).points[drag.i];
+      s += `<text class="tip" x="${x + 8 * px}" y="${y - 8 * px}" font-size="${12 * px}">x ${x}  y ${y}</text>`;
+    }
+    if ((drag?.mode === "refmove" && drag.moved) || drag?.mode === "refsize") {
+      const r = refs[refSel];
+      s += `<text class="tip" x="${r.x}" y="${r.y - 8 * px}" font-size="${12 * px}">x ${r.x}  y ${r.y}  幅 ${r.w}  高さ ${refH(r)}</text>`;
+    }
     cv.innerHTML = `<defs>${defs}</defs>${s}`;
   }
 
@@ -512,26 +862,57 @@
 
   function renderSide() {
     const list = [...sel];
-    const field = (f, label, v) => `<label>${label}<input type="number" step="any" data-f="${f}" value="${v}"></label>`;
+    const field = (f, label, v, ph = "") => `<label>${label}<input type="number" step="any" data-f="${f}" value="${v ?? ""}" placeholder="${esc(ph)}"></label>`;
+    const text = (f, label, v, ph = "") => `<label>${label}<input type="text" data-f="${f}" value="${esc(v ?? "")}" placeholder="${esc(ph)}"></label>`;
+    const opts = (pairs, cur) => pairs.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
     let h;
     if (!list.length) {
       const [x, y, w, hh] = M.view;
-      h = `<h2>マップ全体（何も選んでいないとき）</h2>
+      h = `<h2>フロア（何も選んでいないとき）</h2>
+        <div class="stack">${text("p:id", "id", M.floor.id)}${text("p:label", "タブ名", M.floor.label)}${text("p:sub", "補足", M.floor.sub, "なし")}${text("p:pending", "準備中", M.floor.pending, "なし（入れると絵をぼかして出す）")}</div>
+        <h2 style="margin-top:10px">マップの範囲</h2>
         <div class="fields">${field("v0", "x", x)}${field("v1", "y", y)}${field("v2", "幅", w)}${field("v3", "高さ", hh)}</div>
         <h2 style="margin-top:10px">ブースの大きさ（すべて同じ）</h2>
         <div class="fields">${field("t0", "幅", M.tile[0])}${field("t1", "高さ", M.tile[1])}</div>`;
+    } else if (list.length === 1 && isArea(list[0])) {
+      const a = areaOf(list[0]);
+      const kinds = Object.entries(KINDS).map(([k, n]) => [k, `${n}（${k}）`]);
+      if (!(a.kind in KINDS)) kinds.push([a.kind, a.kind]);
+      const spots = [["", "なし（押せない）"], ...Object.entries(D.spots ?? {}).map(([k, s]) => [k, `${s.title ?? ""}（${k}）`])];
+      if (a.spot && !spots.some(([k]) => k === a.spot)) spots.push([a.spot, `${a.spot}（spots にない）`]);
+      const lines = a.label ?? [];
+      h = `<p class="name">${esc(nameOf(list[0]))}</p>
+        <div class="stack">
+          <label>種類<select data-f="kind">${opts(kinds, a.kind)}</select></label>
+          <label>説明<select data-f="spot">${opts(spots, a.spot ?? "")}</select></label>
+          <label>名前<textarea data-f="label" rows="${Math.max(2, lines.length)}" placeholder="なし（1行ずつ）">${esc(lines.join("\n"))}</textarea></label>
+        </div>
+        <div class="fields" style="margin-top:6px">${field("size", "文字", a.size, "15")}${"labelY" in a ? field("labelY", "文字y", a.labelY) : ""}</div>
+        <label class="check"><input type="checkbox" data-f="hasLabelY"${"labelY" in a ? " checked" : ""}>文字の高さを指定する（labelY）</label>
+        <div class="fields" style="margin-top:6px">${field("x", "x", a.x)}${field("y", "y", a.y)}${field("w", "幅", a.w)}${field("h", "高さ", a.h)}</div>
+        <p class="note">データの値（見た目の四角は各辺が${INSET}内側）。名前の矢印（↑→↓←）はマップを回すと向きが変わる</p>`;
+    } else if (list.length === 1 && isLine(list[0])) {
+      const l = lineOf(list[0]);
+      h = `<p class="name">${esc(nameOf(list[0]))}</p>
+        <div class="fields">${field("width", "太さ", l.width, "5")}</div>
+        <label class="check"><input type="checkbox" data-f="closed"${l.closed ? " checked" : ""}>閉じる（最後の点から最初の点へも結ぶ）</label>
+        <label class="check"><input type="checkbox" data-f="arc"${l.arc ? " checked" : ""}>円弧（始点・通る点・終点の3点を通る）</label>
+        <div class="stack" style="margin-top:6px">
+          <label>点<textarea data-f="points" rows="${Math.min(12, Math.max(3, l.points.length))}" placeholder="1行に x, y">${esc(l.points.map((p) => p.join(", ")).join("\n"))}</textarea></label>
+        </div>
+        ${l.arc ? "" : `<div class="btns" style="margin-top:6px"><button id="addPoint">点を足す</button></div>`}
+        <p class="note">${
+          l.arc
+            ? "円弧は点が3つ（1行目が始点、2行目が通る点、3行目が終点）。持ち手をドラッグで動かす（Shift：縦か横だけ）。線をドラッグすると全体が動く"
+            : "点は持ち手をドラッグ（Shift：縦か横だけ）。線をダブルクリックでそこに点を足し、Alt+クリックで点を消す。線をドラッグすると全体が動く"
+        }</p>`;
     } else if (list.length === 1) {
-      const id = list[0];
-      const r = rectOf(id);
-      const name = isArea(id) ? nameOf(id) : `${nameOf(id)}${boothName(id.slice(1)) ? `：${boothName(id.slice(1))}` : ""}`;
-      h = `<p class="name">${esc(name)}</p><div class="fields">${field("x", "x", r.x)}${field("y", "y", r.y)}`;
-      if (isArea(id)) {
-        h += `${field("w", "幅", r.w)}${field("h", "高さ", r.h)}`;
-        if ("labelY" in areaOf(id)) h += field("labelY", "文字y", areaOf(id).labelY);
-        h += `</div><p class="note">データの値（見た目の四角は各辺が${INSET}内側）</p>`;
-      } else {
-        h += `</div><p class="note">大きさはすべてのブースで共通（何も選んでいないときに変える）</p>`;
-      }
+      const b = boothOf(list[0]);
+      const nm = boothName(b.no);
+      h = `<p class="name">${esc(nameOf(list[0]))}${nm ? `：${esc(nm)}` : ""}</p>
+        <div class="stack">${text("no", "番号", b.no)}</div>
+        <div class="fields" style="margin-top:6px">${field("x", "x", b.x)}${field("y", "y", b.y)}</div>
+        <p class="note">番号は一覧（booths）の no と同じにする。大きさはすべてのブースで共通（何も選んでいないときに変える）</p>`;
     } else {
       const b = bboxOf(list.map(visOf));
       const g = groupOf(list[0]);
@@ -542,11 +923,15 @@
 
     const areas = list.filter(isArea);
     const units = unitsOf().length;
-    for (const b of document.querySelectorAll("[data-align]")) b.disabled = !list.length;
+    for (const b of document.querySelectorAll("[data-align], [data-flip]")) b.disabled = !list.length;
     for (const b of document.querySelectorAll("[data-dist]")) b.disabled = units < 3;
     $("group").disabled = list.length < 2;
     $("ungroup").disabled = !list.some((id) => groupOf(id) >= 0);
     for (const b of document.querySelectorAll("[data-size]")) b.disabled = areas.length < 2 || !isArea(primary ?? "");
+    $("dup").disabled = $("del").disabled = !list.length;
+    $("front").disabled = $("back").disabled = !areas.length;
+    const opt = $("floor").options[fi];
+    if (opt) opt.textContent = M.floor.label || M.floor.id;
 
     const cs = checks();
     $("checks").innerHTML = `<h2>チェック</h2>${
@@ -654,11 +1039,44 @@
       cv.classList.add("is-pan");
       return;
     }
+    // 参照画像の編集中は、画像を選ぶ・動かす・大きさを変えるだけ
+    if (refMode) {
+      const rh = ev.target.closest("[data-rh]");
+      const im = ev.target.closest("[data-ref]");
+      if (rh && refs[refSel]) {
+        const r = refs[refSel];
+        drag = { mode: "refsize", h: rh.dataset.rh, r0: { x: r.x, y: r.y, w: r.w, h: refH(r) } };
+      } else if (im) {
+        refSel = +im.dataset.ref;
+        const r = refs[refSel];
+        drag = { mode: "refmove", p0: p, x0: r.x, y0: r.y, moved: false };
+        renderRefs();
+      } else {
+        refSel = -1;
+        drag = null;
+        renderRefs();
+      }
+      return render();
+    }
     const hd = ev.target.closest("[data-h]");
     if (hd) {
       const id = [...sel][0];
       drag = { mode: "resize", id, h: hd.dataset.h, p0: p, r0: rectOf(id), before };
       return;
+    }
+    // 壁の点：ドラッグで動かす。Alt+クリックで消す（2つより少なくはしない）
+    const lp = ev.target.closest("[data-lp]");
+    if (lp) {
+      const id = [...sel][0];
+      const i = +lp.dataset.lp;
+      const l = lineOf(id);
+      if (ev.altKey) {
+        if (l.points.length > 2 && !l.arc) l.points.splice(i, 1);
+        drag = null;
+        return done(before);
+      }
+      drag = { mode: "point", id, i, p0: p, o: [...l.points[i]], before };
+      return render();
     }
     const g = ev.target.closest("[data-id]");
     if (g) {
@@ -666,6 +1084,13 @@
       // グループの中のものをダブルクリックしたら、そのグループに入ってそれだけを選ぶ
       const dbl = lastDown?.id === id && ev.timeStamp - lastDown.t < 400;
       lastDown = { id, t: ev.timeStamp };
+      // グループに入っていない壁をダブルクリックしたら、いちばん近い辺のその位置に点を足す
+      if (dbl && isLine(id) && !lineOf(id).arc && groupOf(id) < 0) {
+        insertPoint(id, p);
+        selectOnly([id]);
+        drag = null;
+        return done(before);
+      }
       if (dbl && groupOf(id) >= 0) entered = groupOf(id);
       else if (groupOf(id) !== entered) entered = -1; // グループの外を押したら出る
       const picks = pickOf(id);
@@ -703,6 +1128,42 @@
     if (drag.mode === "pan") {
       cam.x = drag.cx - (ev.clientX - drag.sx) / cam.s;
       cam.y = drag.cy - (ev.clientY - drag.sy) / cam.s;
+      return render();
+    }
+    if (drag.mode === "point") {
+      // 点はグリッド・ほかの辺や点にそろえる（Alt：そろえない、Shift：縦か横だけ）
+      let x = drag.o[0] + p.x - drag.p0.x;
+      let y = drag.o[1] + p.y - drag.p0.y;
+      if (ev.shiftKey) Math.abs(x - drag.o[0]) > Math.abs(y - drag.o[1]) ? (y = drag.o[1]) : (x = drag.o[0]);
+      if (!free) {
+        const cs = candidates(new Set([drag.id]));
+        for (const [px, py] of lineOf(drag.id).points.filter((_, k) => k !== drag.i)) cs.xs.push(px), cs.ys.push(py);
+        const nx = pref.guides ? nearest([x], cs.xs, (d) => onGrid(x + d)) : null;
+        const ny = pref.guides ? nearest([y], cs.ys, (d) => onGrid(y + d)) : null;
+        if (!(ev.shiftKey && x === drag.o[0])) x = nx !== null ? x + nx : snapG(x);
+        if (!(ev.shiftKey && y === drag.o[1])) y = ny !== null ? y + ny : snapG(y);
+      }
+      lineOf(drag.id).points[drag.i] = [r2(x), r2(y)];
+      return render();
+    }
+    if (drag.mode === "refmove") {
+      let dx = p.x - drag.p0.x;
+      let dy = p.y - drag.p0.y;
+      if (!drag.moved && Math.hypot(dx, dy) * cam.s < 3) return;
+      drag.moved = true;
+      if (ev.shiftKey) Math.abs(dx) > Math.abs(dy) ? (dy = 0) : (dx = 0);
+      Object.assign(refs[refSel], { x: r2(drag.x0 + dx), y: r2(drag.y0 + dy) });
+      return render();
+    }
+    if (drag.mode === "refsize") {
+      // 向かいの角を動かさずに、縦横比を保って大きさを変える（幅は横の動きで決める）
+      const { r0, h } = drag;
+      const r = refs[refSel];
+      const ax = h.includes("w") ? r0.x + r0.w : r0.x;
+      const ay = h.includes("n") ? r0.y + r0.h : r0.y;
+      const w = r2(Math.max(10, h.includes("w") ? ax - p.x : p.x - ax));
+      const hh = (w * r.nh) / r.nw;
+      Object.assign(r, { w, x: r2(h.includes("w") ? ax - w : ax), y: r2(h.includes("n") ? ay - hh : ay) });
       return render();
     }
     if (drag.mode === "box") {
@@ -780,6 +1241,11 @@
     drag = null;
     guides = [];
     cv.classList.remove("is-pan");
+    if (d.mode === "refmove" || d.mode === "refsize") {
+      saveRefs();
+      render();
+      return renderRefs();
+    }
     if (d.mode === "move" && !d.moved && d.collapse) {
       sel.clear();
       for (const x of d.picks) sel.add(x);
@@ -849,6 +1315,33 @@
     commit(before);
     render();
   }
+  // 選んだものを、まとめて囲む四角（データの値）のまん中で左右（axis "x"）か上下（"y"）に折り返す。
+  // 位置関係は鏡写しのまま保つ。売り場の文字の高さ（labelY）も折り返し、名前の矢印は向きを入れ替える。壁は点ごとに折り返す（円弧も向きが変わる）
+  function flip(axis) {
+    if (!sel.size) return;
+    const before = snap();
+    const ids = [...sel];
+    const b = bboxOf(ids.map(rectOf));
+    const c2 = axis === "x" ? b.x * 2 + b.w : b.y * 2 + b.h; // まん中の2倍
+    const swap = axis === "x" ? { "←": "→", "→": "←" } : { "↑": "↓", "↓": "↑" };
+    for (const id of ids) {
+      if (isLine(id)) {
+        const l = lineOf(id);
+        l.points = l.points.map(([x, y]) => (axis === "x" ? [r2(c2 - x), y] : [x, r2(c2 - y)]));
+        continue;
+      }
+      const r = rectOf(id);
+      const ly = isArea(id) ? areaOf(id).labelY : undefined; // 動かす前の文字の高さ
+      if (axis === "x") moveTo(id, r2(c2 - r.x - r.w), r.y);
+      else moveTo(id, r.x, r2(c2 - r.y - r.h));
+      if (isArea(id)) {
+        const a = areaOf(id);
+        if (axis === "y" && ly !== undefined) a.labelY = r2(c2 - ly);
+        if (a.label) a.label = a.label.map((t) => [...t].map((ch) => swap[ch] ?? ch).join(""));
+      }
+    }
+    done(before);
+  }
   function matchSize(dim) {
     if (!primary || !isArea(primary)) return;
     const before = snap();
@@ -858,13 +1351,159 @@
     render();
   }
 
+  // ---------- 足す・消す・複製・重なりの順 ----------
+  // 見えている範囲のまん中（スナップ中はグリッドに乗せる）
+  function centerPos(w, h) {
+    const W = cv.clientWidth / cam.s;
+    const H = cv.clientHeight / cam.s;
+    return [snapG(r2(cam.x + W / 2 - w / 2)), snapG(r2(cam.y + H / 2 - h / 2))];
+  }
+  function selectOnly(ids) {
+    sel.clear();
+    for (const id of ids) sel.add(id);
+    primary = ids.at(-1) ?? null;
+    entered = -1;
+  }
+  // 空いているブースの番号（いちばん大きい数字の次から）
+  function nextNos(n) {
+    const used = new Set(M.booths.map((b) => b.no));
+    let k = Math.max(0, ...M.booths.map((b) => +b.no).filter(Number.isInteger));
+    const out = [];
+    while (out.length < n) if (!used.has(String(++k))) out.push(String(k));
+    return out;
+  }
+  function done(before) {
+    commit(before);
+    render();
+    renderSide();
+  }
+  function addArea() {
+    const before = snap();
+    const [x, y] = centerPos(100, 60);
+    const a = { kind: "facility", x, y, w: 100, h: 60, label: ["新しい売り場"], size: 15, uid: nextUid++ };
+    M.areas.push(a);
+    selectOnly(["a" + a.uid]);
+    done(before);
+  }
+  function addBooth() {
+    const before = snap();
+    const [x, y] = centerPos(M.tile[0], M.tile[1]);
+    const b = { uid: nextUid++, no: nextNos(1)[0], x, y };
+    M.booths.push(b);
+    selectOnly(["b" + b.uid]);
+    done(before);
+  }
+  // 壁を足す：見えている範囲のまん中に、横に1本
+  function addLine() {
+    const before = snap();
+    const [x, y] = centerPos(200, 0);
+    const l = { points: [[x, y], [r2(x + 200), y]], uid: nextUid++ };
+    M.lines.push(l);
+    selectOnly(["l" + l.uid]);
+    done(before);
+  }
+  // 円弧を足す：見えている範囲のまん中に、上へふくらんだ弧
+  function addArc() {
+    const before = snap();
+    const [x, y] = centerPos(200, 0);
+    const l = { points: [[x, y], [r2(x + 100), r2(snapG(y - 60))], [r2(x + 200), y]], arc: true, uid: nextUid++ };
+    M.lines.push(l);
+    selectOnly(["l" + l.uid]);
+    done(before);
+  }
+  // 円弧にするときは点を3つにする（2つなら間にふくらみの点を足し、4つ以上なら始点・まん中・終点を残す）
+  function toArcPoints(ps) {
+    if (ps.length === 3) return ps;
+    if (ps.length > 3) return [ps[0], ps[Math.floor((ps.length - 1) / 2)], ps.at(-1)];
+    const [[ax, ay], [cx, cy]] = ps;
+    const k = 0.25; // 弦の長さの1/4だけ横へふくらませる
+    return [ps[0], [r2((ax + cx) / 2 + (ay - cy) * k), r2((ay + cy) / 2 + (cx - ax) * k)], ps[1]];
+  }
+  // 壁の最後の点の先に点を足す（最後の辺と同じ向き・長さ。1本目はグリッド4つ分右）
+  function addPoint(id) {
+    if (lineOf(id).arc) return;
+    const before = snap();
+    const ps = lineOf(id).points;
+    const [x, y] = ps.at(-1);
+    const [px, py] = ps.at(-2) ?? [x - Math.max(10, +pref.grid * 4), y];
+    ps.push([r2(x + (x - px)), r2(y + (y - py))]);
+    done(before);
+  }
+  // p にいちばん近い辺に、その位置で点を足す（閉じた壁は最後の点から最初の点への辺も見る）
+  function insertPoint(id, p) {
+    const l = lineOf(id);
+    const ps = l.points;
+    let best = null;
+    const n = l.closed ? ps.length : ps.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = ps[i];
+      const [bx, by] = ps[(i + 1) % ps.length];
+      const len = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+      const t = Math.max(0, Math.min(1, ((p.x - ax) * (bx - ax) + (p.y - ay) * (by - ay)) / len));
+      const q = [ax + t * (bx - ax), ay + t * (by - ay)];
+      const d = Math.hypot(p.x - q[0], p.y - q[1]);
+      if (!best || d < best.d) best = { d, i, q };
+    }
+    if (best) ps.splice(best.i + 1, 0, best.q.map((v) => r2(snapG(v))));
+  }
+  function duplicate() {
+    if (!sel.size) return;
+    const before = snap();
+    const d = snapOn() ? +pref.grid * 2 : 10;
+    const ids = allIds().filter((id) => sel.has(id));
+    const nos = nextNos(ids.filter((id) => id[0] === "b").length);
+    const out = [];
+    for (const id of ids) {
+      if (isArea(id)) {
+        const a = { ...clone(areaOf(id)), uid: nextUid++ };
+        a.x = r2(a.x + d);
+        a.y = r2(a.y + d);
+        if ("labelY" in a) a.labelY = r2(a.labelY + d);
+        M.areas.push(a);
+        out.push("a" + a.uid);
+      } else if (isLine(id)) {
+        const l = { ...clone(lineOf(id)), uid: nextUid++ };
+        l.points = l.points.map(([x, y]) => [r2(x + d), r2(y + d)]);
+        M.lines.push(l);
+        out.push("l" + l.uid);
+      } else {
+        const b = boothOf(id);
+        const nb = { uid: nextUid++, no: nos.shift(), x: r2(b.x + d), y: r2(b.y + d) };
+        M.booths.push(nb);
+        out.push("b" + nb.uid);
+      }
+    }
+    selectOnly(out);
+    done(before);
+  }
+  function removeSel() {
+    if (!sel.size) return;
+    const before = snap();
+    M.areas = M.areas.filter((a) => !sel.has("a" + a.uid));
+    M.lines = M.lines.filter((l) => !sel.has("l" + l.uid));
+    M.booths = M.booths.filter((b) => !sel.has("b" + b.uid));
+    M.groups = M.groups.map((g) => g.filter((id) => !sel.has(id))).filter((g) => g.length > 1);
+    selectOnly([]);
+    done(before);
+  }
+  // 選んだ売り場を、重なりのいちばん上（データの後ろ）か下（前）へ。選んだものどうしの順は変えない
+  function restack(front) {
+    const picked = M.areas.filter((a) => sel.has("a" + a.uid));
+    if (!picked.length) return;
+    const before = snap();
+    const rest = M.areas.filter((a) => !sel.has("a" + a.uid));
+    M.areas = front ? [...rest, ...picked] : [...picked, ...rest];
+    done(before);
+  }
+
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
     if (b?.dataset.align) align(b.dataset.align);
     if (b?.dataset.dist) distribute(b.dataset.dist);
     if (b?.dataset.size) matchSize(b.dataset.size);
+    if (b?.dataset.flip) flip(b.dataset.flip);
     const li = ev.target.closest("#checks li");
-    if (li) {
+    if (li && li.dataset.sel) {
       sel.clear();
       for (const id of li.dataset.sel.split(",")) sel.add(id);
       primary = [...sel][0];
@@ -878,24 +1517,79 @@
   });
 
   $("insp").addEventListener("change", (ev) => {
-    const f = ev.target.dataset.f;
-    const v = Number(ev.target.value);
-    if (!f || ev.target.value === "" || !Number.isFinite(v)) return renderSide();
+    const t = ev.target;
+    const f = t.dataset.f;
+    if (!f) return;
+    const raw = t.type === "checkbox" ? t.checked : t.value;
+    const v = Number(raw);
+    // 数字の欄：空は「消す」（文字の大きさ）か「元に戻す」、数字でなければ元に戻す
+    if (t.type === "number" && raw !== "" && !Number.isFinite(v)) return renderSide();
+    if (t.type === "number" && raw === "" && f !== "size" && f !== "width") return renderSide();
     const before = snap();
-    if (f[0] === "v" && f.length === 2) M.view[+f[1]] = v;
+    if (f.startsWith("p:")) M.floor[f.slice(2)] = raw.trim();
+    else if (f[0] === "v" && f.length === 2) M.view[+f[1]] = v;
     else if (f[0] === "t" && f.length === 2) M.tile[+f[1]] = Math.max(1, v);
     else {
       const id = [...sel][0];
-      const r = rectOf(id);
-      if (f === "x") moveTo(id, v, r.y);
-      if (f === "y") moveTo(id, r.x, v);
-      if (f === "w" || f === "h") areaOf(id)[f] = Math.max(1, v);
-      if (f === "labelY") areaOf(id).labelY = v;
+      if (isArea(id)) {
+        const a = areaOf(id);
+        if (f === "kind") a.kind = raw;
+        if (f === "spot") raw ? (a.spot = raw) : delete a.spot;
+        if (f === "label") {
+          const lines = raw.split("\n").map((s) => s.trimEnd());
+          while (lines.length && !lines.at(-1)) lines.pop();
+          lines.length ? (a.label = lines) : delete a.label;
+        }
+        if (f === "size") raw === "" ? delete a.size : (a.size = Math.max(1, v));
+        if (f === "hasLabelY") raw ? (a.labelY = r2(a.y + a.h / 2)) : delete a.labelY;
+        if (f === "labelY") a.labelY = v;
+        if (f === "x") moveTo(id, v, a.y);
+        if (f === "y") moveTo(id, a.x, v);
+        if (f === "w" || f === "h") a[f] = Math.max(1, v);
+      } else if (isLine(id)) {
+        const l = lineOf(id);
+        if (f === "width") raw === "" ? delete l.width : (l.width = Math.max(0.5, v));
+        if (f === "closed") raw ? (l.closed = true) : delete l.closed;
+        if (f === "arc") {
+          if (raw) {
+            l.arc = true;
+            l.points = toArcPoints(l.points);
+          } else delete l.arc;
+        }
+        if (f === "points") {
+          // 1行に x, y（区切りは , か空白）。読めない行があれば変えない
+          const rows = raw.split("\n").map((s) => s.trim()).filter(Boolean);
+          const ps = rows.map((s) => s.split(/[\s,]+/).map(Number));
+          if (ps.length < 2 || ps.some((q) => q.length !== 2 || !q.every(Number.isFinite))) {
+            alert("点は、1行に「x, y」で2つ以上書いてください");
+            return renderSide();
+          }
+          if (l.arc && ps.length !== 3) {
+            alert("円弧の点は3つ（始点・通る点・終点）にしてください");
+            return renderSide();
+          }
+          l.points = ps.map((q) => q.map(r2));
+        }
+      } else {
+        const b = boothOf(id);
+        if (f === "no" && raw.trim()) b.no = raw.trim();
+        if (f === "x") b.x = v;
+        if (f === "y") b.y = v;
+      }
     }
-    commit(before);
-    render();
-    renderSide();
+    done(before);
   });
+  $("addArea").addEventListener("click", addArea);
+  $("addBooth").addEventListener("click", addBooth);
+  $("addLine").addEventListener("click", addLine);
+  $("addArc").addEventListener("click", addArc);
+  $("insp").addEventListener("click", (ev) => {
+    if (ev.target.id === "addPoint" && sel.size === 1) addPoint([...sel][0]);
+  });
+  $("dup").addEventListener("click", duplicate);
+  $("del").addEventListener("click", removeSel);
+  $("front").addEventListener("click", () => restack(true));
+  $("back").addEventListener("click", () => restack(false));
 
   addEventListener("keydown", (ev) => {
     const mod = ev.ctrlKey || ev.metaKey;
@@ -905,9 +1599,29 @@
       return save();
     }
     if (ev.target.matches("input, select, textarea")) return;
+    if (k === "r" && !mod) return setRefMode(!refMode);
+    // 参照画像の編集中：矢印で選んだ画像を動かす（Shift：10）。Esc で編集をやめる
+    if (refMode) {
+      const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if (arrows[ev.key] && refs[refSel]) {
+        ev.preventDefault();
+        const st = ev.shiftKey ? 10 : 1;
+        const r = refs[refSel];
+        r.x = r2(r.x + arrows[ev.key][0] * st);
+        r.y = r2(r.y + arrows[ev.key][1] * st);
+        saveRefs();
+        render();
+        return renderRefs();
+      }
+      if (ev.key === "Escape") return setRefMode(false);
+      if (ev.key === "Delete" || ev.key === "Backspace") return ev.preventDefault(); // 売り場・ブースを消さない（画像は一覧の✕で消す）
+    }
     if (mod && k === "z") return ev.preventDefault(), ev.shiftKey ? redo() : undo();
     if (mod && k === "y") return ev.preventDefault(), redo();
     if (mod && k === "g") return ev.preventDefault(), ev.shiftKey ? ungroup() : group();
+    if (mod && k === "d") return ev.preventDefault(), duplicate();
+    if (!mod && ev.shiftKey && (k === "h" || k === "v")) return ev.preventDefault(), flip(k === "h" ? "x" : "y");
+    if ((ev.key === "Delete" || ev.key === "Backspace") && sel.size) return ev.preventDefault(), removeSel();
     if (mod && k === "a") {
       ev.preventDefault();
       for (const id of allIds()) sel.add(id);
@@ -1011,7 +1725,15 @@
   const NUM = /-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/y;
   const fmt = (v) => String(r2(v));
 
-  function patch(src, fl, g) {
+  // 売り場1つの書き方（website/goods/data-○○○○.js と同じ1行の形）
+  const keyText = (k) => (/^(?:0|[1-9]\d*|[A-Za-z_$][\w$]*)$/.test(k) ? k : JSON.stringify(k));
+  const valText = (v) => (typeof v === "number" ? fmt(v) : Array.isArray(v) ? `[${v.map(valText).join(", ")}]` : JSON.stringify(v));
+  const objText = (o) => `{ ${Object.entries(o).map(([k, v]) => `${keyText(k)}: ${valText(v)}`).join(", ")} }`;
+  const areaText = (a) => objText(plainArea(a));
+  const lineText = (l) => objText(plainLine(l));
+
+  // m：エディタのフロア。fmap（読み込んだときのファイルとの対応）を使う
+  function patch(src, fl, m) {
     const sh = shadowOf(src);
     const reps = [];
     const num = (pos, v, what) => {
@@ -1037,37 +1759,183 @@
     const floors = itemsOf(sh, fm.index + fm[0].length - 1);
     if (!floors[fl]) throw new Error(`${fl + 1}番目のフロアがありません`);
     const fo = floors[fl][0];
+    const old = evalData(src).floors[fl];
+    const g = fileOf(m);
+    const lineStart = (p) => src.lastIndexOf("\n", p - 1) + 1;
+    const lineEnd = (p) => {
+      const e = src.indexOf("\n", p);
+      return e < 0 ? src.length : e + 1;
+    };
+    const indOf = (p) => /^[ \t]*/.exec(src.slice(lineStart(p)))[0];
+    const keyAt = (open, key) => {
+      const v = valueOf(sh, open, key);
+      return v < 0 ? -1 : sh.lastIndexOf(key, v);
+    };
+
+    // 保存できない形を先に止める
+    if (!g.id || !g.label) throw new Error("フロアの id・タブ名は空にできません");
+    const nos = m.booths.map((b) => b.no);
+    if (nos.some((no) => !no)) throw new Error("番号のないブースがあります");
+    const dup = nos.find((no, i) => nos.indexOf(no) !== i);
+    if (dup) throw new Error(`ブース${dup}の番号が重なっています`);
+
+    // フロアの名前など（文字列）。無いものは view の前に足し、空にしたもの（sub・pending）はその行を消す
+    const vk = keyAt(fo, "view");
+    if (vk < 0) throw new Error("view が見つかりません");
+    let ins = "";
+    for (const key of ["id", "label", "sub", "pending"]) {
+      const val = g[key] ?? "";
+      if ((old[key] ?? "") === val) continue;
+      const p = valueOf(sh, fo, key);
+      if (p < 0) {
+        ins += `${indOf(vk)}${key}: ${JSON.stringify(val)},\n`;
+        continue;
+      }
+      if (!`"'`.includes(sh[p])) throw new Error(`フロアの${key}が文字列ではありません`);
+      const q = sh.indexOf(sh[p], p + 1);
+      if (val) {
+        reps.push([p, q + 1, JSON.stringify(val)]);
+        continue;
+      }
+      const kp = keyAt(fo, key);
+      const e = q + 1 + /^[ \t]*,?[ \t]*/.exec(sh.slice(q + 1))[0].length;
+      if (!sh.slice(lineStart(kp), kp).trim() && !sh.slice(e, lineEnd(q)).trim()) reps.push([lineStart(kp), lineEnd(q), ""]);
+      else reps.push([kp, e, ""]);
+    }
 
     nums(at(fo, "view", "view"), g.view, "view");
     const tp = valueOf(sh, fo, "tile");
     if (tp >= 0) nums(tp, g.tile, "tile");
-    else if (g.tile.join() !== "57,35") throw new Error("tile がファイルにありません（先にデータへ tile を書いてください）");
+    else if (g.tile.join() !== "57,35") ins += `${indOf(vk)}tile: [${g.tile.map(fmt).join(", ")}],\n`;
+    if (ins) reps.push([lineStart(vk), lineStart(vk), ins]);
 
-    const areas = itemsOf(sh, at(fo, "areas", "areas"));
-    if (areas.length !== g.areas.length) throw new Error(`売り場の数が合いません（ファイル${areas.length}、エディタ${g.areas.length}）`);
-    areas.forEach(([o], i) => {
-      for (const k of ["x", "y", "w", "h", "labelY"]) {
-        if (!(k in g.areas[i])) continue;
-        num(at(o, k, `売り場${i + 1}の${k}`), g.areas[i][k], `売り場${i + 1}の${k}`);
+    // 売り場・壁の並び（key：areas か lines）。変えたものはその1つを書き直す。並べ替え・消す・足すは、1つ＝その行（上のコメントの行を含む）として組み直す。
+    // 無い並び（lines）に足すときは、booths の前（その上のコメントの上）に書く
+    const patchList = (key, word, cur, uids, olds, plain, text) => {
+      const ao = valueOf(sh, fo, key);
+      if (ao < 0) {
+        if (!cur.length) return;
+        const bk = keyAt(fo, "booths");
+        let ls = lineStart(bk);
+        while (ls > 0) {
+          const prev = lineStart(ls - 1);
+          if (!src.slice(prev, ls).trim().startsWith("//")) break;
+          ls = prev;
+        }
+        const ind = indOf(bk);
+        reps.push([ls, ls, `${ind}${key}: [\n${cur.map((x) => `${ind}  ${text(x)},\n`).join("")}${ind}],\n`]);
+        return;
       }
-    });
+      const ac = closeOf(sh, ao);
+      const items = itemsOf(sh, ao);
+      if (items.length !== uids.length) throw new Error(`${word}の数が読み込んだときと違います（ファイルを読み込み直してください）`);
+      const same = (a, o) => JSON.stringify(sortKeys(plain(a))) === JSON.stringify(sortKeys(plain(o)));
+      const texts = cur.map((a) => {
+        const j = uids.indexOf(a.uid);
+        return j >= 0 && same(a, olds[j]) ? null : text(a);
+      });
+      if (cur.length === items.length && cur.every((a, i) => uids[i] === a.uid && texts[i] === null)) return;
+      if (!items.length) {
+        const ind = indOf(keyAt(fo, key));
+        reps.push([ao, ac + 1, cur.length ? `[\n${cur.map((a) => `${ind}  ${text(a)},\n`).join("")}${ind}]` : "[]"]);
+        return;
+      }
+      const s0 = lineEnd(ao);
+      if (sh.slice(ao + 1, s0).trim()) throw new Error(`${key} の [ の行に${word}があります（1行に1つにしてください）`);
+      const segs = [];
+      let start = s0;
+      for (const [s, e] of items) {
+        const end = lineEnd(e);
+        if (s < start) throw new Error(`1行に${word}が2つ以上あります（1行に1つにしてください）`);
+        let post = src.slice(e + 1, end);
+        if (!/^[ \t]*,/.test(post)) post = "," + post; // 並べ替えで途中に来ても区切りがあるように
+        segs.push({ pre: src.slice(start, lineStart(s)), lead: src.slice(lineStart(s), s), body: src.slice(s, e + 1), post });
+        start = end;
+      }
+      if (ac < start) throw new Error(`${key} の ] が${word}と同じ行にあります`);
+      // 消したものの上のコメントは、次のものに付け替える
+      let carry = "";
+      segs.forEach((sg, j) => {
+        sg.pre = carry + sg.pre;
+        carry = cur.some((a) => a.uid === uids[j]) ? "" : sg.pre.trim() ? sg.pre : "";
+      });
+      const ind = indOf(items[0][0]);
+      const body = cur
+        .map((a, i) => {
+          const j = uids.indexOf(a.uid);
+          if (j < 0) return `${ind}${texts[i]},\n`;
+          return segs[j].pre + segs[j].lead + (texts[i] ?? segs[j].body) + segs[j].post;
+        })
+        .join("");
+      reps.push([s0, ac, body + src.slice(start, ac)]);
+    };
+    if (valueOf(sh, fo, "areas") < 0) throw new Error("areas が見つかりません");
+    patchList("areas", "売り場", m.areas, fmap.areas, old.areas, plainArea, areaText);
+    if (m.lines.some((l) => l.points.length < 2)) throw new Error("点が2つより少ない壁があります");
+    if (m.lines.some((l) => l.arc && l.points.length !== 3)) throw new Error("点が3つでない円弧があります");
+    patchList("lines", "壁", m.lines, fmap.lines, old.lines ?? [], plainLine, lineText);
 
+    // ブース。番号を変えたものはキーだけ、消したものはその要素（行に何も残らなければ行ごと）、足したものは } の前に書く
     const bo = at(fo, "booths", "booths");
     const bc = closeOf(sh, bo);
+    const fileKeys = new Map([...fmap.booths].map(([uid, no]) => [no, uid]));
+    const byUid = new Map(m.booths.map((b) => [b.uid, b]));
     const seen = new Set();
-    for (const m of src.slice(bo, bc).matchAll(/(["']?)([\w-]+)\1\s*:\s*\[/g)) {
-      const pos = bo + m.index;
+    const dels = [];
+    for (const mm of src.slice(bo, bc).matchAll(/(["']?)([\w-]+)\1\s*:\s*\[/g)) {
+      const pos = bo + mm.index;
       if (sh[pos] === " ") continue; // コメントの中
-      const no = m[2];
-      if (!(no in g.booths)) throw new Error(`ブース${no}がエディタにありません`);
-      seen.add(no);
-      nums(pos + m[0].length - 1, g.booths[no], `ブース${no}`);
+      const k = mm[2];
+      if (!fileKeys.has(k)) throw new Error(`ブース${k}が読み込んだときのファイルにありません（読み込み直してください）`);
+      seen.add(k);
+      const vo = pos + mm[0].length - 1;
+      const b = byUid.get(fileKeys.get(k));
+      if (!b) {
+        const e = closeOf(sh, vo) + 1;
+        dels.push([pos, e + /^[ \t]*,?[ \t]*/.exec(sh.slice(e))[0].length]);
+        continue;
+      }
+      if (b.no !== k) reps.push([pos, pos + mm[1].length * 2 + k.length, keyText(b.no)]);
+      nums(vo, [b.x, b.y], `ブース${b.no}`);
     }
-    for (const no of Object.keys(g.booths)) if (!seen.has(no)) throw new Error(`ブース${no}がファイルにありません`);
+    if (seen.size !== fileKeys.size) throw new Error("ブースが読み込んだときと違います（ファイルを読み込み直してください）");
+    const byLine = new Map();
+    for (const d of dels) {
+      const ls = lineStart(d[0]);
+      if (!byLine.has(ls)) byLine.set(ls, []);
+      byLine.get(ls).push(d);
+    }
+    for (const [ls, ds] of byLine) {
+      const le = lineEnd(ls);
+      let rest = sh.slice(ls, le);
+      for (const [s, e] of ds) rest = rest.slice(0, s - ls) + " ".repeat(e - s) + rest.slice(e - ls);
+      if (!rest.trim()) reps.push([ls, le, ""]);
+      else
+        for (let [s, e] of ds) {
+          // 行の終わりの要素を消したときは、その前の空白も消す（ほかの消す要素の中までは広げない）
+          if (!rest.slice(s - ls).trim()) while (s > ls && /[ \t]/.test(src[s - 1]) && !ds.some(([s2, e2]) => s2 <= s - 1 && s - 1 < e2)) s--;
+          reps.push([s, e, ""]);
+        }
+    }
+    const news = m.booths.filter((b) => !fmap.booths.has(b.uid));
+    if (news.length) {
+      const text = news.map((b) => `${keyText(b.no)}: [${fmt(b.x)}, ${fmt(b.y)}]`).join(", ");
+      const ind = indOf(keyAt(fo, "booths"));
+      if (!sh.slice(bo + 1, bc).trim()) reps.push([bo, bc + 1, `{\n${ind}  ${text},\n${ind}}`]);
+      else {
+        // 前の要素に , が無ければ足す（消す要素の , なら足さない）
+        let j = bc - 1;
+        while (/\s/.test(sh[j])) j--;
+        const comma = sh[j] !== "," && sh[j] !== "{" && !dels.some(([s, e]) => s <= j && j < e) ? "," : "";
+        if (comma) reps.push([j + 1, j + 1, comma]);
+        const ls = lineStart(bc);
+        if (sh.slice(ls, bc).trim()) reps.push([bc, bc, ` ${text}, `]);
+        else reps.push([ls, ls, `${ind}  ${text},\n`]);
+      }
+    }
 
     // グループは数字ではないので、値を丸ごと書き直す（変わっていなければ触らない）。無ければ booths の前（コメントの上）に足す
-    const old = JSON.stringify(evalData(src).floors[fl].groups ?? []);
-    if (old !== JSON.stringify(g.groups)) {
+    if (JSON.stringify(old.groups ?? []) !== JSON.stringify(g.groups)) {
       const ks = bo - /booths\s*:\s*$/.exec(sh.slice(0, bo))[0].length; // booths のキーの位置
       let ls = src.lastIndexOf("\n", ks) + 1;
       const ind = src.slice(ls, ks);
@@ -1083,15 +1951,24 @@
           if (!src.slice(prev, ls).trim().startsWith("//")) break;
           ls = prev;
         }
-        reps.push([ls, ls, `${ind}// エディタ（tools/goodsmap-editor.html）でまとめて動かすグループ（"b"＋ブースの番号、"a"＋areas の番号）。マップの表示には使わない\n${ind}groups: ${text},\n`]);
+        reps.push([ls, ls, `${ind}// エディタ（tools/goodsmap-editor.html）でまとめて動かすグループ（"b"＋ブースの番号、"a"＋areas の番号、"l"＋lines の番号）。マップの表示には使わない\n${ind}groups: ${text},\n`]);
       }
     }
 
     let out = src;
-    for (const [s, e, t] of reps.sort((a, b) => b[0] - a[0])) out = out.slice(0, s) + t + out.slice(e);
-    // 書いた結果を読み直して、エディタの配置と同じになっているか確かめる
-    const back = JSON.stringify(geomOf(evalData(out).floors[fl]));
-    if (back !== JSON.stringify(geomOf(g))) throw new Error("書き戻した結果が合いません（保存を中止しました）");
+    reps.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+    reps.forEach(([s, e], i) => {
+      if (i && e > reps[i - 1][0]) throw new Error("書き換える場所が重なりました（保存を中止しました）");
+    });
+    for (const [s, e, t] of reps) out = out.slice(0, s) + t + out.slice(e);
+    // 書いた結果を読み直して、エディタのフロアと同じになっているか確かめる
+    let back;
+    try {
+      back = normOf(evalData(out).floors[fl]);
+    } catch (e) {
+      throw new Error(`書き戻した結果が読めません（保存を中止しました）：${e.message}`);
+    }
+    if (back !== normOf(g)) throw new Error("書き戻した結果が合いません（保存を中止しました）");
     return out;
   }
   // ---------- 書き戻しここまで ----------
@@ -1117,8 +1994,16 @@
     return (await h.requestPermission({ mode: "readwrite" })) === "granted";
   }
 
+  // 保存したあと：ファイルとの対応を今の形にし、フロアを切り替えて戻っても保存した形が出るようにする
+  function saved(out) {
+    fmap = mapOf(M);
+    D.floors[fi] = evalData(out).floors[fi];
+    base = clone(M);
+    renderSide();
+  }
   async function save() {
     if (!M) return;
+    document.activeElement?.blur?.(); // 打っている欄の値を先に反映する
     try {
       if (!window.showOpenFilePicker) return saveDownload();
       if (!handle) handle = (await idb("readonly", (s) => s.get(HANDLE_KEY)).catch(() => null)) ?? null;
@@ -1136,8 +2021,7 @@
         await w.close();
       }
       await idb("readwrite", (s) => s.put(handle, HANDLE_KEY)).catch(() => {});
-      base = clone(M);
-      renderSide();
+      saved(out);
       $("status").textContent = `${handle.name}に保存しました（${new Date().toLocaleTimeString()}）`;
     } catch (e) {
       if (e.name === "AbortError") return;
@@ -1154,8 +2038,7 @@
         const out = patch(await file.text(), fi, M);
         const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([out], { type: "text/javascript" })), download: file.name });
         a.click();
-        base = clone(M);
-        renderSide();
+        saved(out);
       } catch (e) {
         alert(`保存できませんでした：${e.message}`);
       }
@@ -1233,7 +2116,7 @@
   document.head.append(script);
 
   // 書き戻しの確認用（tools の外からは使わない）
-  window.__gmEditor = { patch, geomOf, evalData, get M() { return M; } };
+  window.__gmEditor = { patch, evalData, normOf, fileOf, setFloor, addRefFile, setRefMode, get refs() { return refs; }, get M() { return M; }, get nextUid() { return nextUid; }, set nextUid(v) { nextUid = v; } };
 })();
 </script>
 </body>
