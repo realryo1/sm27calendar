@@ -77,6 +77,7 @@ window.TT_DATA = {
   // github.io の引っ越しの案内（pwa.js）。enabled: true にすると、github.io で開くたびに出す（×で閉じられる。新しいドメインと手元（LiveServer など）では出さない）。
   migrate: {
     enabled: true,
+    appUrl: "https://sm27app.realryo1.jp/",
     title: "【 大規模アップデートのお知らせ 】",
     text: "マップ・グッズ・運行情報を追加！<br>新サイトで再登録をお願いします。<br>※旧サイトは12月末で終了します",
     button: "URLをコピー",
@@ -122,23 +123,23 @@ window.TT_DATA = {
       days: ["2027-02-06", "2027-02-07"],
       // 早朝待機の折りたたみの上に出す案内
       lead: "札幌～小樽築港は片道で50分～30分、800円かかります。",
-      // 早朝待機。start は日の出時刻の目安、image は前年（2026）の公式案内図で出典は source
+      // 早朝待機。start は日の出時刻の目安、image は2027の公式の待機列形成場所の案内図で出典は source
       wait: {
         start: "06:00",
         label: "早朝待機",
         summary: "早朝待機について",
         image: "assets/img/souchou.png",
-        imageSize: [1018, 720], // 画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
-        source: "https://snowmiku.com/2026/location_wingbay.html#wingbay_top",
-        imageAlt: "前年の早朝待機列の案内図",
-        imageNote: "早朝待機は例年日の出前から。（あまり早すぎると返されます）現地の警備員の指示に従うこと。<br>画像は26年のもので仮置き。タップすると出典（SNOW MIKU 2026 公式サイト）が開きます。",
+        imageSize: [1500, 1000], // 画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
+        source: "https://snowmiku.com/2027/event-wingbay.html#event-wingbay-info",
+        imageAlt: "待機列形成場所の案内図",
+        imageNote: "あまり早く到着すると迷惑なものの、人気商品が欲しいならJRの始発よりも早く到着することを推奨します。現地の警備員の指示に従うほか、冗談抜きで死ぬほど寒いので防寒対策はしっかりすること。徒歩数分の距離にセブンイレブンと銭湯あります。<br>画像をタップすると出典（SNOW MIKU 2027 公式サイト）が開きます。",
       },
       // 時刻の目印線（first train: 札幌からの函館本線始発の小樽築港着）
       marks: [
         {
           time: "06:52",
           label: "小樽築港駅 始発着",
-          detail: "JR函館本線 札幌 6:09発 → 小樽築港 6:52着（参考。これより早い方がいい）",
+          detail: "JR函館本線 札幌 6:09発 → 小樽築港 6:52着",
         },
       ],
       start: "10:00",
@@ -177,7 +178,7 @@ window.TT_DATA = {
       area: "すすきの駅",
       address: "北海道札幌市中央区南2条西5丁目6-1 Sプラザ2.5ビル",
       station: "地下鉄南北線「すすきの駅」",
-      price: "4,400円（税込）",
+      price: ["4,400円（税込）", "※入場時別途ワンドリンク代600円（現金）必要"],
       theme: "orange",
       days: ["2027-02-06"],
       open: "18:30",
@@ -234,7 +235,7 @@ window.TT_DATA = {
       tentative: "end",
       // 予定の中に終演時刻を別の行で出す（仮の終演は「（目安）」を付ける）
       showEnd: true,
-      note: "<strong>ファン主催の非公式イベントです。</strong><br>終演時刻はあくまで目安です。<br>北海道大学ボーカロイド同好会様からの掲載許可を頂いています。<br>昼・夜公演双方、当日券が一定数用意される予定。",
+      note: "<strong>ファン主催の非公式イベントです。</strong><br>終演時刻はあくまで目安です。<br>北海道大学ボーカロイド同好会様からの掲載許可を頂いています。<br>前売りチケットは完売しましたが、昼・夜公演双方、当日券が一定数用意される予定です。",
       links: [
         { label: "チケット（ライブポケット）", url: "https://livepocket.jp/t/a70rn" },
         { label: "開催告知ポスト", url: "https://x.com/HatsuneGinkasai/status/2112861563627679930" },
@@ -243,8 +244,8 @@ window.TT_DATA = {
       ],
       // 昼・夜の2公演（開場は各1時間前）。チケットの受付状況は主催者のお知らせどおり
       sessions: [
-        { id: "ginkasai-day", sub: "昼公演", open: "12:30", start: "13:30", end: "15:00", lead: "前売りチケット受付中" },
-        { id: "ginkasai-night", sub: "夜公演", open: "16:30", start: "17:30", end: "20:00", lead: "前半にキャラクターによる30分〜1時間程度のDJライブを予定しています。<br>前売りチケットの受付は終了しました。" },
+        { id: "ginkasai-day", sub: "昼公演", open: "12:30", start: "13:30", end: "15:00" },
+        { id: "ginkasai-night", sub: "夜公演", open: "16:30", start: "17:30", end: "20:00", lead: "前半にキャラクターによる30分〜1時間程度のDJライブを予定しています。" },
       ],
     },
     {

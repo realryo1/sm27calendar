@@ -1521,7 +1521,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 .vc-ev__links a:hover { filter: brightness(1.1); }
 
-/* 早朝待機（前年の案内図） */
+/* 早朝待機（待機列形成場所の案内図） */
 .vc-wait {
   margin-top: 10px;
   border-radius: 10px;
