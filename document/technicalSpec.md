@@ -25,7 +25,6 @@
 |`website/assets/img/`|画像（アイコン・OGP・スクリーンショット・雪ミク電車の運行ダイヤ・会場の画像）。`app/`は新しいドメインのアイコン（デプロイ時に上書き）|
 |`website/calendar/`|カレンダー本体（`index.html`・`app.js`：描画・ピンチ拡大縮小・並べ替え・スマホの日付バー・更新ボタンの吹き出し、`train-view.js`：雪ミク電車の在線予測、`style.css`）。枠の中のiframeとして開き、直接開くと引数と`#日付`を持ったまま枠へ移る|
 |`website/calendar/data.js`|イベント・会場・日付・画面文言・ナビゲーション設定・引っ越し案内・最終更新日時（`window.TT_DATA`）。枠も読む。画像のパスはサイトの一番上から書く（カレンダーは`../`を付けて読む）|
-|`website/delay/index.html`|姉妹プロジェクト（北海道運行情報）への旧URL転送ページ（`noindex`・PWA対象外）|
 |`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`・`goods.js`・`goodslist.js`・`wishlist.js`・`data-2027.js`・`common.css`・`list.css`・`goods.css`）。データと共通部品はマップからも参照|
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/goodsmap-editor.html`からも開ける|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`tiles.js`・`offline.js`）|
@@ -177,7 +176,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 |`sm27-lib`|cdnjsライブラリ（`qrcode-generator`・`html2canvas`・`maplibre-gl`）|URLに版が含まれるためキャッシュにあれば再取得しない（CORS応答のみ保存）|残す|
 |`sm27-map`|OpenFreeMapのスタイル・タイル一覧・対象タイル・フォント・スプライト|キャッシュ優先。オフラインで未保存のタイル・フォントは204を返す。更新は「地図の保存」からのみ|残す|
 
-- **PWA対象外**：`website/delay/`（運行情報への転送ページ）と`website/test_`で始まる試験フォルダはService Workerで横取りしない。
+- **PWA対象外**：`website/test_`で始まる試験フォルダはService Workerで横取りしない。
 - **ページ要求とリロード**：`navigate`要求はフォルダごとの`index.html`キャッシュを返す（iframe含む）。`Ctrl+R`等の`no-cache`リロードはオンラインなら最新を取得してキャッシュ更新し、オフラインなら保存済みを返す。更新ボタンなど`navigate`以外の`no-cache`取得はオフライン時に失敗させる。
 - **ファイル追加・削除時の必須手順**：`website/precache.js`を更新し、`website/sw.js`の`VERSION`を上げる。
 

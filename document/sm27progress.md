@@ -2,7 +2,7 @@
 
 プロジェクト全体のタスクと進み具合だけを書く。一般向け概要はREADME.md、アプリ全体の構成・技術仕様・注意は`technicalSpec.md`、作業のルールはAGENTS.md。運行情報は別リポジトリ（`hokkaido_delay/`）なのでここには書かない。
 
-最終更新：2026-12-03（ルートの共通ファイルを`assets/`へ、`data.js`を`calendar/`へ）
+最終更新：2026-12-03（運行情報の旧URLの転送ページ`delay/`を削除）
 
 ## これから
 
@@ -46,6 +46,8 @@
 どれかに寄せずに挙げ、判断を待つ（AGENTS.md）。決まったら「解決」へ移す。
 
 ## 解決
+
+- [x] 運行情報の旧URLの転送ページ（`website/delay/`。2026-10-27に運行情報を`hokkaido_delay`へ分けたときに置いた）を削除し、`sw.js`の`delay/`の例外も外した（`sw.js` v88）。github.ioの`sm27calendar/delay/`は404になる
 
 - [x] `website/`のルートに散らばっていた共通のCSS・JS・画像を`assets/css/`・`assets/js/`・`assets/img/`（もとの`image/`）にまとめ、`data.js`を`calendar/`へ移した。ルートには`index.html`・`sw.js`・`precache.js`・マニフェスト・`favicon.ico`だけを残す。タブ（`calendar/`・`goods/`・`map/`）の中は変えていない。OGP画像のURLも`assets/img/ogp.png`に変わった（`sw.js` v87）
 
