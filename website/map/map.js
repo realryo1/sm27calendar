@@ -34,7 +34,6 @@ window.GM_MAP = (D, L, { onActivate }) => {
     return [x * c - y * s, x * s + y * c];
   };
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  const narrow = matchMedia("(max-width: 640px)"); // スマホの幅（開いたときの拡大に使う）
 
   const { short, yen, onSale, boothBy, goodsAt, info, boothLabel, srcOf, noticeBy } = L;
   const booths = D.booths;
@@ -366,13 +365,17 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }
     $map.prepend($box.firstElementChild);
     sizeMap();
-    // 画像の出典（images の credit・source）：左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。無いフロアでは出さない
-    const credits = (floor.images ?? []).filter((im) => im.credit);
+    // 公式の会場マップ（データの officialMap のうち、このフロアのもの）と画像の出典（images の credit・source）：
+    // 左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。どちらも無いフロアでは出さない
+    const credits = [
+      ...[].concat(D.officialMap ?? []).filter((m) => m.floor === floor.id).map((m) => ({ text: m.label, url: m.url })),
+      ...(floor.images ?? []).filter((im) => im.credit).map((im) => ({ text: im.credit, url: im.source })),
+    ];
     const $credit = $("gmCredit");
     $credit.hidden = !credits.length;
     $credit.open = false;
     $credit.innerHTML = credits.length
-      ? `<summary aria-label="${esc(TEXT.credit)}">i</summary><p>${credits.map((im) => (im.source ? `<a href="${esc(im.source)}" target="_blank" rel="noopener">${esc(im.credit)}</a>` : esc(im.credit))).join(" / ")}</p>`
+      ? `<summary aria-label="${esc(TEXT.credit)}">i</summary><p>${credits.map((c) => (c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>` : esc(c.text))).join(" / ")}</p>`
       : "";
     markPicked();
     markHits();
@@ -525,12 +528,12 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }
     tilt = t;
   }
-  // スマホ（1カラム）は、ブース名が出る大きさ（NAMED）まで拡大して開き、右下に寄せる（左端の売り場はあえて見切れさせる）。
-  // 枠が広くて、いちばん左のブースの列とその左の売り場の端まで入るなら、そこまで入る大きさにする（左にも売り場があるとわかるように）。2カラムと、回しているとき（autoRot で回したときも）は全体
-  // 開いたときの向き：見えている範囲が横長ならマップも横長、縦長なら縦長になるよう、必要なら右へ90度回しておく（利用者が回した向きは、フロアを開き直すまで保つ）
+  // 開いたときは、どの画面でも全体をまん中に出す。
+  // 開いたときの向き：フロアのデータの turn（右へ90度回す回数。ウイングベイは物販エリアを上にする）。そのうえで、見えている範囲が横長ならマップも横長、
+  // 縦長なら縦長になるよう、必要ならもう90度回す（利用者が回した向きは、フロアを開き直すか「全体」を押すまで保つ）
   const wantRot = () => {
     const [, , vw, vh] = floor.view;
-    return innerW() >= innerH() === vw >= vh ? 0 : 1;
+    return ((floor.turn ?? 0) + (innerW() >= innerH() === vw >= vh ? 0 : 1)) % 4;
   };
   function autoRot() {
     const want = wantRot();
@@ -545,29 +548,19 @@ window.GM_MAP = (D, L, { onActivate }) => {
     zoom = 1;
     setZoom(1);
     centerMid();
-    if (!narrow.matches || rot) return;
-    const [vx, , vw, vh] = floor.view;
-    const fit = Math.min(innerW() / vw, innerH() / vh);
-    if (!Object.keys(floor.booths).length) return; // ブースがまだ無いフロアは全体のまま
-    const left = Math.min(...Object.values(floor.booths).map(([x]) => x)) - 120; // いちばん左のブースの列に、その左の売り場が少し見える分を足す
-    const u = Math.max((NAMED + 0.5) / tileOf(floor)[0], innerW() / (vx + vw - left));
-    setZoom(u / fit);
     anchored = true;
-    toCorner();
   }
-  // 開いたときの右下寄せは、利用者がマップを動かすまで保つ（開いた直後に枠の大きさが変わると、スクロールの位置が左上に残るため）
+  // 開いたときのまん中寄せは、利用者がマップを動かすまで保つ（開いた直後に枠の大きさが変わると、まん中からずれるため）
   let anchored = false;
-  // マップの右下を、見えている範囲の右下にそろえる（まわりの余白の分は見せない）
-  const toCorner = () => {
-    const r = $cv().getBoundingClientRect();
-    const m = seenRect();
-    $map.scrollLeft += r.right - (m.left + m.width);
-    $map.scrollTop += r.bottom - (m.top + m.height);
-  };
   // マップ全体を、見えている範囲のまん中に置く（開いたとき・「全体」）
   const centerMid = () => {
     const [vx, vy, vw, vh] = shown.view;
     centerOn([vx + vw / 2, vy + vh / 2]);
+  };
+  const keepMid = () => {
+    if (!anchored) return;
+    centerMid();
+    anchored = true;
   };
   // 画面の大きさが変わったら（端末を回したときなど）、枠に合わせて描き直す
   new ResizeObserver(() => {
@@ -575,7 +568,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     readPad();
     if (!inited) return show(); // 大きさが0で読み込まれたときは、大きさが決まってから初めの拡大をする
     sizeMap();
-    if (anchored) toCorner();
+    keepMid();
   }).observe($map);
 
   // 二本指で拡大縮小（カレンダーの時間割と同じ操作）と回転。指の間の内容が指についてくるように、枠の中のスクロールで合わせる。
@@ -1256,7 +1249,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       return;
     }
     sizeMap();
-    if (anchored) toCorner();
+    keepMid();
   }
 
   // ---------- 開始 ----------

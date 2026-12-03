@@ -20,9 +20,10 @@ window.GM_DATA = {
   sources: [
     { label: "SNOW MIKU 2027公式サイト", url: "https://snowmiku.com/2027/info-venue.html" },
   ],
+  // floor があれば、そのフロアの会場マップの左上の「i」にも出す
   officialMap: [
-    { label: "ウイングベイ小樽の会場マップ（公式）", url: "https://snowmiku.com/2027/event-wingbay.html" },
-    { label: "チ・カ・ホの広場マップ", url: "https://www.sapporo-chikamichi.jp/guide/" },
+    { floor: "wingbay", label: "ウイングベイ小樽の会場マップ（公式）", url: "https://snowmiku.com/2027/event-wingbay.html" },
+    { floor: "chikaho", label: "チ・カ・ホの広場マップ", url: "https://www.sapporo-chikamichi.jp/guide/" },
   ],
 
   // グッズの情報元（お品書き・告知）。書き方は archive/goods/data-2026fix.js と同じ。企業のお品書きが出たら maker を足す。
@@ -76,6 +77,8 @@ window.GM_DATA = {
       label: "ウイングベイ",
       sub: "5番街2F・3番街2F",
       bg: "#ffffff",
+      // 開いたときに右へ90度回す回数（2：5番街2F 物販エリアを上にする。横長の画面では、さらに90度回して横長にする）
+      turn: 2,
       view: [200, 200, 2000, 2900],
       tile: [100, 100],
       areas: [
