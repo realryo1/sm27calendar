@@ -125,9 +125,8 @@ body { height: 100%; overflow: hidden; }
   :is(.gm-zoom, .gm-osmtools) { gap: 3px; }
   :is(.gm-zoom, .gm-osmtools) button { min-width: 32px; padding: 0 7px; }
 }
-/* 拡大したら、この枠の中を縦横にスクロールして見る。移動（1本指）と拡大縮小・回転（二本指）は map.js が自前で行うので、ブラウザのタッチ操作は止める
-   （ブラウザのスクロールは動き始めの向きで縦か横に固定され、斜めに動かないため）。
-   マップが枠より小さいときは、まん中に置く（margin: auto。スクロールの始まりがずれないよう、place-items ではなくこれを使う） */
+/* この枠の中を縦横にスクロールして見る（マップのまわりに余白があるので、拡大率に関係なく動かせる。.gm-pan）。移動（1本指）と拡大縮小・回転（二本指）は map.js が自前で行うので、ブラウザのタッチ操作は止める
+   （ブラウザのスクロールは動き始めの向きで縦か横に固定され、斜めに動かないため） */
 .gm-map {
   display: flex;
   flex: 1;
@@ -387,7 +386,8 @@ body { height: 100%; overflow: hidden; }
 .gm-tile__big,
 .gm-map:is(.is-named, .is-detail) .gm-tile__box { display: none; }
 .gm-map:is(.is-named, .is-detail) .gm-tile__big { display: inline; }
-.gm-tile:hover rect { fill: var(--col-paper); }
+.gm-tile:not(.is-bare):hover rect { fill: var(--col-paper); }
+.gm-tile.is-bare { cursor: inherit; } /* 一覧に無いブースは押せない（map.js の tile） */
 .gm-tile.is-picked rect { fill: url(#gmPicked); stroke: var(--col-paper); stroke-width: 3; }
 .gm-tile.is-picked text { fill: var(--col-paper); }
 .gm-tile.is-picked { filter: drop-shadow(0 3px 5px rgb(135 56 144 / .45)); }
@@ -400,7 +400,9 @@ body { height: 100%; overflow: hidden; }
 /* マップの絵と、拡大したときのブースの中身を重ねる板（.gm-plate）と、それを載せる台（.gm-canvas）。
    二本指で回した角度のうち、90度ずつの分はデータを回して描き、残り（±45度まで）は板を傾ける。台は傾けた板がちょうど収まる大きさ（スクロールの範囲）で、板はそのまん中。
    大きさと傾きは map.js の sizeMap が入れる。--u はマップの1単位の画面での px */
-.gm-canvas { position: relative; flex: none; margin: auto; }
+/* .gm-pan は台のまわりに余白をとったスクロールの範囲（拡大率に関係なくマップを動かせるように。大きさと台の位置は sizeMap） */
+.gm-pan { position: relative; flex: none; }
+.gm-canvas { position: absolute; }
 .gm-plate { position: absolute; }
 .gm-plate svg { display: block; width: 100%; height: 100%; }
 .gm-minis { position: absolute; inset: 0; pointer-events: none; }
@@ -486,8 +488,8 @@ body { height: 100%; overflow: hidden; }
 /* 中身が出ているあいだは、下のブースの絵（拡大されて太くなった枠線がはみ出す）を消す。押す・Tab で選ぶのはそのまま */
 .gm-tile,
 .gm-area.has-booths { transition: opacity .2s; }
-.gm-map.is-named .gm-tile text,
-.gm-map.is-detail .gm-tile,
+.gm-map.is-named .gm-tile:not(.is-bare) text,
+.gm-map.is-detail .gm-tile:not(.is-bare),
 .gm-map.is-detail .gm-area.has-booths { opacity: 0; }
 .gm-mini.is-picked { box-shadow: 0 0 0 3px var(--col-ink-primary), 0 4px 12px rgb(135 56 144 / .35); }
 /* 見出し：番号とブース名を大きく。長いブース名は、四角の幅に収まるよう文字を小さくする（--hk。map.js の headK） */

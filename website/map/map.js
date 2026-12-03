@@ -93,7 +93,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const split = (a, b) => (b ? [0, GROW] : a ? [GROW, 0] : [0, 0]);
     const big = new Map(
       tiles.map((t) => {
-        if (t.deg) return [t.no, { x: t.x, y: t.y, w: t.w, h: t.h, deg: t.deg }]; // 傾けたブースは大きくしない
+        // 傾けたブースと、一覧に無いブース（マップだけ先に発表されたとき。番号だけを出す）は大きくしない
+        if (t.deg || !boothBy.has(t.no)) return [t.no, { x: t.x, y: t.y, w: t.w, h: t.h, deg: t.deg }];
         const [l, r] = split(!joined(t, "l"), !joined(t, "r"));
         const [tp, bt] = split(!joined(t, "t"), !joined(t, "b"));
         return [t.no, { x: t.x - l, y: t.y - tp, w: t.w + l + r, h: t.h + tp + bt }];
@@ -219,7 +220,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const attrs = spot
         ? ` data-pick="${esc(a.spot)}"${lines.length ? ` tabindex="0" role="button" aria-label="${esc(spot.title)}"` : ""}`
         : ' aria-hidden="true"';
-      return `<g class="gm-area gm-area--${a.kind}${spot ? " is-link" : ""}${spot?.booths ? " has-booths" : ""}"${attrs}>
+      return `<g class="gm-area gm-area--${a.kind}${spot ? " is-link" : ""}${spot?.booths?.some((no) => boothBy.has(no)) ? " has-booths" : ""}"${attrs}>
         <rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(Math.min(10, h / 3))}"/>
         ${(a.vert ? vert() : lines.map((t, i) => text(t, cx, top + i * size * 1.2))).join("")}
       </g>`;
@@ -229,8 +230,12 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const { x, y, w: tw, h: th } = c;
       const b = boothBy.get(no);
       const g = big.get(no);
-      // 元の大きさの四角と、ブース名が出るときの大きい四角（map.css で入れ替える）
-      return `<g class="gm-tile theme-${info.get(no)?.theme ?? "pink"}" data-pick="${esc(no)}" tabindex="0" role="button" aria-label="${esc(L.TEXT.boothName(no) + (b ? `：${b.name}` : ""))}"${tiltAttr(c)}>
+      // 元の大きさの四角と、ブース名が出るときの大きい四角（map.css で入れ替える）。
+      // 一覧に無いブース（is-bare）は、拡大しても番号だけを出したままにし、押せない（移る先のカードが無いため）
+      const attrs = b
+        ? ` data-pick="${esc(no)}" tabindex="0" role="button" aria-label="${esc(`${L.TEXT.boothName(no)}：${b.name}`)}"`
+        : ` role="img" aria-label="${esc(L.TEXT.boothName(no))}"`;
+      return `<g class="gm-tile theme-${info.get(no)?.theme ?? "pink"}${b ? "" : " is-bare"}"${attrs}${tiltAttr(c)}>
         <rect class="gm-tile__box" x="${x}" y="${y}" width="${tw}" height="${th}" rx="8"/>
         <rect class="gm-tile__big" x="${r1(g.x)}" y="${r1(g.y)}" width="${r1(g.w)}" height="${r1(g.h)}" rx="8"/>
         <text x="${r1(x + tw / 2)}" y="${r1(y + th / 2)}" dy=".36em" font-size="${r1(Math.min(th * 0.55, tw * 0.48))}">${esc(no)}</text>
@@ -346,7 +351,20 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // フロアの地の色（bg）は、マップの台（.gm-map）の地にも使う（map.css）
     if (floor.bg) $map.style.setProperty("--gm-bg", floor.bg);
     else $map.style.removeProperty("--gm-bg");
-    $map.innerHTML = `<div class="gm-canvas${pending ? " is-pending" : ""}"><div class="gm-plate">${mapSvg(shown)}<div class="gm-minis" aria-hidden="true">${labelsHtml(shown)}${minisHtml(shown)}</div></div>${pending}</div>`;
+    const $box = document.createElement("div");
+    $box.innerHTML = `<div class="gm-pan"><div class="gm-canvas${pending ? " is-pending" : ""}"><div class="gm-plate">${mapSvg(shown)}<div class="gm-minis" aria-hidden="true">${labelsHtml(shown)}${minisHtml(shown)}</div></div>${pending}</div></div>`;
+    // 二本指で回している途中（twist）に描き直すときは、前の絵を捨てずに隠して残す（指を置いた要素を消すと、その指の touchmove が
+    // マップまで届かなくなり、回転が止まる）。指を全部離したら捨てる（dropStash）。新しい絵は先頭に置く（同じ id の模様は先にあるほうが使われる）
+    const $old = $map.querySelector(":scope > .gm-pan");
+    if ($old && pinch) {
+      let $stash = $map.querySelector(":scope > .gm-stash");
+      if (!$stash) $stash = $map.appendChild(Object.assign(document.createElement("div"), { className: "gm-stash", hidden: true }));
+      $stash.append($old);
+    } else {
+      $old?.remove();
+      dropStash();
+    }
+    $map.prepend($box.firstElementChild);
     sizeMap();
     // 画像の出典（images の credit・source）：左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。無いフロアでは出さない
     const credits = (floor.images ?? []).filter((im) => im.credit);
@@ -401,14 +419,30 @@ window.GM_MAP = (D, L, { onActivate }) => {
     return Math.min(w / bw, hh / bh);
   };
   let unit = 1; // マップの1単位の、画面での px
+  // 拡大率に関係なくマップを動かせるよう、台（.gm-canvas）のまわりに、見えている範囲の SLACK 倍の余白をとってスクロールの範囲にする（.gm-pan）。
+  // 端まで動かしても、マップは見えている範囲の (1 - SLACK) だけ残る
+  const SLACK = 0.75;
+  const $cv = () => $map.firstElementChild?.firstElementChild; // 台（.gm-pan の中の .gm-canvas）
   function sizeMap(w = innerW(), hh = innerH()) {
-    const $canvas = $map.firstElementChild;
-    if (!$canvas) return;
+    const $pan = $map.firstElementChild;
+    if (!$pan) return;
+    const $canvas = $pan.firstElementChild;
     const [, , vw, vh] = shown.view;
     const [bw, bh] = boundOf();
     const u = (unit = fitOf(w, hh) * zoom);
+    const mx = w * SLACK;
+    const my = hh * SLACK;
+    // 枠の大きさが変わって余白が変わった分は、スクロールで打ち消す（マップが画面の上で動かないように。描いたばかりの台は前の値が無い）
+    const ox = parseFloat($canvas.style.left);
+    const oy = parseFloat($canvas.style.top);
+    $pan.style.width = `${bw * u + mx * 2}px`;
+    $pan.style.height = `${bh * u + my * 2}px`;
+    $canvas.style.left = `${mx}px`;
+    $canvas.style.top = `${my}px`;
     $canvas.style.width = `${bw * u}px`;
     $canvas.style.height = `${bh * u}px`;
+    if (ox >= 0 && ox !== mx) $map.scrollLeft += mx - ox;
+    if (oy >= 0 && oy !== my) $map.scrollTop += my - oy;
     const $plate = $canvas.firstElementChild;
     $plate.style.width = `${vw * u}px`;
     $plate.style.height = `${vh * u}px`;
@@ -421,7 +455,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $map.classList.toggle("is-named", tilePx >= NAMED && tilePx < DETAIL);
   }
   // (ax, ay)（枠の左上からの位置）の下にある内容が動かないように、スクロールを直す。
-  // マップが枠より小さいあいだは枠のまん中に置いているので、その余白（マップの左上の位置）も含めて合わせる
+  // まわりの余白（.gm-pan）も含めて、スクロールの中でのマップの左上の位置で合わせる
   function setZoom(z, ax, ay) {
     anchored = false;
     ax ??= pad.l + innerW() / 2;
@@ -429,7 +463,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const k = clampZoom(z) / zoom;
     zoom = clampZoom(z);
     const at = () => {
-      const r = $map.firstElementChild.getBoundingClientRect();
+      const r = $cv().getBoundingClientRect();
       const m = $map.getBoundingClientRect();
       return [r.left - m.left + $map.scrollLeft, r.top - m.top + $map.scrollTop]; // スクロールの中でのマップの左上
     };
@@ -442,12 +476,12 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $map.scrollTop = y1 + py * k - ay;
     $("gmZoom")
       .querySelectorAll("[data-zoom]")
-      .forEach((b) => (b.disabled = b.dataset.zoom === "in" ? zoom >= ZOOM.max : zoom <= ZOOM.min));
+      .forEach((b) => (b.disabled = b.dataset.zoom === "in" ? zoom >= ZOOM.max : b.dataset.zoom === "out" && zoom <= ZOOM.min)); // 「全体」はいつでも押せる（位置・回転を戻す）
   }
   // 画面の位置とマップの位置の変換。マップの位置は、回す前のフロア（floor.view）のまん中からの位置（マップの単位）で表す（回しても変わらない）。
   // 画面では、台（.gm-canvas）のまん中から、rot×90 + tilt 度回して unit 倍したところにある
   const canvasMid = () => {
-    const r = $map.firstElementChild.getBoundingClientRect();
+    const r = $cv().getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];
   };
   const toMap = (sx, sy) => {
@@ -494,9 +528,12 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // スマホ（1カラム）は、ブース名が出る大きさ（NAMED）まで拡大して開き、右下に寄せる（左端の売り場はあえて見切れさせる）。
   // 枠が広くて、いちばん左のブースの列とその左の売り場の端まで入るなら、そこまで入る大きさにする（左にも売り場があるとわかるように）。2カラムと、回しているとき（autoRot で回したときも）は全体
   // 開いたときの向き：見えている範囲が横長ならマップも横長、縦長なら縦長になるよう、必要なら右へ90度回しておく（利用者が回した向きは、フロアを開き直すまで保つ）
-  function autoRot() {
+  const wantRot = () => {
     const [, , vw, vh] = floor.view;
-    const want = innerW() >= innerH() === vw >= vh ? 0 : 1;
+    return innerW() >= innerH() === vw >= vh ? 0 : 1;
+  };
+  function autoRot() {
+    const want = wantRot();
     if (rot === want) return;
     rot = want;
     renderMap();
@@ -507,6 +544,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     autoRot();
     zoom = 1;
     setZoom(1);
+    centerMid();
     if (!narrow.matches || rot) return;
     const [vx, , vw, vh] = floor.view;
     const fit = Math.min(innerW() / vw, innerH() / vh);
@@ -519,9 +557,17 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }
   // 開いたときの右下寄せは、利用者がマップを動かすまで保つ（開いた直後に枠の大きさが変わると、スクロールの位置が左上に残るため）
   let anchored = false;
+  // マップの右下を、見えている範囲の右下にそろえる（まわりの余白の分は見せない）
   const toCorner = () => {
-    $map.scrollLeft = $map.scrollWidth;
-    $map.scrollTop = $map.scrollHeight;
+    const r = $cv().getBoundingClientRect();
+    const m = seenRect();
+    $map.scrollLeft += r.right - (m.left + m.width);
+    $map.scrollTop += r.bottom - (m.top + m.height);
+  };
+  // マップ全体を、見えている範囲のまん中に置く（開いたとき・「全体」）
+  const centerMid = () => {
+    const [vx, vy, vw, vh] = shown.view;
+    centerOn([vx + vw / 2, vy + vh / 2]);
   };
   // 画面の大きさが変わったら（端末を回したときなど）、枠に合わせて描き直す
   new ResizeObserver(() => {
@@ -587,6 +633,15 @@ window.GM_MAP = (D, L, { onActivate }) => {
   };
   $map.addEventListener("touchend", endPinch);
   $map.addEventListener("touchcancel", endPinch);
+  // 回している途中に描き直して隠した前の絵（renderMap）は、マップの上の指が無くなったら捨てる
+  function dropStash() {
+    $map.querySelector(":scope > .gm-stash")?.remove();
+  }
+  const endTouches = (ev) => {
+    if (!mine(ev).length) dropStash();
+  };
+  $map.addEventListener("touchend", endTouches);
+  $map.addEventListener("touchcancel", endTouches);
 
   // マウスのホイールは Google マップなどと同じく、カーソルの位置を中心に拡大縮小する
   $map.addEventListener(
@@ -594,6 +649,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     (ev) => {
       if (!ev.deltaY) return;
       ev.preventDefault();
+      cancelAnimationFrame(straight);
       const px = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? $map.clientHeight : 1; // 行・ページ単位の届き方を px にそろえる
       const m = $map.getBoundingClientRect();
       setZoom(zoom * Math.exp(-ev.deltaY * px * 0.0015), ev.clientX - m.left, ev.clientY - m.top); // マウスの1目盛り（約100px）で約1.16倍
@@ -625,6 +681,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   };
   $map.addEventListener("pointerdown", (ev) => {
     cancelAnimationFrame(glide);
+    cancelAnimationFrame(straight); // 「全体」・傾きを戻している途中なら止める
     // 2本目の指（ピンチ）が来たら、移動はやめる
     if (ev.pointerType === "mouse" ? ev.button !== 0 : !ev.isPrimary) {
       drag = null;
@@ -771,7 +828,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const el = ev.target.closest("[data-zoom]");
     if (!el) return;
     const z = el.dataset.zoom;
-    setZoom(z === "in" ? zoom * ZOOM.step : z === "out" ? zoom / ZOOM.step : 1);
+    // 「全体」：回した向き・傾き・拡大・位置を、開いたときの向きの全体表示に戻す
+    if (z === "fit") return fitAll();
+    setZoom(z === "in" ? zoom * ZOOM.step : zoom / ZOOM.step);
   });
   $("gmFloors").addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-floor]");
@@ -1114,11 +1173,45 @@ window.GM_MAP = (D, L, { onActivate }) => {
     anchored = false;
     straight = requestAnimationFrame(step);
   }
+  // 「全体」：回した向き・傾き・拡大・位置を、開いたときの向き（wantRot）の全体表示（まん中）に、FIT ms かけて戻す。
+  // 角度は近いほうへ回し（45度を超えたところで文字が立ち直る）、大きさは比で、見えている範囲のまん中にあるマップの位置はフロアのまん中へ寄せる
+  const FIT = 450;
+  function fitAll() {
+    if (turning) return; // 90度回している途中は、絵に変形がかかっていて位置を測れない
+    cancelAnimationFrame(glide);
+    cancelAnimationFrame(straight);
+    pinch = null;
+    anchored = false;
+    const want = wantRot();
+    const d0 = rot * 90 + tilt;
+    const d1 = d0 + turnOf(d0, want * 90);
+    const [, , fw, fh] = floor.view;
+    const [w1, h1] = want % 2 ? [fh, fw] : [fw, fh];
+    const u0 = unit;
+    const u1 = Math.min(innerW() / w1, innerH() / h1);
+    const p0 = toMap(...seenMid());
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = behavior === "auto" ? 1 : Math.min(1, (now - t0) / FIT);
+      const e = 1 - Math.pow(1 - k, 3); // easeOutCubic
+      twist(d0 + (d1 - d0) * e);
+      zoom = (u0 * Math.pow(u1 / u0, e)) / fitOf(); // 途中は 1倍より小さくなることがあるので、範囲に収めない
+      sizeMap();
+      const to = scrollFor([p0[0] * (1 - e), p0[1] * (1 - e)], ...seenMid());
+      $map.scrollLeft = to.left;
+      $map.scrollTop = to.top;
+      if (k < 1) return void (straight = requestAnimationFrame(step));
+      tilt = 0;
+      setZoom(1);
+      centerMid();
+    };
+    straight = requestAnimationFrame(step);
+  }
   function turnMap() {
     if (turning) return; // 回している途中は、絵に変形がかかっていて位置を測れない
     cancelAnimationFrame(straight);
     if (Math.abs(tilt) >= 0.5) return straighten();
-    const r0 = $map.firstElementChild.getBoundingClientRect();
+    const r0 = $cv().getBoundingClientRect();
     const m = seenRect();
     const p = toMap(...seenMid());
     tilt = 0;
@@ -1130,7 +1223,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     if (behavior === "auto") return; // 動きを減らす設定では、すぐ切り替える
     cancelAnimationFrame(glide);
     $map.classList.add("is-turning");
-    const $canvas = $map.firstElementChild;
+    const $canvas = $cv();
     const rn = $canvas.getBoundingClientRect();
     // 新しい絵の点 p（絵の左上からの px）が、回す前の絵で同じ場所だった画面の位置：r0 + (p.y / s, r0.height - p.x / s)（s は大きさの比）。
     // 枠のまん中 o を軸に、左へ90度回して 1/s 倍し、残りのずれを translate で足す
