@@ -993,7 +993,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
 (() => {
   const D = window.GM_DATA;
   if (!D) return;
-  const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../goods/embed.js が付ける
+  const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../embed.js が付ける
   const TALK = "goodsmap"; // nav.js・../goods/goods.js と合わせる
   const embedded = EMBED && parent !== window;
   const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, location.origin);

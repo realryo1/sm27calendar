@@ -6,7 +6,7 @@
 (() => {
   const D = window.GM_DATA;
   if (!D) return;
-  // カレンダーのサイドバーから iframe で開いたとき（?embed=1。カレンダーの nav.js。.is-embed は embed.js が付ける）
+  // カレンダーのサイドバーから iframe で開いたとき（?embed=1。カレンダーの nav.js。.is-embed は ../embed.js が付ける）
   const EMBED = new URLSearchParams(location.search).has("embed");
 
   const TEXT = {

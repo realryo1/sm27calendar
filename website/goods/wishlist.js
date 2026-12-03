@@ -119,13 +119,12 @@ window.GM_WISH = (D, L) => {
   let full = false; // 全画面で見ているか（覚えない）
   let menuOpen = false; // 設定を開いているか（覚えない。ページを開いたときは閉じた状態）
 
-  // ---------- リンク（カレンダーの ?view=goods&wish=id.個数,…。1個なら .個数 を省く。年は今のページの ?year= を引き継ぐ） ----------
-  // カレンダー（このページの1つ上）を開き、カレンダーの nav.js がグッズの表示へ wish・year を渡す（data.js の nav の pass）
+  // ---------- リンク（枠の ?view=goods&wish=id.個数,…。1個なら .個数 を省く） ----------
+  // アプリの枠（このページの1つ上）を開き、枠の nav.js がグッズの表示へ wish を渡す（data.js の nav の pass）
   const params = new URLSearchParams(location.search);
   function shareUrl() {
     const u = new URL("../", location.href);
     const q = new URLSearchParams({ view: "goods" });
-    if (params.get("year")) q.set("year", params.get("year"));
     const list = Object.entries(wish).map(([id, n]) => encodeURIComponent(id) + (n > 1 ? `.${n}` : ""));
     return `${u.href}?${q}&wish=${list.join(",")}`;
   }

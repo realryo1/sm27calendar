@@ -23,7 +23,9 @@
 |`website/manifest.webmanifest`|本番用Web App Manifest（手元・開発用は`manifest-dev.webmanifest`）|
 |`website/base.css`|共通スタイル土台（配色・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）。枠・カレンダー・グッズ・マップで共用|
 |`website/delay/index.html`|姉妹プロジェクト（北海道運行情報）への旧URL転送ページ（`noindex`・PWA対象外）|
-|`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`・`goods.js`・`goodslist.js`・`wishlist.js`・`embed.js`・`data-2027.js`・`data-2026fix.js`・`common.css`・`list.css`・`goods.css`）。データと共通部品はマップからも参照。`embed.js`（iframeの中で枠の安全な余白をもらう）はカレンダーも使う|
+|`website/embed.js`|枠の中のiframe（カレンダー・グッズ・マップ）の下ごしらえ。枠から安全な余白（`--safe-*`）と下のバーの重なり（`--embed-nav-h`）をもらい、`.is-embed`を付ける|
+|`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`・`goods.js`・`goodslist.js`・`wishlist.js`・`data-2027.js`・`common.css`・`list.css`・`goods.css`）。データと共通部品はマップからも参照|
+|`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/goodsmap-editor.html`からも開ける|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`tiles.js`・`offline.js`）|
 |`document/`|技術仕様（本ファイル）とタスクリスト（`sm27progress.md`）|
 |`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`goodsmap-editor.html`）、路線図エディタ（`rail-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、新旧サイト自動テスト（`test-sites.mjs`）|
@@ -63,15 +65,15 @@
 トップページはアプリの枠で、サイドバー（狭い画面では画面下部のバー）で「カレンダー」「マップ」「グッズ」「運行情報」を切り替える。どれも別のページで、`iframe`で表示する。
 
 - **公開先による制御**：`precache.js`の`SM27_SITE`が`"app"`または`"dev"`のときのみサイドバーと日付バーを表示する（枠とカレンダーの`html.has-nav`。カレンダーは`calendar/index.html`が付ける）。`"pages"`（github.io）ではサイドバーも日付バーも出さず、カレンダーだけを表示する（新しいドメインへの移行を促すため）。
-- **カレンダーのiframe**：枠の`index.html`がインラインスクリプトで最初に`calendar/?embed=1`のiframe（`.app-home`）を作り、画面いっぱいに置く。サイドバーはその上に重なり、カレンダーの中でバーの分を空ける（バーの大きさは枠とカレンダーで共通の`nav.css`で同じに計算する）。安全な余白（`--safe-*`）は`goods/embed.js`で枠からもらう。
+- **カレンダーのiframe**：枠の`index.html`がインラインスクリプトで最初に`calendar/?embed=1`のiframe（`.app-home`）を作り、画面いっぱいに置く。サイドバーはその上に重なり、カレンダーの中でバーの分を空ける（バーの大きさは枠とカレンダーで共通の`nav.css`で同じに計算する）。安全な余白（`--safe-*`）は`embed.js`で枠からもらう。
 - **URLの互換**：枠のURLの引数（`view`・`wish`を除く。`?at=`など）と`#日付`・`#train-live`をカレンダーのiframeへ渡す。`calendar/`を直接開いたときは、引数と`#`を持ったまま枠へ`location.replace`する。
 - **配置と操作**：iOSタブバー（Liquid Glass）風のバー（`util.js`の`glassBar`）。幅1024px以上は左サイドバーに縦配置、641〜1023pxの2カラムでは下部に横一列でコンテンツと重ならない位置に配置、640px以下はすりガラスで画面下部に重ねて配置する。日付バー（`.day-nav`）は、2カラムでは枠のサイドバーに、スマホではカレンダーの中（時間割の下端）に出す。
 - **カレンダーとのやりとり**：`postMessage`（`sm27: "calendar"`）。枠側は`nav.js`の`SM27_HOME`（`send`：カレンダーの`ready`までは溜める、`on`：受け取り）。カレンダー→枠：`ready`（今の日）・`day`（今の日が変わった）・`refresh`（更新ボタン）。枠→カレンダー：`hello`（聞き始めた。`ready`を送り直してもらう）・`day`（サイドバーの日付ボタン）・`train`（サイドバーの「市電いまどこ」）・`toast`（更新の吹き出し）・`refreshing`（更新中の見た目）。
 - **iframe重ね表示**：カレンダー以外の項目は`iframe`（`.app-view`）でカレンダーの上に重ねて表示する。裏のカレンダーのiframeには`inert`を付与し、スクロール位置と拡大率を保持したまま戻れる。URLは`history.pushState`で`?view=map`等に変更し、ブラウザの戻る操作に対応する。
 - **版の混在の読み込み直し**：前の版のService Workerがいるときに読み込み直すと、`index.html`だけ新しく`util.js`・`nav.js`などは古いものになることがある。そのときは`index.html`のインラインスクリプトが、新しいService Workerに替わる（`controllerchange`。前の版のままなら`update()`で確かめに行く）のを待って1回だけ読み込み直す（`sessionStorage`の`sm27-mixed`。正しく動いたら消す）。
 - **`ready`の取りこぼし対策**：カレンダーのiframeは`nav.js`より先に作るので、`nav.js`が聞き始める前に`ready`が届くことがある。`nav.js`は聞き始めたら`hello`を送り、カレンダーは`ready`を送り直す。
-- **埋め込み用パラメータ**：iframeのURLには`?embed=1`を付与する。カレンダー・グッズ・マップは`goods/embed.js`で親からセーフエリア（`--safe-t/r/b/l`）と下部バー重なり高さ（`--embed-nav-h`）を同期する。外部URL（運行情報）へは`postMessage({ sm27: "embed", navH })`で下部バー高さを通知し、親枠（`.app-view--ext`）側でセーフエリアを確保する。
-- **引数の受け渡し（`pass`）**：枠のURLの指定クエリをiframeへ引き継ぐ（マップ：`year`・`at`、グッズ：`year`・`wish`）。`wish`は引き継ぎ後に枠のURLから除去する。
+- **埋め込み用パラメータ**：iframeのURLには`?embed=1`を付与する。カレンダー・グッズ・マップは`embed.js`で親からセーフエリア（`--safe-t/r/b/l`）と下部バー重なり高さ（`--embed-nav-h`）を同期する。外部URL（運行情報）へは`postMessage({ sm27: "embed", navH })`で下部バー高さを通知し、親枠（`.app-view--ext`）側でセーフエリアを確保する。
+- **引数の受け渡し（`pass`）**：枠のURLの指定クエリをiframeへ引き継ぐ（マップ：`at`、グッズ：`wish`）。`wish`は引き継ぎ後に枠のURLから除去する。
 - **手元確認用URL（`localUrl`）**：`localhost`または`127.0.0.1`で開いた場合、運行情報は公開URLではなく手元の`/hokkaido_delay/website/?embed=1`を開く。
 - **先読みとオフライン**：`preload: true`の項目（マップ・グッズ）は`load`後に`requestIdleCallback`で1つずつ裏で先読みする（`navigator.connection.saveData`が有効な場合は先読みしない）。運行情報は1分ごとの自動取得があるため、ポインタ接触・フォーカス時（`warm`）または選択時に読み込む。外部URLはオフライン時にiframeを作らず「オフラインのため、運行情報は表示できません。」と表示し、`online`イベントで復帰させる（`fillExt`）。
 - **マップ⇄グッズ間の連携**：`nav.js`が`sm27: "goodsmap"`の`postMessage`を中継する。相手iframeの読み込み完了（`ready`）前に届いたメッセージはキューに保持し、`hits`は最後の状態を保持して後発読み込み時にも反映する。
@@ -84,7 +86,7 @@
 
 ## 4. マップ（`website/map/`）
 
-会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データ（`data-2027.js`等）と一覧部品（`goodslist.js`）、共通CSS・埋め込み処理（`common.css`・`embed.js`）は`../goods/`から読み込む。正式公開までは`noindex`。
+会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データ（`data-2027.js`）と一覧部品（`goodslist.js`）、共通CSS（`common.css`）は`../goods/`から、埋め込み処理は`../embed.js`を読み込む。正式公開までは`noindex`。
 
 - **タブとハッシュ**：データに`osm`があれば先頭に「地図」タブを置き、初期表示にする。続けて`floors`の各フロアタブ（2027年は「ウイングベイ」「チ・カ・ホ」）を画面下端のガラスバーに並べる。`#map-○○`（地図は`#map-osm`）で該当タブ、`#booth-○○`で該当ブースを会場マップ上で表示する。
 - **高さと配置**：`innerHeight`を`--app-h`に反映し、ページ全体はスクロールしない。PCは枠付き、スマホは画面端まで広げる（`?embed=1`時は下部バーの上または裏まで）。
@@ -135,13 +137,13 @@
 
 - **保存と同期**：品の行の左端の♡（`.gm-wish`）で追加／削除する。年ごとに`localStorage`の`sm27-wish-{year}`へ`{ id: 個数 }`形式で保存し、別タブ・iframe間は`storage`イベントで同期する。データから消えた`id`は読み込み時に除外する。
 - **表示・設定**：まとめ方（タグ／ブース、`sm27-wish-group`、既定：ブース）、並び順（値段／ブース、`sm27-wish-sort`、既定：値段）、タグ表示オン／オフ（`sm27-wish-tags`、既定：オン）、全画面表示（保存しない）を「設定・保存」メニュー内に持つ。価格未定の品は合計金額に含めず件数を注記する。
-- **共有リンク**：枠のURL形式`…/?view=goods&wish=id.個数,…`（1個は`.個数`省略、2026年は`year=2026`付き）を生成してコピーできる。リンクを開いた際、現在のリストが空なら即取り込み、空でなければプレビュー付きdialogで「今のリストに合わせる（多い方の個数）／置き換える／読み込まない」を選択させる。取り込み後、URLから`wish`を消す。
+- **共有リンク**：枠のURL形式`…/?view=goods&wish=id.個数,…`（1個は`.個数`省略）を生成してコピーできる。リンクを開いた際、現在のリストが空なら即取り込み、空でなければプレビュー付きdialogで「今のリストに合わせる（多い方の個数）／置き換える／読み込まない」を選択させる。取り込み後、URLから`wish`を消す。
 - **PDF・印刷**：印刷用テーブル（`#gmWishPrint`）のみを`@media print`で出力する。印刷時のみ`document.title`を「ほしいものリスト_イベント名」へ一時変更する。右上には共有リンクとQRコード（`qrcode-generator` 1.4.4、MIT、cdnjsからSRI付きでリスト表示時に読み込み、3秒タイムアウト時はQRなしで印刷）を載せる。
 - **画像で保存**：印刷用テーブルを画面外にA4幅（`.gm-wishprint.is-capture`）で描画し、`html2canvas`（1.4.1、MIT、cdnjsからSRI付き）で2倍解像度のPNG dataURLを生成して重ね表示する（記号重なり防止のため表内は`font-feature-settings: "palt"`と字間を外す）。スマホでは長押し保存、PC（`pointer: fine`）ではダウンロードボタンも表示する。
 
 ### 5.3 グッズ・マップのデータ構造と更新手順
 
-- **ファイル**：既定は`website/goods/data-2027.js`。URLに`?year=2026`を付けると`embed.js`の`GM_DATA_SRC`により前年の見本`data-2026fix.js`を読み込む（正式リリース時に見本と読み分けを削除予定）。
+- **ファイル**：`website/goods/data-2027.js`（グッズ・マップとも直接読む）。前年の見本`data-2026fix.js`は`archive/goods/`に移し、公開しない（`?year=`による読み分けはやめた）。
 - **主要フィールド**：
   - `goods`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）
   - `notices`：情報元（`kind`: `"official"` / `"maker"`、`booth`、`label`、`url`、`date`）
@@ -151,7 +153,7 @@
   - `floors`：フロアタブ（`id`・`label`・`sub`・`pending`・`view`・`tile`・`areas`・`booths`・`groups`（エディタ用））
   - `spots`：売り場・設備の説明
 - **2027年データ作成手順**：
-  1. `data-2026fix.js`を見本に、`data-2027.js`へ`goods`・`booths`を追加する。
+  1. `archive/goods/data-2026fix.js`（前年のデータ）を見本に、`data-2027.js`へ`goods`・`booths`を追加する。
   2. 公式グッズ一覧を正として`goods`を作成し、企業のお品書きが出たら`notices`へ追加して`src`を付与する（1品1行）。
   3. 公式の出展ブース一覧と販売元を突き合わせて`booth`を割り当て、紹介文は書き写さず事実のみ短くまとめる。
   4. `floors`の区画・座標を入れ、`tools/goodsmap-editor.html`で配置を整える。

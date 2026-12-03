@@ -2,7 +2,7 @@
 
 プロジェクト全体のタスクと進み具合だけを書く。一般向け概要はREADME.md、アプリ全体の構成・技術仕様・注意は`technicalSpec.md`、作業のルールはAGENTS.md。運行情報は別リポジトリ（`hokkaido_delay/`）なのでここには書かない。
 
-最終更新：2026-12-03（カレンダーを`calendar/`に分けた）
+最終更新：2026-12-03（`embed.js`をルートへ、前年の見本を`archive/`へ）
 
 ## これから
 
@@ -22,7 +22,6 @@
 - [ ] github.ioの廃止：新しいドメインへ転送する`index.html`と解除用の`sw.js`だけにする（READMEの「公開先」）
 - [ ] グッズの`noindex`を外すか
 - [ ] 札幌市内の散策用のページ：マップに統合する予定（保留）
-- [ ] 正式リリース時に、前年の見本を削除する：`goods/data-2026fix.js`、`goods/embed.js`の`GM_DATA_SRC`の`?year=2026`の読み分け
 - [ ] 27年のチ・カ・ホのブースで売る品の出し方（今は`goodslist.js`の`onSale`でウイングベイ・チ・カ・ホのどちらも会場の販売として扱う。公式の発表待ち）
 - [ ] ライブのグッズ：売り場・販売方法が出たら`data-2027.js`の`live`と`goods`を直す
 - [ ] ライブグッズの発売日：告知にある「11/26より」の対象品は、HMVの販売ページ（11/20公開）に書かれておらず未確認。分かったら反映する
@@ -47,6 +46,8 @@
 どれかに寄せずに挙げ、判断を待つ（AGENTS.md）。決まったら「解決」へ移す。
 
 ## 解決
+
+- [x] 前年の見本を公開から外した：`goods/data-2026fix.js`を`archive/goods/`（デプロイに含まれない）へ移し、`?year=2026`の読み分け（`GM_DATA_SRC`）と`pass`・ほしいものリストのリンクの`year`をやめた。グッズ・マップは`data-2027.js`を直接読む。`tools/goodsmap-editor.html`からは`archive/`の見本も開ける。iframeの下ごしらえ`goods/embed.js`は、カレンダーも使うのでルートの`embed.js`に移した（`sw.js` v86）
 
 - [x] デプロイ時の`website/index.html`への`?v=`付与（`.github/workflows/deploy-pages.yml`）を削除し、`sw.js`コメント・`document/technicalSpec.md`を更新
 - [x] `README.md`を一般ユーザー向けに刷新し、`document/goodsmap.md`をアプリ全体の技術仕様`document/technicalSpec.md`へ改組・リネーム。`AGENTS.md`・`sm27progress.md`の参照を更新。サイト名の半角スペース除去、コメント整合、雪ミク電車の時刻表計算ロジック（`dayType`・`keypoints`・`locate`・`parseAt`）を`train.js`へ共通化（`node tools/test-sites.mjs` 52/52件OK）

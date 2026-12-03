@@ -25,10 +25,10 @@
   <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="list.css">
   <link rel="stylesheet" href="goods.css">
-  <!-- カレンダーの中（?embed=1）の下ごしらえと、年ごとのデータの場所（会場マップと共通） -->
-  <script src="embed.js"></script>
-  <!-- 年ごとのデータ。既定は27年（data-2027.js）。?year=2026 で前年の見本（data-2026fix.js）。defer の順番を守るため document.write で書く -->
-  <script>document.write(`<script src="${GM_DATA_SRC("")}" defer><\/script>`);</script>
+  <!-- アプリの枠の中（?embed=1）の下ごしらえ（カレンダー・会場マップと共通） -->
+  <script src="../embed.js"></script>
+  <!-- 27年のデータ（会場マップと共通） -->
+  <script src="data-2027.js" defer></script>
   <script src="../util.js" defer></script>
   <!-- 一覧の部品（品の行・タグ・カード。window.GM_LIST。会場マップも使う） -->
   <script src="goodslist.js" defer></script>

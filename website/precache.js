@@ -19,14 +19,15 @@ self.PRECACHE = [
   "refresh.js",
   "pwa.js",
   "manifest.webmanifest",
-  // カレンダー（calendar/。枠の中の iframe。安全な余白の同期は goods/embed.js を使う）
+  // 枠の中の iframe（カレンダー・グッズ・マップ）が、枠から安全な余白をもらう
+  "embed.js",
+  // カレンダー（calendar/。枠の中の iframe）
   "calendar/",
   "calendar/index.html",
   "calendar/style.css",
   "calendar/app.js",
   "calendar/train-view.js",
   "train.js",
-  "goods/embed.js",
 ];
 
 // 画像の一覧（{ パス: 版 }）。コードとは別の長持ちのキャッシュ（sm27-img）に持ち、更新ボタンでも版が同じなら取り直さない。
@@ -53,7 +54,6 @@ self.PRECACHE_GOODS = [
   "goods/list.css",
   "goods/goods.css",
   "goods/data-2027.js",
-  "goods/data-2026fix.js",
   "goods/goodslist.js",
   "goods/wishlist.js",
   "goods/goods.js",

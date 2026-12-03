@@ -24,10 +24,10 @@
   <link rel="stylesheet" href="../base.css">
   <link rel="stylesheet" href="../goods/common.css">
   <link rel="stylesheet" href="map.css">
-  <!-- カレンダーの中（?embed=1）の下ごしらえと、年ごとのデータの場所（グッズと共通） -->
-  <script src="../goods/embed.js"></script>
-  <!-- 年ごとのデータ（グッズと同じファイル）。defer の順番を守るため document.write で書く -->
-  <script>document.write(`<script src="${GM_DATA_SRC("../goods/")}" defer><\/script>`);</script>
+  <!-- アプリの枠の中（?embed=1）の下ごしらえ（カレンダー・グッズと共通） -->
+  <script src="../embed.js"></script>
+  <!-- 27年のデータ（グッズと同じファイル） -->
+  <script src="../goods/data-2027.js" defer></script>
   <script src="../util.js" defer></script>
   <!-- 雪ミク電車の時刻表と停留場の座標（周辺の地図に現在位置を置く） -->
   <script src="../train.js" defer></script>

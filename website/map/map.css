@@ -313,7 +313,7 @@ body { height: 100%; overflow: hidden; }
   -webkit-tap-highlight-color: transparent;
 }
 @media (max-width: 640px) {
-  /* スマホは画面端までマップを広げ、安全域とカレンダーの下のバー（../goods/embed.jsの--embed-nav-h）は.gm-mapboxで避ける */
+  /* スマホは画面端までマップを広げ、安全域とカレンダーの下のバー（../embed.jsの--embed-nav-h）は.gm-mapboxで避ける */
   .is-embed body { padding-bottom: 0; }
   .gm { padding: 0; }
   .gm-sec--map { margin: 0; border-radius: 0; box-shadow: none; }

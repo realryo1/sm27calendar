@@ -1,4 +1,4 @@
-// アプリの枠の中（?embed=1。../nav.js・../index.html の iframe）で開いたときの下ごしらえ（グッズ goods/・会場マップ map/・カレンダー calendar/ で共通。head で defer なしに読む）。
+// アプリの枠の中（?embed=1。nav.js・index.html の iframe）で開いたときの下ごしらえ（カレンダー calendar/・グッズ goods/・会場マップ map/ で共通。head で defer なしに読む）。
 // 画面の端の安全な余白（--safe-t/r/b/l）は親のものを使う。iframe の中は env(safe-area-inset-*) が 0 になるので、そのままだとパンチホールや下のバーに重なる
 // （スマホのブラウザは親が 24px。アプリ表示は親も iframe も fullscreen の最低 16px で偶然そろう）
 if (new URLSearchParams(location.search).has("embed")) {
@@ -20,6 +20,3 @@ if (new URLSearchParams(location.search).has("embed")) {
   addEventListener("resize", sync);
   window.GM_SYNC = sync; // 全画面にするとき（map.js の setFull）にも測り直す
 }
-// 年ごとのデータ。既定は27年（data-2027.js）。?year=2026 で前年の見本（data-2026fix.js）。
-// 読み込む順番（defer）を守るため document.write で書く。dir はページから見たデータの場所（グッズは ""、マップは "../goods/"）
-window.GM_DATA_SRC = (dir) => `${dir}${new URLSearchParams(location.search).get("year") === "2026" ? "data-2026fix.js" : "data-2027.js"}`;

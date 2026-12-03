@@ -1217,7 +1217,7 @@
   {
     const SRCS = [
       ["../website/goods/data-2027.js", "2027"],
-      ["../website/goods/data-2026fix.js", "2026（前年の見本）"],
+      ["../archive/goods/data-2026fix.js", "2026（前年の見本。archive/）"],
     ];
     if (!SRCS.some(([src]) => src === DATA_SRC)) SRCS.push([DATA_SRC, DATA_SRC.split("/").pop()]);
     $("data").innerHTML = SRCS.map(([src, name]) => `<option value="${esc(src)}"${src === DATA_SRC ? " selected" : ""}>${esc(name)}</option>`).join("");
