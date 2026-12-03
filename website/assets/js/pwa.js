@@ -104,7 +104,7 @@
 
   // 新しい内容の知らせ：sw.js が裏で取り直したファイルが変わっていたとき（sm27-updated）と、新しい版の Service Worker に替わったとき
   // （初めての登録で替わったときは出さない）。キャッシュはもう新しいので、更新ボタンのように取り直さず、読み込み直すだけ。開いている間に1回だけ出す
-  const UPDATE_LABEL = "新しい内容があります";
+  const UPDATE_LABEL = "更新があります！";
   const sw = navigator.serviceWorker;
   if (sw) {
     let told = false;
@@ -113,7 +113,7 @@
       if (told) return;
       told = true;
       card(UPDATE_LABEL, `<p class="install__title">${UPDATE_LABEL}</p>
-        <button type="button" class="install__btn" data-reload>読み込み直す</button>`);
+        <button type="button" class="install__btn" data-reload>更新する</button>`);
       $card.querySelector("[data-reload]").addEventListener("click", () => location.reload());
     };
     sw.addEventListener("message", (ev) => ev.data?.type === "sm27-updated" && tell());

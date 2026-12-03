@@ -91,7 +91,7 @@ async function syncImages() {
 }
 
 // 裏で取り直したファイルが保存済みと違っていたら、取り直しがすべて終わったところで、開いている枠のページに知らせる
-// （pwa.js が「新しい内容があります」を出す。途中で知らせると、読み込み直したときに古いファイルが混ざるため）
+// （pwa.js が「更新があります！」を出す。途中で知らせると、読み込み直したときに古いファイルが混ざるため）
 let revalidating = 0;
 let changed = false;
 async function differs(a, b) {
@@ -211,7 +211,7 @@ self.addEventListener("fetch", (event) => {
       const key = sameOrigin && req.mode === "navigate" && url.pathname.endsWith("/") ? new URL("index.html", url).href : plain;
       const cached = await cache.match(key, { ignoreSearch: sameOrigin });
       // 取って間もないキャッシュ（更新ボタン・インストールの直後など）は、裏で取り直さない（回線を食って、画面に出す分が遅れるため）。
-      // 取得時刻は保存した応答の Date。分からないとき（opaque など）は取り直す。新しい内容は、起動時の data.js の確認や「新しい内容があります」（settle）、次の起動で届く
+      // 取得時刻は保存した応答の Date。分からないとき（opaque など）は取り直す。新しい内容は、起動時の data.js の確認や「更新があります！」（settle）、次の起動で届く
       if (cached && Date.now() - new Date(cached.headers.get("date")).getTime() < FRESH_MS) return cached;
       const old = sameOrigin ? cached?.clone() : null; // 中身が変わったかを比べる（cached はページに渡すので、先に写しを取る）
       revalidating++;
