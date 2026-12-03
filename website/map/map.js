@@ -129,6 +129,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     let big = [...grownOf(f)];
     let areas = f.areas.map((a) => ({ ...a, lx: a.x + a.w / 2, ly: a.labelY ?? a.y + a.h / 2 }));
     let lines = f.lines ?? [];
+    // 画像は四角を回し、絵は元の向きの大きさ（iw・ih）のまま、四角の中心で q×90 度回して描く
+    let images = (f.images ?? []).map((im) => ({ ...im, iw: im.w, ih: im.h, turn: q * 90 }));
     for (let i = 0; i < q; i++) {
       const [vx, vy, vw, vh] = view;
       const rect = (r) => ({ ...r, x: vx + vy + vh - r.y - r.h, y: vy + r.x - vx, w: r.h, h: r.w });
@@ -136,6 +138,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       big = big.map(([no, r]) => [no, rect(r)]);
       areas = areas.map((a) => ({ ...rect(a), lx: vx + vy + vh - a.ly, ly: vy + a.lx - vx }));
       lines = lines.map((l) => ({ ...l, points: l.points.map(([x, y]) => [vx + vy + vh - y, vy + x - vx]) }));
+      images = images.map(rect);
       view = [vx, vy, vh, vw];
       [tw, th] = [th, tw];
     }
@@ -156,7 +159,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       }
       return { ...a, label: lines, labelX: lx, labelY: ly, vert };
     });
-    const t = { ...f, view, tile: [tw, th], booths: Object.fromEntries(booths.map(([no, r]) => [no, [r.x, r.y, r.w, r.h, r.deg]])), areas, lines };
+    const t = { ...f, view, tile: [tw, th], booths: Object.fromEntries(booths.map(([no, r]) => [no, [r.x, r.y, r.w, r.h, r.deg]])), areas, lines, images };
     grownCache.set(t, new Map(big));
     all[q] = t;
     return t;
@@ -225,11 +228,23 @@ window.GM_MAP = (D, L, { onActivate }) => {
       </g>`;
     };
     // 壁（データの lines）。points を順に結ぶ。closed なら最後の点から最初の点へも結ぶ。太さは width（マップの単位、省略時は5）。
-    // arc なら、3つの点（始点・通る点・終点）を通る円弧にする。ふつうは売り場の上、under なら売り場の下に描く
+    // arc なら、3つの点（始点・通る点・終点）を通る円弧にする。ふつうは売り場の上、under なら売り場の下に描く。accent はピンク（画像の拡大した部分を示す枠や線）
     const line = (l) => {
-      if (l.arc && l.points.length === 3) return `<path class="gm-line" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
+      const cls = `gm-line${l.accent ? " gm-line--accent" : ""}`;
+      if (l.arc && l.points.length === 3) return `<path class="${cls}" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
       const pts = l.points.map(([x, y]) => `${r1(x)},${r1(y)}`).join(" ");
-      return `<${l.closed ? "polygon" : "polyline"} class="gm-line" points="${pts}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
+      return `<${l.closed ? "polygon" : "polyline"} class="${cls}" points="${pts}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
+    };
+    // 画像（データの images）。src は website/ からのパス。四角（x・y・w・h）いっぱいに描き、押せない。alt があれば読み上げる。
+    // ふつうは売り場の上・壁の下、under なら売り場の下に描く。turn・iw・ih はマップを回したとき（turned）
+    const image = (im) => {
+      const w = im.iw ?? im.w;
+      const h = im.ih ?? im.h;
+      const cx = im.x + im.w / 2;
+      const cy = im.y + im.h / 2;
+      const turn = im.turn ? ` transform="rotate(${im.turn} ${r1(cx)} ${r1(cy)})"` : "";
+      const label = im.alt ? ` role="img" aria-label="${esc(im.alt)}"` : ' aria-hidden="true"';
+      return `<image class="gm-image" href="../${esc(im.src)}" x="${r1(cx - w / 2)}" y="${r1(cy - h / 2)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="none"${turn}${label}/>`;
     };
     // 大きさは sizeMap が枠に合わせて入れる（width・height を書くと、その大きさが列の最小幅になって画面からはみ出す）
     return `<svg class="gm-svg" viewBox="${f.view.join(" ")}" width="0" height="0" role="group" aria-label="${esc(`${f.label}${f.sub ? `（${f.sub}）` : ""}の会場マップ`)}">
@@ -240,8 +255,10 @@ window.GM_MAP = (D, L, { onActivate }) => {
         <linearGradient id="gmPickedOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-orange-a"/><stop offset="1" class="gm-svg__picked-orange-b"/></linearGradient>
       </defs>
       <rect class="gm-svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>
+      ${(f.images ?? []).filter((im) => im.under).map(image).join("")}
       ${(f.lines ?? []).filter((l) => l.under).map(line).join("")}
       ${f.areas.map(area).join("")}
+      ${(f.images ?? []).filter((im) => !im.under).map(image).join("")}
       ${(f.lines ?? []).filter((l) => !l.under).map(line).join("")}
       ${Object.entries(f.booths).map(tile).join("")}
     </svg>`;
@@ -320,12 +337,15 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // 凡例は、このフロアにあるものだけ
     const kinds = new Set(Object.keys(floor.booths).map((no) => info.get(no)?.kinds[0] ?? "sale"));
     const areas = new Set(floor.areas.map((a) => a.kind));
+    // 画像の出典（images の credit・source）は凡例の後ろにリンクで出す
+    const credits = (floor.images ?? []).filter((im) => im.credit);
     $("gmLegend").innerHTML = [
       ...["sale", "exhibit", "gift"].filter((k) => kinds.has(k)).map((k) => `<li><i class="${theme(k)}"></i>${TEXT.legend[k]}</li>`),
       areas.has("official") ? `<li><i class="theme-gold"></i>${TEXT.legend.official}</li>` : "",
       areas.has("exhibit") ? `<li><i class="gm-legend__show"></i>${TEXT.legend.show}</li>` : "",
       areas.has("goods") ? `<li><i class="theme-pink"></i>${TEXT.legend.goods}</li>` : "",
       areas.has("marche") ? `<li><i class="theme-orange"></i>${TEXT.legend.marche}</li>` : "",
+      ...credits.map((im) => `<li class="gm-legend__credit">${im.source ? `<a href="${esc(im.source)}" target="_blank" rel="noopener">${esc(im.credit)}</a>` : esc(im.credit)}</li>`),
     ].join("");
     markPicked();
     markHits();

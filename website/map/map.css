@@ -367,6 +367,9 @@ body { height: 100%; overflow: hidden; }
 .gm-area--entrance text { font-weight: 900; fill: var(--col-ink-primary); }
 /* 壁（データの lines）。押せない */
 .gm-line { fill: none; stroke: #b8b4d6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.gm-line--accent { stroke: #f4a6c8; }
+/* 画像（データの images）。押せない（下の売り場を押せるように） */
+.gm-image { pointer-events: none; }
 .gm-area.is-link { cursor: pointer; }
 .gm-area.is-link:hover rect { stroke: var(--col-ink-primary); }
 .gm-area.is-picked rect { stroke: var(--col-ink-primary); stroke-width: 4; }
@@ -540,3 +543,6 @@ body { height: 100%; overflow: hidden; }
   border-color: var(--col-secondary-light);
   background: repeating-linear-gradient(45deg, #ddd6ff 0 3px, var(--col-secondary-lighter) 3px 6px);
 }
+/* 画像の出典（images の credit）。凡例の後ろに小さく */
+.gm-legend .gm-legend__credit { font-weight: 400; opacity: .75; }
+.gm-legend__credit a { color: inherit; }

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- ブースマップのエディタ。website/goods/ のデータ（data-○○○○.js）の floors の1フロア（id・label・sub・pending・view・tile・areas・lines（壁）・booths）を
+<!-- ブースマップのエディタ。website/goods/ のデータ（data-○○○○.js）の floors の1フロア（id・label・sub・pending・view・tile・areas・lines（壁）・images（画像）・booths）を
      直し、そのファイルに書き戻す。売り場・ブースは足す・消す・複製・重なりの順の入れ替えもでき、売り場の種類・説明・名前・文字の大きさ、ブースの番号も変えられる。
      書き戻すのは変えたところだけで、コメントや並びはそのまま残す（変えた売り場はその1行を書き直す。消した売り場の上のコメントは次の売り場に付け替える）。
      手元専用（tools/ はデプロイしない）。Chrome・Edge で開く（file:// でも LiveServer でも可）。既定は27年（data-2027.js）。上のデータの選択（または ?data=）でデータを変えられる。
@@ -107,7 +107,10 @@
   .item.is-sel rect { stroke: #1a73e8; stroke-width: 2.5; }
   .k-line .ln { fill: none; stroke: #8f8ab8; stroke-linecap: round; stroke-linejoin: round; }
   .k-line .hit { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; }
+  .k-line.is-accent .ln { stroke: #f4a6c8; }
   .k-line.is-sel .ln { stroke: #1a73e8; }
+  .k-image rect { fill: transparent; stroke: #c4c9d0; stroke-dasharray: 3 3; }
+  .k-image.is-sel rect { stroke-dasharray: none; }
   .grown { fill: none; stroke: #e0559a; stroke-dasharray: 5 3; pointer-events: none; }
   .grown.is-bad { stroke: #d1242f; stroke-width: 2; }
   .selbox { fill: none; stroke: #1a73e8; stroke-dasharray: 4 3; pointer-events: none; }
@@ -163,12 +166,13 @@
         <button id="addBooth">ブースを足す</button>
         <button id="addLine">壁を足す</button>
         <button id="addArc">円弧を足す</button>
+        <button id="addImage">画像を足す</button>
         <button id="dup" title="Ctrl+D">複製</button>
         <button id="del" title="Delete">消す</button>
         <button id="front" title="Ctrl+Shift+]">最前面</button>
         <button id="back" title="Ctrl+Shift+[">最背面</button>
       </div>
-      <p class="note">下から、売り場の下の壁・売り場・壁・ブースの順に重なる。売り場と壁はそれぞれデータの順（最前面＝データの後ろへ移す）。壁を最背面にすると売り場の下、最前面にすると売り場の上。ブースはいつもいちばん上。</p>
+      <p class="note">下から、売り場の下の画像・壁、売り場、画像、壁、ブースの順に重なる。それぞれの中はデータの順（最前面＝データの後ろへ移す）。画像・壁を最背面にすると売り場の下、最前面にすると売り場の上。ブースはいつもいちばん上。</p>
     </section>
     <section>
       <h2>そろえる（1つだけ選んだときはマップに対して）</h2>
@@ -226,6 +230,18 @@
 <script>
 (() => {
   const DATA_SRC = new URLSearchParams(location.search).get("data") ?? "../website/goods/data-2027.js";
+  // サイトの website/（画像の src はここからのパス）。オフライン用に保存する画像の一覧（precache.js の PRECACHE_IMAGES）を読み、無い画像を警告する
+  const SITE = new URL("../", new URL(DATA_SRC, location.href));
+  let siteImages = null;
+  fetch(new URL("precache.js", SITE))
+    .then((r) => r.text())
+    .then((t) => {
+      const s = { location: { protocol: "http:" } };
+      new Function("self", t)(s);
+      siteImages = new Set(Object.keys(s.PRECACHE_IMAGES ?? {}));
+      if (M) renderSide();
+    })
+    .catch(() => {});
   // website/map/map.js と同じ値
   const INSET = 2.5;
   const GROW = 12;
@@ -277,12 +293,14 @@
     nextUid = 0;
     const areas = f.areas.map((a) => ({ ...clone(a), uid: nextUid++ }));
     const lines = (f.lines ?? []).map((l) => ({ ...clone(l), uid: nextUid++ }));
+    const images = (f.images ?? []).map((im) => ({ ...clone(im), uid: nextUid++ }));
     const booths = Object.entries(f.booths).map(([no, [x, y, w, h, deg]]) => ({ uid: nextUid++, no, x, y, ...(w == null ? {} : { w, h }), ...(deg == null ? {} : { deg }) }));
     const byNo = new Map(booths.map((b) => [b.no, b.uid]));
     const conv = (id) => {
       const rest = id.slice(1);
       if (id[0] === "a") return areas[+rest] ? "a" + areas[+rest].uid : null;
       if (id[0] === "l") return lines[+rest] ? "l" + lines[+rest].uid : null;
+      if (id[0] === "i") return images[+rest] ? "i" + images[+rest].uid : null;
       return byNo.has(rest) ? "b" + byNo.get(rest) : null;
     };
     return {
@@ -291,6 +309,7 @@
       tile: [...(f.tile ?? [57, 35])],
       areas,
       lines,
+      images,
       booths,
       groups: (f.groups ?? []).map((g) => g.map(conv).filter(Boolean)).filter((g) => g.length > 1),
     };
@@ -299,7 +318,7 @@
   const boothVals = (b) => (b.deg != null ? [b.x, b.y, b.w, b.h, b.deg] : b.w == null ? [b.x, b.y] : [b.x, b.y, b.w, b.h]);
   // 傾けたブースの transform 属性（四角の中心で右回り。website/map/map.js と同じ）
   const tiltAttr = (r, deg) => (deg ? ` transform="rotate(${deg} ${r.x + r.w / 2} ${r.y + r.h / 2})"` : "");
-  const mapOf = (m) => ({ areas: m.areas.map((a) => a.uid), lines: m.lines.map((l) => l.uid), booths: new Map(m.booths.map((b) => [b.uid, b.no])) });
+  const mapOf = (m) => ({ areas: m.areas.map((a) => a.uid), lines: m.lines.map((l) => l.uid), images: m.images.map((im) => im.uid), booths: new Map(m.booths.map((b) => [b.uid, b.no])) });
   // 売り場のデータの形（キーはこの順、ほかのキーはその後ろ。数字は小数2桁まで）
   const CANON = ["kind", "spot", "x", "y", "w", "h", "label", "size", "labelY"];
   const NUMK = new Set(["x", "y", "w", "h", "size", "labelY"]);
@@ -309,7 +328,7 @@
     return o;
   }
   // 壁（lines）の形：points（[x, y] の並び）・width（太さ）・closed（最後の点から最初の点へも結ぶ）・arc（3点を通る円弧）
-  const LCANON = ["points", "width", "closed", "arc", "under"];
+  const LCANON = ["points", "width", "closed", "arc", "under", "accent"];
   // 3点 A・B・C を通る円弧の SVG の d（website/map/map.js の arcPath と同じ）
   function arcPath([[ax, ay], [bx, by], [cx, cy]], closed) {
     const z = closed ? "Z" : "";
@@ -332,12 +351,21 @@
     }
     return o;
   }
+  // 画像（images）の形：src（website/ からのパス）・x・y・w・h（画像はこの四角いっぱいに描く）・under（売り場の下に描く）・alt（読み上げる説明）・
+  // credit・source（出典の文言と URL。マップの凡例の後ろに出す）
+  const ICANON = ["src", "x", "y", "w", "h", "under", "alt", "credit", "source"];
+  function plainImage({ uid, ...im }) {
+    const o = {};
+    for (const k of [...ICANON.filter((k) => k in im), ...Object.keys(im).filter((k) => !ICANON.includes(k))]) o[k] = "xywh".includes(k) && k.length === 1 && typeof im[k] === "number" ? r2(im[k]) : im[k];
+    return o;
+  }
   // エディタのフロアを、ファイルに書く形にする
   function fileOf(m) {
     const idx = (id) => {
       const u = +id.slice(1);
       if (id[0] === "a") return "a" + m.areas.findIndex((a) => a.uid === u);
       if (id[0] === "l") return "l" + m.lines.findIndex((l) => l.uid === u);
+      if (id[0] === "i") return "i" + m.images.findIndex((im) => im.uid === u);
       return "b" + m.booths.find((b) => b.uid === u).no;
     };
     return {
@@ -346,6 +374,7 @@
       tile: m.tile.map(r2),
       areas: m.areas.map(plainArea),
       lines: m.lines.map(plainLine),
+      images: m.images.map(plainImage),
       booths: Object.fromEntries(m.booths.map((b) => [b.no, boothVals(b).map(r2)])),
       groups: m.groups.map((g) => g.map(idx)),
     };
@@ -362,6 +391,7 @@
       tile: f.tile ?? [57, 35],
       areas: f.areas.map((a) => sortKeys(plainArea(a))),
       lines: (f.lines ?? []).map((l) => sortKeys(plainLine(l))),
+      images: (f.images ?? []).map((im) => sortKeys(plainImage(im))),
       booths: Object.entries(f.booths).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
       groups: f.groups ?? [],
     });
@@ -519,17 +549,20 @@
   $("refMode").addEventListener("click", () => setRefMode(!refMode));
 
   // ---------- 四角 ----------
-  // id は売り場が "a" + uid、壁が "l" + uid、ブースが "b" + uid
+  // id は売り場が "a" + uid、壁が "l" + uid、画像が "i" + uid、ブースが "b" + uid
   const isArea = (id) => id[0] === "a";
   const isLine = (id) => id[0] === "l";
+  const isImage = (id) => id[0] === "i";
+  const isBooth = (id) => id[0] === "b";
   const areaOf = (id) => M.areas.find((a) => a.uid === +id.slice(1));
   const lineOf = (id) => M.lines.find((l) => l.uid === +id.slice(1));
+  const imageOf = (id) => M.images.find((im) => im.uid === +id.slice(1));
   const boothOf = (id) => M.booths.find((b) => b.uid === +id.slice(1));
-  const exists = (id) => !!(isArea(id) ? areaOf(id) : isLine(id) ? lineOf(id) : boothOf(id));
-  const allIds = () => [...M.areas.map((a) => "a" + a.uid), ...M.lines.map((l) => "l" + l.uid), ...M.booths.map((b) => "b" + b.uid)];
+  const exists = (id) => !!(isArea(id) ? areaOf(id) : isLine(id) ? lineOf(id) : isImage(id) ? imageOf(id) : boothOf(id));
+  const allIds = () => [...M.images.map((im) => "i" + im.uid), ...M.areas.map((a) => "a" + a.uid), ...M.lines.map((l) => "l" + l.uid), ...M.booths.map((b) => "b" + b.uid)];
   function rectOf(id) {
-    if (isArea(id)) {
-      const { x, y, w, h } = areaOf(id);
+    if (isArea(id) || isImage(id)) {
+      const { x, y, w, h } = isArea(id) ? areaOf(id) : imageOf(id);
       return { x, y, w, h };
     }
     if (isLine(id)) {
@@ -561,6 +594,7 @@
       l.points = l.points.map(([px, py]) => [r2(px + x - r.x), r2(py + y - r.y)]);
       return;
     }
+    if (isImage(id)) return void Object.assign(imageOf(id), { x, y });
     if (!isArea(id)) return void Object.assign(boothOf(id), { x, y });
     const a = areaOf(id);
     if ("labelY" in a) a.labelY = r2(a.labelY + y - a.y); // 文字も一緒に動かす
@@ -577,6 +611,7 @@
       return a.label?.join("").replace(/[←→↑↓]/g, "") || `${KINDS[a.kind] ?? a.kind}（名前なし）`;
     }
     if (isLine(id)) return `壁${M.lines.findIndex((l) => l.uid === +id.slice(1)) + 1}`;
+    if (isImage(id)) return `画像（${imageOf(id).src.split("/").pop() || "パスなし"}）`;
     return `ブース${boothOf(id).no}`;
   }
   // 売り場の種類（website/map/map.css の .gm-area--○○）
@@ -709,7 +744,7 @@
     for (let i = 0; i < ids.length; i++) {
       for (let j = i + 1; j < ids.length; j++) {
         const [p, q] = [ids[i], ids[j]];
-        if (isLine(p) || isLine(q)) continue; // 壁は売り場やブースに重ねてよい
+        if (isLine(p) || isLine(q) || isImage(p) || isImage(q)) continue; // 壁・画像は売り場やブースに重ねてよい
         // 同じ説明の売り場どうし（主催展示の区画と張り出し）は、重ねて1つに見せている
         if (isArea(p) && isArea(q) && areaOf(p).spot && areaOf(p).spot === areaOf(q).spot) continue;
         if (hit(visOf(p), visOf(q))) out.push({ ids: [p, q], text: `${nameOf(p)}と${nameOf(q)}が重なっている` });
@@ -718,6 +753,11 @@
     for (const l of M.lines) {
       if (l.points.length < 2) out.push({ ids: ["l" + l.uid], text: `${nameOf("l" + l.uid)}の点が2つより少ない（保存できない）` });
       if (l.arc && l.points.length !== 3) out.push({ ids: ["l" + l.uid], text: `${nameOf("l" + l.uid)}は円弧なのに点が3つでない（保存できない）` });
+    }
+    for (const im of M.images) {
+      const id = "i" + im.uid;
+      if (!im.src) out.push({ ids: [id], text: `${nameOf(id)}のパスが空（保存できない）` });
+      else if (siteImages && !siteImages.has(im.src)) out.push({ ids: [id], text: `${im.src}がprecache.jsのPRECACHE_IMAGESにない（オフラインで出ない）` });
     }
     const v = viewRect();
     for (const b of M.booths) {
@@ -753,18 +793,29 @@
     const lineSvg = (l) => {
       const id = "l" + l.uid;
       const sw = `style="stroke-width:${Math.max(1.5, (l.width ?? 5) * cam.s)}px"`;
+      const cls = `item k-line${l.accent ? " is-accent" : ""}${sel.has(id) ? " is-sel" : ""}`;
       if (isArc(l)) {
         const d = arcPath(l.points, l.closed);
-        return `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}"><path class="ln" d="${d}" ${sw}/><path class="hit" d="${d}"/></g>`;
+        return `<g class="${cls}" data-id="${id}"><path class="ln" d="${d}" ${sw}/><path class="hit" d="${d}"/></g>`;
       }
       const pts = l.points.map((p) => p.join(",")).join(" ");
       const tag = l.closed ? "polygon" : "polyline";
-      return `<g class="item k-line${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
+      return `<g class="${cls}" data-id="${id}">
         <${tag} class="ln" points="${pts}" ${sw}/>
         <${tag} class="hit" points="${pts}"/>
       </g>`;
     };
-    // 下から、売り場の下の壁（under）・売り場・壁・ブース（サイトと同じ順）
+    // 画像。四角いっぱいに描き（縦横比は変わる）、点線の枠を重ねる（押す場所）
+    const imageSvg = (im) => {
+      const id = "i" + im.uid;
+      const href = im.src ? esc(new URL(im.src, SITE).href) : "";
+      return `<g class="item k-image${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
+        ${href ? `<image href="${href}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="none"/>` : ""}
+        <rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}"/>
+      </g>`;
+    };
+    // 下から、売り場の下の画像・壁（under）・売り場・画像・壁・ブース（サイトと同じ順）
+    for (const im of M.images) if (im.under) s += imageSvg(im);
     for (const l of M.lines) if (l.under) s += lineSvg(l);
     for (const a of M.areas) {
       const id = "a" + a.uid;
@@ -777,6 +828,7 @@
         ${lines.map((t, k) => `<text x="${v.x + v.w / 2}" y="${top + k * size * 1.2}" dy=".36em" font-size="${size}">${esc(t)}</text>`).join("")}
       </g>`;
     }
+    for (const im of M.images) if (!im.under) s += imageSvg(im);
     for (const l of M.lines) if (!l.under) s += lineSvg(l);
     for (const { uid, no, deg } of M.booths) {
       const id = "b" + uid;
@@ -833,7 +885,7 @@
         s += `<circle class="handle" data-lp="${i}" style="cursor:move" cx="${x}" cy="${y}" r="${5 * px}"/>`;
       });
     }
-    if (!refMode && list.length === 1 && (isArea(list[0]) || (!isLine(list[0]) && boothOf(list[0]).w != null && !boothOf(list[0]).deg))) {
+    if (!refMode && list.length === 1 && (isArea(list[0]) || isImage(list[0]) || (isBooth(list[0]) && boothOf(list[0]).w != null && !boothOf(list[0]).deg))) {
       const v = visOf(list[0]);
       const hs = 8 * px;
       const pos = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
@@ -906,6 +958,7 @@
         <label class="check"><input type="checkbox" data-f="closed"${l.closed ? " checked" : ""}>閉じる（最後の点から最初の点へも結ぶ）</label>
         <label class="check"><input type="checkbox" data-f="arc"${l.arc ? " checked" : ""}>円弧（始点・通る点・終点の3点を通る）</label>
         <label class="check"><input type="checkbox" data-f="under"${l.under ? " checked" : ""}>売り場の下に描く</label>
+        <label class="check"><input type="checkbox" data-f="accent"${l.accent ? " checked" : ""}>強調（ピンク。画像の拡大した部分を示す枠や線）</label>
         <div class="stack" style="margin-top:6px">
           <label>点<textarea data-f="points" rows="${Math.min(12, Math.max(3, l.points.length))}" placeholder="1行に x, y">${esc(l.points.map((p) => p.join(", ")).join("\n"))}</textarea></label>
         </div>
@@ -915,6 +968,14 @@
             ? "円弧は点が3つ（1行目が始点、2行目が通る点、3行目が終点）。持ち手をドラッグで動かす（Shift：縦か横だけ）。線をドラッグすると全体が動く"
             : "点は持ち手をドラッグ（Shift：縦か横だけ）。線をダブルクリックでそこに点を足し、Alt+クリックで点を消す。線をドラッグすると全体が動く"
         }</p>`;
+    } else if (list.length === 1 && isImage(list[0])) {
+      const im = imageOf(list[0]);
+      h = `<p class="name">${esc(nameOf(list[0]))}</p>
+        <div class="stack">${text("src", "パス", im.src, "assets/img/…")}${text("alt", "説明（読み上げ）", im.alt, "なし（飾り）")}${text("credit", "出典", im.credit, "なし（凡例の後ろに出す）")}${text("source", "出典のURL", im.source, "なし")}</div>
+        <div class="fields" style="margin-top:6px">${field("x", "x", im.x)}${field("y", "y", im.y)}${field("w", "幅", im.w)}${field("h", "高さ", im.h)}</div>
+        <label class="check"><input type="checkbox" data-f="under"${im.under ? " checked" : ""}>売り場の下に描く</label>
+        <div class="btns" style="margin-top:6px"><button id="imgFit">元の縦横比にする</button></div>
+        <p class="note">パスは website/ から。画像は四角いっぱいに描く（四隅の持ち手は縦横比を保つ。Shift：自由）。押せない。置いた画像は precache.js の PRECACHE_IMAGES に足し、sw.js の VERSION を上げる</p>`;
     } else if (list.length === 1) {
       const b = boothOf(list[0]);
       const nm = boothName(b.no);
@@ -939,7 +1000,7 @@
     $("ungroup").disabled = !list.some((id) => groupOf(id) >= 0);
     for (const b of document.querySelectorAll("[data-size]")) b.disabled = areas.length < 2 || !isArea(primary ?? "");
     $("dup").disabled = $("del").disabled = !list.length;
-    $("front").disabled = $("back").disabled = !list.some((id) => isArea(id) || isLine(id));
+    $("front").disabled = $("back").disabled = !list.some((id) => !isBooth(id));
     const opt = $("floor").options[fi];
     if (opt) opt.textContent = M.floor.label || M.floor.id;
 
@@ -1238,6 +1299,17 @@
       if (h.includes("e")) R = Math.max(edge(R + dx, -k, cs.xs), L + 10);
       if (h.includes("n")) T = Math.min(edge(r0.y + dy, k, cs.ys), B - 10);
       if (h.includes("s")) B = Math.max(edge(B + dy, -k, cs.ys), T + 10);
+      // 画像は四隅で縦横比を保つ（幅に合わせて高さを決める。Shift で自由に）
+      if (isImage(id) && h.length === 2 && !ev.shiftKey) {
+        const nh = r2(((R - L) * r0.h) / r0.w);
+        if (h.includes("n")) T = B - nh;
+        else B = T + nh;
+      }
+      if (isImage(id)) {
+        Object.assign(imageOf(id), { x: r2(L), y: r2(T), w: r2(R - L), h: r2(B - T) });
+        guides = free || !pref.guides ? [] : guidesFor([id]);
+        return render();
+      }
       if (!isArea(id)) {
         Object.assign(boothOf(id), { x: r2(L), y: r2(T), w: r2(R - L), h: r2(B - T) });
         guides = free || !pref.guides ? [] : guidesFor([id]);
@@ -1350,7 +1422,7 @@
       const ly = isArea(id) ? areaOf(id).labelY : undefined; // 動かす前の文字の高さ
       if (axis === "x") moveTo(id, r2(c2 - r.x - r.w), r.y);
       else moveTo(id, r.x, r2(c2 - r.y - r.h));
-      if (!isArea(id) && boothOf(id).deg) boothOf(id).deg = -boothOf(id).deg; // 鏡写しにすると傾きは逆向き
+      if (isBooth(id) && boothOf(id).deg) boothOf(id).deg = -boothOf(id).deg; // 鏡写しにすると傾きは逆向き
       if (isArea(id)) {
         const a = areaOf(id);
         if (axis === "y" && ly !== undefined) a.labelY = r2(c2 - ly);
@@ -1419,6 +1491,38 @@
     selectOnly(["l" + l.uid]);
     done(before);
   }
+  // 画像の元の大きさ（読めなければ null）
+  const naturalOf = (src) =>
+    new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => ok(img.naturalWidth && img.naturalHeight ? [img.naturalWidth, img.naturalHeight] : null);
+      img.onerror = () => ok(null);
+      img.src = new URL(src, SITE).href;
+    });
+  // 画像を足す：パス（website/ から）を聞き、見えている範囲のまん中に、元の縦横比で置く（幅は見えている範囲の1/3まで）
+  async function addImage() {
+    const src = prompt("画像のパス（website/ から。例：assets/img/map/xxx.png）", "assets/img/");
+    if (!src?.trim()) return;
+    const nat = await naturalOf(src.trim());
+    if (!nat) return alert(`画像が読めません：${src.trim()}`);
+    const before = snap();
+    const w = r2(Math.min(nat[0], cv.clientWidth / cam.s / 3));
+    const h = r2((w * nat[1]) / nat[0]);
+    const [x, y] = centerPos(w, h);
+    const im = { src: src.trim(), x, y, w, h, uid: nextUid++ };
+    M.images.push(im);
+    selectOnly(["i" + im.uid]);
+    done(before);
+  }
+  // 選んだ画像の高さを、幅に合わせて元の縦横比にする
+  async function fitImage(id) {
+    const im = imageOf(id);
+    const nat = await naturalOf(im.src);
+    if (!nat) return alert(`画像が読めません：${im.src}`);
+    const before = snap();
+    im.h = r2((im.w * nat[1]) / nat[0]);
+    done(before);
+  }
   // 円弧を足す：見えている範囲のまん中に、上へふくらんだ弧
   function addArc() {
     const before = snap();
@@ -1483,6 +1587,12 @@
         l.points = l.points.map(([x, y]) => [r2(x + d), r2(y + d)]);
         M.lines.push(l);
         out.push("l" + l.uid);
+      } else if (isImage(id)) {
+        const im = { ...clone(imageOf(id)), uid: nextUid++ };
+        im.x = r2(im.x + d);
+        im.y = r2(im.y + d);
+        M.images.push(im);
+        out.push("i" + im.uid);
       } else {
         const b = boothOf(id);
         const nb = { uid: nextUid++, no: nos.shift(), x: r2(b.x + d), y: r2(b.y + d), ...(b.w == null ? {} : { w: b.w, h: b.h }), ...(b.deg == null ? {} : { deg: b.deg }) };
@@ -1498,6 +1608,7 @@
     const before = snap();
     M.areas = M.areas.filter((a) => !sel.has("a" + a.uid));
     M.lines = M.lines.filter((l) => !sel.has("l" + l.uid));
+    M.images = M.images.filter((im) => !sel.has("i" + im.uid));
     M.booths = M.booths.filter((b) => !sel.has("b" + b.uid));
     M.groups = M.groups.map((g) => g.filter((id) => !sel.has(id))).filter((g) => g.length > 1);
     selectOnly([]);
@@ -1508,15 +1619,17 @@
   function restack(front) {
     const pa = M.areas.filter((a) => sel.has("a" + a.uid));
     const pl = M.lines.filter((l) => sel.has("l" + l.uid));
-    if (!pa.length && !pl.length) return;
+    const pi = M.images.filter((im) => sel.has("i" + im.uid));
+    if (!pa.length && !pl.length && !pi.length) return;
     const before = snap();
     const move = (list, picked, pre) => {
       const rest = list.filter((x) => !sel.has(pre + x.uid));
       return front ? [...rest, ...picked] : [...picked, ...rest];
     };
     M.areas = move(M.areas, pa, "a");
-    for (const l of pl) front ? delete l.under : (l.under = true);
+    for (const x of [...pl, ...pi]) front ? delete x.under : (x.under = true);
     M.lines = move(M.lines, pl, "l");
+    M.images = move(M.images, pi, "i");
     done(before);
   }
 
@@ -1575,6 +1688,7 @@
         if (f === "width") raw === "" ? delete l.width : (l.width = Math.max(0.5, v));
         if (f === "closed") raw ? (l.closed = true) : delete l.closed;
         if (f === "under") raw ? (l.under = true) : delete l.under;
+        if (f === "accent") raw ? (l.accent = true) : delete l.accent;
         if (f === "arc") {
           if (raw) {
             l.arc = true;
@@ -1595,6 +1709,13 @@
           }
           l.points = ps.map((q) => q.map(r2));
         }
+      } else if (isImage(id)) {
+        const im = imageOf(id);
+        if (f === "src") im.src = raw.trim();
+        if (f === "alt" || f === "credit" || f === "source") raw.trim() ? (im[f] = raw.trim()) : delete im[f];
+        if (f === "under") raw ? (im.under = true) : delete im.under;
+        if (f === "x" || f === "y") im[f] = v;
+        if (f === "w" || f === "h") im[f] = Math.max(1, v);
       } else {
         const b = boothOf(id);
         if (f === "no" && raw.trim()) b.no = raw.trim();
@@ -1621,8 +1742,10 @@
   $("addBooth").addEventListener("click", addBooth);
   $("addLine").addEventListener("click", addLine);
   $("addArc").addEventListener("click", addArc);
+  $("addImage").addEventListener("click", addImage);
   $("insp").addEventListener("click", (ev) => {
     if (ev.target.id === "addPoint" && sel.size === 1) addPoint([...sel][0]);
+    if (ev.target.id === "imgFit" && sel.size === 1) fitImage([...sel][0]);
   });
   $("dup").addEventListener("click", duplicate);
   $("del").addEventListener("click", removeSel);
@@ -1914,6 +2037,8 @@
     if (m.lines.some((l) => l.points.length < 2)) throw new Error("点が2つより少ない壁があります");
     if (m.lines.some((l) => l.arc && l.points.length !== 3)) throw new Error("点が3つでない円弧があります");
     patchList("lines", "壁", m.lines, fmap.lines, old.lines ?? [], plainLine, lineText);
+    if (m.images.some((im) => !im.src)) throw new Error("パスが空の画像があります");
+    patchList("images", "画像", m.images, fmap.images, old.images ?? [], plainImage, (im) => objText(plainImage(im)));
 
     // ブース。番号を変えたものはキーだけ、消したものはその要素（行に何も残らなければ行ごと）、足したものは } の前に書く
     const bo = at(fo, "booths", "booths");
