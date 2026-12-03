@@ -77,7 +77,6 @@ window.TT_DATA = {
   // github.io の引っ越しの案内（pwa.js）。enabled: true にすると、github.io で開くたびに出す（×で閉じられる。新しいドメインと手元（LiveServer など）では出さない）。
   migrate: {
     enabled: true,
-    appUrl: "https://sm27app.realryo1.jp/",
     title: "【 大規模アップデートのお知らせ 】",
     text: "マップ・グッズ・運行情報を追加！<br>新サイトで再登録をお願いします。<br>※旧サイトは12月末で終了します",
     button: "URLをコピー",
