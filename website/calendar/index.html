@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- カレンダー。アプリの枠（../index.html。サイドバーと、マップ・グッズ・運行情報の切り替え）の中の iframe（?embed=1）で開く。
+       直接開かれたら（ブックマーク・検索など）、引数（?at= など）と #日付 を持ったまま枠へ移す。title・OGP・マニフェストは枠にだけ置く -->
+  <script>
+    if (window.parent === window) {
+      const q = new URLSearchParams(location.search);
+      q.delete("embed");
+      const s = q.toString();
+      location.replace(`../${s ? `?${s}` : ""}${location.hash}`);
+    }
+  </script>
+  <meta name="robots" content="noindex">
+  <title>カレンダー</title>
+  <!-- 公開先（self.SM27_SITE）。サイドバーを出すとき（新しいドメインと手元）は .has-nav を付け、時間割の大きさを枠のバーに合わせる（app.js が測る前に） -->
+  <script src="../precache.js"></script>
+  <script>
+    if (["app", "dev"].includes(self.SM27_SITE)) document.documentElement.classList.add("has-nav");
+  </script>
+  <!-- 画面の端の安全な余白を枠からもらう（iframe の中は env(safe-area-inset-*) が 0 になるため。グッズ・マップと共通） -->
+  <script src="../goods/embed.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- フォントの CSS は大きく表示を止めてしまうので、非同期で読み込む（読み込むまでは端末のフォントで表示） -->
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap"></noscript>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../nav.css">
+  <script src="../util.js" defer></script>
+  <script src="../data.js" defer></script>
+  <script src="../train.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="train-view.js" defer></script>
+</head>
+<body>
+  <main class="main">
+    <section class="board">
+      <h1 class="day-nav__title" id="siteTitle"></h1>
+      <!-- 日付のバー。スマホのときだけここ（時間割の下端）に出す。2カラムでは枠のサイドバーに出す（../nav.js） -->
+      <nav class="day-nav" aria-label="日付へ移動">
+        <span id="dayNav" style="display:contents"></span>
+        <a class="day-chip day-chip--train" id="trainChip" href="#train-live"></a>
+      </nav>
+      <div class="tt-scroll" id="ttScroll">
+        <div class="tt" id="tt"></div>
+      </div>
+      <p class="board__hint" id="boardHint"></p>
+    </section>
+    <!-- 2カラム表示のときだけ出る、時間割と会場一覧の比率を変える持ち手（app.js） -->
+    <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="時間割と会場一覧の幅" tabindex="0"></div>
+
+    <div class="main__inner">
+      <section class="venues" id="venues">
+        <h2 class="section-title" id="venuesTitle"></h2>
+        <div class="venue-list" id="venueList"></div>
+      </section>
+
+      <footer class="site-footer">
+        <ul class="legend" id="legend"></ul>
+        <p class="site-footer__updated" id="updatedAt"></p>
+        <p id="disclaimer"></p>
+        <p class="site-footer__repo"><a id="repoLink" target="_blank" rel="noopener"></a></p>
+      </footer>
+    </div>
+  </main>
+
+  <button type="button" class="to-board" id="toBoard" hidden></button>
+</body>
+</html>

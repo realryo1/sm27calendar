@@ -1,0 +1,138 @@
+/* サイドバー（スマホは画面の下のバー）と日付のバーの共通部分。枠（index.html・nav.js・app.css）とカレンダー（calendar/）の両方が読む（それぞれのCSSの後に）。
+   カレンダーの iframe は画面いっぱいに広がって枠のバーの裏まで描くので、バーの大きさ（--nav-w・--nav-h）を両方で同じに計算する。
+   html の .has-nav（バーを出す。github.io では付かない）は、枠では nav.js、カレンダーでは calendar/index.html が付ける。
+   日付のバーは、スマホではカレンダーの中（時間割の下端）、2カラムでは枠のサイドバーに出す */
+
+/* ---------- 日付のバー（日付ボタンと「市電いまどこ」） ---------- */
+.day-nav {
+  display: flex;
+  align-items: stretch; /* 日付ボタンと市電ボタンで中身の高さが違っても、ボタンの高さをそろえる */
+  gap: 6px;
+}
+.day-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-height: 46px;
+  white-space: nowrap;
+  border: 2px solid var(--col-secondary-light);
+  border-radius: 14px;
+  background: var(--col-paper);
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.day-chip[data-day],
+.day-chip--train { flex: 1 1 0; min-width: 0; padding: 4px 2px; }
+.day-chip__date { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.2; }
+.day-chip__week { display: block; font-family: var(--font-display); font-size: .58rem; color: var(--col-ink-primary); }
+/* ブラウザの翻訳などで極端に長い文字列になっても、枠からはみ出さず … で省略する */
+.day-chip--train {
+  overflow: hidden;
+  text-decoration: none;
+  font-weight: 900;
+  font-size: .78rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--col-paper);
+}
+.day-chip--train .day-chip__label,
+.day-chip--train .day-chip__week {
+  display: block;
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.day-chip--train .day-chip__week { color: var(--col-secondary-light); }
+@media (max-width: 360px) {
+  .day-chip--train { font-size: .68rem; }
+}
+
+/* ---------- バーの大きさと向き ---------- */
+/* バーの置き方は画面の幅だけで決める：
+   ・左に縦のバー：幅1024px以上
+   ・下に横のバー：それより狭いとき（スマホと、横幅が足りない2カラム。左に置くと幅を取りすぎる） */
+@media (min-width: 1024px) {
+  .has-nav {
+    --nav-w: calc(var(--gap) + 68px + var(--safe-l)); /* 左の隙間＋バー（68px）＋左の安全な余白。時間割の左の隙間が、バーとの間になる */
+    --glass-btn: 60px; /* バーの中のボタンの大きさ（正方形。バーの幅68px − 左右の余白4px×2） */
+    --glass-radius: 22px;
+  }
+  .glass-bar { flex-direction: column; }
+  .glass-bar > :not(.glass-glider) { flex: none; height: var(--glass-btn); }
+  /* 板は縦に動く */
+  .glass-glider {
+    right: 4px;
+    height: calc((100% - 8px) / var(--n, 1));
+    transform: translateY(calc(var(--i, 0) * 100%));
+  }
+  .is-pressed > .glass-glider { scale: 1.12 1.06; }
+  .is-dragging > .glass-glider { scale: 1.22 1.12; }
+  .has-nav .day-nav .day-chip--train { height: var(--glass-btn); padding: 0 2px; font-size: .66rem; }
+  .has-nav .day-chip--train .day-chip__label { white-space: normal; text-overflow: clip; } /* 幅が狭いので2行に折り返す */
+}
+/* 下に横のバー（スマホと、幅が1023px以下の2カラム）で共通 */
+@media (max-width: 1023px) {
+  .has-nav {
+    --nav-w: 0px;
+    /* ガラスのバーの高さと、バーどうし・画面の下端との間隔。ここを変えれば、下のバーの高さ・日付のバーの位置・
+       市電いまどこの大きさ・時間割の最後の余白なども合わせて変わる */
+    --glass-h: 50px;
+    --glass-gap: var(--gap); /* バーどうし・画面の下端・時間割との間 */
+    --glass-radius: 999px;
+    --nav-h: calc(var(--glass-h) + var(--glass-gap) * 2 + var(--safe-b));
+  }
+  .glass-bar { flex: 1; min-width: 0; height: var(--glass-h); }
+  .glass-bar > :not(.glass-glider) { flex: 1 1 0; }
+  /* 板は横に動く */
+  .glass-glider {
+    bottom: 4px;
+    width: calc((100% - 8px) / var(--n, 1));
+    transform: translateX(calc(var(--i, 0) * 100%));
+  }
+  .is-pressed > .glass-glider { scale: 1.06 1.12; }
+  .is-dragging > .glass-glider { scale: 1.12 1.22; }
+  .has-nav .day-nav .day-chip--train {
+    flex: none;
+    height: var(--glass-h);
+    padding: 0 calc(var(--glass-h) * .28); /* 高さに合わせて左右の余白も変える */
+  }
+  .has-nav .day-chip--train .day-chip__label { overflow: visible; text-overflow: clip; }
+}
+/* 2カラムの下の帯（Fold系・横向きスマホ・縦タブレット）は、上下の隙間を等幅（--glass-gap）にする（--safe-b を足すと下が開きすぎる） */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .has-nav { --nav-h: calc(var(--glass-h) + var(--glass-gap) * 2); }
+}
+
+/* ---------- ガラスのバーの中の日付ボタンと「市電いまどこ」（ガラスのバーの共通部分は base.css） ---------- */
+/* 今見ている日（.is-active）は塗らず、文字の色と板で示す */
+.glass-bar .day-chip { width: auto; min-height: 0; padding: 0; border: 0; border-radius: calc(var(--glass-radius) - 4px); background: none; }
+.glass-bar .day-chip.is-active,
+.glass-bar .day-chip.is-hover { color: var(--col-ink-primary); }
+.is-dragging .day-chip.is-active:not(.is-hover) { color: var(--col-ink); }
+.glass-bar .day-chip:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
+/* 「市電いまどこ」はガラスのバーの外の、独立したボタン（濃い色のすりガラス） */
+.has-nav .day-nav .day-chip--train {
+  flex: none;
+  border: 0;
+  border-radius: var(--glass-radius);
+  background: var(--glass-dark-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 2px 8px rgb(79 69 143 / .25);
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.has-nav .day-nav .day-chip--train:hover { filter: brightness(1.05); } /* ほしいものリストのボタン（goods/list.css の .gm-wishfab）と同じ */
+
+/* ---------- 曜日の色（平日は灰色、土曜は青、日曜は赤。base.css の --col-weekday・--col-sat・--col-sun）。カレンダーの日付帯でも使うので、最後に当てる ---------- */
+[data-wd="weekday"] { color: var(--col-weekday); }
+[data-wd="sat"] { color: var(--col-sat); }
+[data-wd="sun"] { color: var(--col-sun); }

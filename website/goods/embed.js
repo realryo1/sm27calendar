@@ -1,4 +1,4 @@
-// カレンダーの中（?embed=1。nav.js の iframe）で開いたときの下ごしらえ（グッズ goods/ と会場マップ map/ で共通。head で defer なしに読む）。
+// アプリの枠の中（?embed=1。../nav.js・../index.html の iframe）で開いたときの下ごしらえ（グッズ goods/・会場マップ map/・カレンダー calendar/ で共通。head で defer なしに読む）。
 // 画面の端の安全な余白（--safe-t/r/b/l）は親のものを使う。iframe の中は env(safe-area-inset-*) が 0 になるので、そのままだとパンチホールや下のバーに重なる
 // （スマホのブラウザは親が 24px。アプリ表示は親も iframe も fullscreen の最低 16px で偶然そろう）
 if (new URLSearchParams(location.search).has("embed")) {

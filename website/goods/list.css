@@ -467,7 +467,7 @@ button.gm-no:hover { filter: brightness(1.06); }
 }
 /* タグでまとめたときの見出しの帯は、そのタグの色（.gm-tag--○○ を付ける。文字はふつうの見出しと同じ） */
 .gm-wishlist__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; border-top: 1px solid #ece8fb; border-bottom: 1px solid #ece8fb; }
-/* リストのスクロールバーは、カレンダーの時間割（style.css の .tt-scroll）と同じピンクのもの。
+/* リストのスクロールバーは、カレンダーの時間割（calendar/style.css の .tt-scroll）と同じピンクのもの。
    Chrome・Edge・Safari は ::-webkit-scrollbar で形まで作り、Firefox は scrollbar-color だけ（両方を指定すると ::-webkit-scrollbar が無視される） */
 .gm-wishlist__body::-webkit-scrollbar { width: 13px; }
 .gm-wishlist__body::-webkit-scrollbar-track { background: var(--col-paper); }

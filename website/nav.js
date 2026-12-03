@@ -1,15 +1,48 @@
-// サイドバー（スマホは画面の下のバー）：日付のボタンをガラスのバーにし、カレンダーのまま、マップ・グッズ・運行情報に切り替える（data.js の nav）。
-// 切り替えは新しいドメインと手元だけで出す。github.io（precache.js の SM27_SITE が "pages"）では切り替えボタンを出さず、日付のガラスのバーだけにする（html に .has-views が付かない）。
-// 切り替え先は別ページだが、iframe で画面に重ねて出し、カレンダーは裏に残す（戻ったときにスクロール位置・拡大率がそのまま）。
+// アプリの枠（index.html）：サイドバー（スマホは画面の下のバー）で、カレンダー・マップ・グッズ・運行情報を切り替える（data.js の nav）。
+// どれも別のページで、iframe で出す。カレンダー（calendar/）は index.html が最初に作る iframe（.app-home）で、いつも一番下にある。
+// ほかは要るときに作る iframe（.app-view）をカレンダーの上に重ねる（戻ったときにカレンダーのスクロール位置・拡大率がそのまま）。
 // URL は ?view=○○ にして（history.pushState）、戻るボタンでカレンダーに戻れるようにする。
-// app.js より先に読み込む（.has-nav で時間割の高さ・幅が変わるので、app.js が測る前に付けておく）
+// サイドバーは新しいドメインと手元だけで出す。github.io（precache.js の SM27_SITE が "pages"）ではバーを出さず、カレンダーだけにする（html に .has-nav が付かない）。
+// 日付のバーは、2カラム（641px〜）ではここ（サイドバー）に出し、スマホではカレンダーの中に出す（nav.css・app.css）。
+// カレンダーとは postMessage（sm27: "calendar"）でやりとりする（下の SM27_HOME。中身は calendar/app.js の「枠とのやりとり」）
 (() => {
   const nav = window.TT_DATA.nav ?? {};
   // 公開先が分からないとき（更新の途中で、古い precache.js と組み合わさったときなど）も出さない
   const enabled = ["app", "dev"].includes(self.SM27_SITE);
   const items = enabled ? nav.items : [];
-  const home = items[0];
-  const { esc } = window.TT_UTIL;
+  const home = items[0] ?? { id: "calendar" };
+  const { esc, glassBar } = window.TT_UTIL;
+  const $home = document.querySelector(".app-home");
+
+  // ---------- カレンダーとのやりとり ----------
+  // send：カレンダーへ送る（読み込み終わり（ready）の前は溜めておき、届いたら渡す）。on(type, fn)：カレンダーから届いたときの処理
+  const TALK = "calendar"; // calendar/app.js と合わせる
+  let homeReady = false;
+  const homeWaiting = [];
+  const handlers = {};
+  window.SM27_HOME = {
+    send: (msg) => {
+      if (homeReady) $home.contentWindow?.postMessage({ sm27: TALK, ...msg }, location.origin);
+      else homeWaiting.push(msg);
+    },
+    on: (type, fn) => (handlers[type] = fn),
+  };
+  window.addEventListener("message", (ev) => {
+    const m = ev.data;
+    if (ev.origin !== location.origin || m?.sm27 !== TALK || ev.source !== $home.contentWindow) return;
+    if (m.type === "ready") {
+      homeReady = true;
+      homeWaiting.splice(0).forEach((x) => SM27_HOME.send(x));
+      // キーボード（↓・PageDown など）でカレンダーをすぐスクロールできるよう、どこも選ばれていなければカレンダーを選んでおく
+      if (document.activeElement === document.body && !$home.inert) $home.contentWindow?.focus();
+    }
+    handlers[m.type]?.(m);
+  });
+  // カレンダーは index.html がこのファイルより先に作るので、こちらが聞き始める前に ready を送り終えていることがある。
+  // 聞き始めたら一度呼びかけ（hello）、ready を送り直してもらう（まだ読み込み中なら届かないが、そのときは読み込み終わりに ready が来る）
+  $home.contentWindow?.postMessage({ sm27: TALK, type: "hello" }, location.origin);
+
+  if (!enabled) return;
 
   // 線で描くアイコン（24×24。色は文字色）
   const ICONS = {
@@ -20,29 +53,32 @@
   };
 
   document.documentElement.classList.add("has-nav");
-  document.documentElement.classList.toggle("has-views", enabled);
-  const $nav = document.createElement(enabled ? "nav" : "div");
+  const $nav = document.createElement("nav");
   $nav.className = "app-nav";
-  if (enabled) $nav.setAttribute("aria-label", nav.label);
+  $nav.setAttribute("aria-label", nav.label);
   // 新しいタブで開いたとき（中クリックなど）もその表示になるよう、リンクにしておく
-  // 切り替えボタンは .app-nav__views にまとめる（2カラムでは、下に移す日付ボタンと背景を分ける）
-  if (enabled)
-    $nav.innerHTML = `<div class="app-nav__views">${items
-      .map(
-        (it) => `<a class="app-nav__item" draggable="false" href="${it === home ? "./" : `?view=${esc(it.id)}`}" data-view="${esc(it.id)}">
-          <svg class="app-nav__icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[it.icon] ?? ""}</svg><span class="app-nav__label">${esc(it.label)}</span>
-        </a>`
-      )
-      .join("")}</div>`;
-  document.body.prepend($nav);
+  // 切り替えボタンは .app-nav__views に、日付のバーは .day-nav にまとめる（2カラムでは、日付のバーを切り替えボタンの下（縦のバー）・左（下の帯）に置く。app.css）
+  const site = window.TT_DATA.site;
+  $nav.innerHTML = `<div class="app-nav__views">${items
+    .map(
+      (it) => `<a class="app-nav__item" draggable="false" href="${it === home ? "./" : `?view=${esc(it.id)}`}" data-view="${esc(it.id)}">
+        <svg class="app-nav__icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[it.icon] ?? ""}</svg><span class="app-nav__label">${esc(it.label)}</span>
+      </a>`
+    )
+    .join("")}</div>
+    <div class="day-nav" role="group" aria-label="日付へ移動">
+      <span id="dayNav" style="display:contents">${TT_UTIL.dayChips(window.TT_DATA.days)}</span>
+      ${site.train.showChip === false ? "" : `<a class="day-chip day-chip--train" href="#train-live" data-train>${TT_UTIL.trainChip(site.train)}</a>`}
+    </div>`;
+  document.body.append($nav);
 
   // 切り替え先の枠（iframe）。最初に要るときに作り、以降は閉じても残す（中のスクロール位置などを保つ）。
-  // 隠している間も display: none にはしない（大きさ0で読み込むと、マップの初期の拡大率などが狂うため。style.css の .app-view）
+  // 隠している間も display: none にはしない（大きさ0で読み込むと、マップの初期の拡大率などが狂うため。app.css の .app-view）
   const views = new Map();
   // 手元で開いたときは localUrl（data.js）を開く。LiveServer はリポジトリのフォルダごと配信するので、手元の hokkaido_delay/ が見える
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-  // pass（data.js）の名前の引数は、カレンダーを開いたときの URL から表示のページへ渡す（ほしいものリストのリンク ?view=goods&wish=… など）。
-  // 渡した wish はカレンダーの URL から消す（読み込みは表示のページが行い、戻る・共有で何度も読み込まないように）
+  // pass（data.js）の名前の引数は、開いたときの URL から表示のページへ渡す（ほしいものリストのリンク ?view=goods&wish=… など）。
+  // 渡した wish は URL から消す（読み込みは表示のページが行い、戻る・共有で何度も読み込まないように）
   const startParams = new URLSearchParams(location.search);
   const srcOf = (it) => {
     const u = new URL((local && it.localUrl) || it.url, location.href);
@@ -99,24 +135,20 @@
       if (isExt) extOf.set($v, { label: it.label, src, origin: new URL(src).origin });
       else $v.innerHTML = `<iframe class="app-view__frame" allow="geolocation" src="${esc(src)}" title="${esc(it.label)}"></iframe>`;
     }
-    document.body.append($v);
+    $nav.before($v);
     views.set(it.id, $v);
     fillExt($v);
     return $v;
   };
   const itemOf = (el) => items.find((x) => x.id === el?.closest?.("[data-view]")?.dataset.view);
 
-  const twoCol = matchMedia("(min-width: 641px)");
-  const { glassBar } = window.TT_UTIL;
-
-  const $main = document.querySelector(".main");
   const baseTitle = document.title;
   let current = null;
   const show = (id, push) => {
     const it = items.find((x) => x.id === id) ?? home;
     if (it.id === current) return;
     // 表示どうし（マップ→運行情報など）の切り替えでは、前の表示を下に残したまま次をフェードインする
-    // （両方を同時にフェードすると、途中で裏のカレンダーが透けて見えるため。style.css の .is-behind）
+    // （両方を同時にフェードすると、途中で裏のカレンダーが透けて見えるため。app.css の .is-behind）
     const $prev = views.get(current);
     current = it.id;
     const isView = it !== home; // カレンダー以外（iframe の表示と、中身の無い表示）
@@ -126,9 +158,8 @@
       $v.classList.toggle("is-open", vid === it.id);
       $v.classList.toggle("is-behind", isView && $v === $prev);
     });
-    // 裏のカレンダーは、Tab で移ったり読み上げたりしないようにし、ページのスクロールも止める（iframe の端でスクロールが外へ伝わるため）
-    $main.inert = isView;
-    document.documentElement.classList.toggle("is-view-open", isView);
+    // 裏のカレンダーは、Tab で移ったり読み上げたりしないようにする
+    $home.inert = isView;
     $nav.querySelectorAll("[data-view]").forEach((a) => {
       if (a.dataset.view === it.id) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -142,30 +173,50 @@
     else url.searchParams.delete("view");
     history.pushState(null, "", url);
   };
-  let setViewIndex = () => {};
-  if (enabled) {
-    setViewIndex = glassBar(
-      $nav.querySelector(".app-nav__views"),
-      "[data-view]",
-      (a) => show(a.dataset.view, true),
-      (a) => viewFor(itemOf(a)) // 指が乗った時点で読み込み始める
-    );
-    const fromUrl = () => show(new URLSearchParams(location.search).get("view"), false);
-    fromUrl();
-    window.addEventListener("popstate", fromUrl);
-  }
+  const setViewIndex = glassBar(
+    $nav.querySelector(".app-nav__views"),
+    "[data-view]",
+    (a) => show(a.dataset.view, true),
+    (a) => viewFor(itemOf(a)) // 指が乗った時点で読み込み始める
+  );
+  const fromUrl = () => show(new URLSearchParams(location.search).get("view"), false);
+  fromUrl();
+  window.addEventListener("popstate", fromUrl);
 
-  $nav.addEventListener("click", (ev) => {
+  $nav.querySelector(".app-nav__views").addEventListener("click", (ev) => {
     const a = ev.target.closest("[data-view]");
     if (!a || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
     show(a.dataset.view, true);
   });
 
+  // ---------- 日付のバー（2カラムのとき） ----------
+  // 押したら（マップなどを出しているときはカレンダーに戻して）、カレンダーにその日・市電の欄へ移ってもらう。
+  // 板は、カレンダーが知らせてくる今見ている日（{ type: "day", index }）に置く。離した日付ボタンは押したのと同じ扱いにする
+  const $days = document.getElementById("dayNav");
+  const setDayIndex = glassBar($days, ".day-chip", (el) => el.click());
+  const markDay = (i) => {
+    if (!(i >= 0)) return;
+    $days.querySelectorAll(".day-chip").forEach((c, k) => c.classList.toggle("is-active", k === i));
+    setDayIndex(i);
+  };
+  markDay(0);
+  SM27_HOME.on("ready", (m) => markDay(m.day));
+  SM27_HOME.on("day", (m) => markDay(m.index));
+  $nav.querySelector(".day-nav").addEventListener("click", (ev) => {
+    const day = ev.target.closest("[data-day]");
+    const train = ev.target.closest("[data-train]");
+    if (!day && !train) return;
+    if (train && (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey)) return; // 新しいタブで開く操作は、ふつうのリンクのまま
+    ev.preventDefault();
+    if (current !== home.id) show(home.id, true);
+    SM27_HOME.send(day ? { type: "day", id: day.dataset.day } : { type: "train" });
+  });
+
   // マップ（id: map。map/）とグッズ（id: goods。goods/）は別のページで、別の iframe。
   // マップのブースを押す→グッズのそのカードへ、カードの番号を押す→マップでそのブースを示す、しぼり込みの結果をマップで濃く出す、を、ここで切り替えと取り次ぎをする
   // （メッセージの中身は goods/goods.js の「ページどうしのやりとり」）。相手がまだ読み込み中なら、読み込み終わり（ready）に渡す
-  if (enabled) {
+  {
     const TALK = "goodsmap"; // goods/goods.js・map/map.js と合わせる（グッズとマップのやりとりの名前）
     const PARTS = ["map", "goods"];
     const frameOf = (id) => views.get(id)?.querySelector("iframe");
@@ -210,23 +261,6 @@
       }
     });
   }
-
-  // 日付ボタン（.day-nav）は、2カラム（641px〜）ではサイドバーに移す（左に縦のときは切り替えボタンの下、下に横一列のときは左。style.css）。
-  // スマホは元の場所（時間割の下端）に戻す
-  const $dayNav = document.querySelector(".day-nav");
-  const dayNavHome = [$dayNav.parentElement, $dayNav.nextSibling];
-  const placeDayNav = () => (twoCol.matches ? $nav.append($dayNav) : dayNavHome[0].insertBefore($dayNav, dayNavHome[1]));
-  placeDayNav();
-  twoCol.addEventListener("change", placeDayNav);
-  // マップなどを出しているときに日付ボタンを押したら、カレンダーに戻す（移動は app.js・train-view.js がそのまま行う）
-  if (enabled) $dayNav.addEventListener("click", () => current !== home.id && show(home.id, true), true);
-  // 日付のボタン（#dayNav の中）をガラスのバーにする（「市電いまどこ」はその外の独立したボタン）。
-  // 板は今見ている日（app.js が付ける .is-active）に置き、離した日付ボタンは押したのと同じ扱いにする
-  const $days = document.getElementById("dayNav");
-  const setDayIndex = glassBar($days, ".day-chip", (el) => el.click());
-  const syncDay = () => setDayIndex(Math.max(0, [...$days.querySelectorAll(".day-chip")].findIndex((c) => c.classList.contains("is-active"))));
-  new MutationObserver(syncDay).observe($days, { subtree: true, childList: true, attributeFilter: ["class"] });
-  syncDay();
 
   // 押す前（指が触れた・マウスが乗った・Tab で選んだ時点）から読み込み始め、押したときにはなるべく表示できているようにする
   const warm = (ev) => viewFor(itemOf(ev.target));

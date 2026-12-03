@@ -1,4 +1,4 @@
-// 共通の小さな関数（app.js・train-view.js・nav.js と、グッズ goods/・会場マップ map/ で使う）
+// 共通の小さな関数（枠の nav.js・refresh.js、カレンダー calendar/、グッズ goods/・会場マップ map/ で使う）
 // タッチでページ全体を拡大させない（iPhoneで拡大のあと「繰り返しエラー」になることがある）。
 // iOS は viewport の user-scalable=no を無視するので、ジェスチャーごと止める。カレンダーの表とマップのピンチは自前の処理で行う
 document.addEventListener("gesturestart", (ev) => ev.preventDefault());
@@ -128,6 +128,29 @@ window.TT_UTIL = {
   },
   // "YYYY-MM-DD" の曜日（0＝日〜6＝土）
   weekday: (id) => new Date(`${id}T00:00:00Z`).getUTCDay(),
+  // 日付の表記（label："2/6"、week："SAT"、weekJa："土"、wd：曜日の色分け（nav.css の [data-wd]。平日は weekday、土曜は sat、日曜は sun））
+  dayInfo: (id) => {
+    const w = TT_UTIL.weekday(id);
+    return {
+      id,
+      label: `${Number(id.slice(5, 7))}/${Number(id.slice(8))}`,
+      week: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][w],
+      weekJa: ["日", "月", "火", "水", "木", "金", "土"][w],
+      wd: ["sun", "weekday", "weekday", "weekday", "weekday", "weekday", "sat"][w],
+    };
+  },
+  // 日付のバーのボタン（data.js の days）。スマホはカレンダー（calendar/app.js）の中、2カラムはサイドバー（nav.js）に出す
+  dayChips: (ids) =>
+    ids
+      .map((id) => {
+        const d = TT_UTIL.dayInfo(id);
+        return `<button class="day-chip" data-day="${d.id}">
+          <span class="day-chip__date notranslate" translate="no">${Number(d.id.slice(8))}</span><span class="day-chip__week" data-wd="${d.wd}">${d.week}</span>
+        </button>`;
+      })
+      .join(""),
+  // 「市電いまどこ」のボタンの中身（data.js の site.train）
+  trainChip: (t) => `<span class="day-chip__label">${TT_UTIL.nl(t.chip)}</span><span class="day-chip__week">${TT_UTIL.nl(t.chipEn)}</span>`,
 
   // 2カラムの持ち手（カレンダー app.js・グッズ goods/goods.js で共通）。
   // ドラッグ（ダブルクリックで def、← → キーでも動く）で左の列の幅（$main の cssVar に %）を変え、この端末（localStorage の key）に覚える。
@@ -137,7 +160,7 @@ window.TT_UTIL = {
   splitter: ({ $split, $main, cssVar, key, def, minA, minB, freeze = () => {}, thaw = () => {}, hold = false, onChange = () => {}, onSave = () => {} }) => {
     const SETTLE = 200;
     const wide = matchMedia("(min-width: 641px)"); // 幅の測定は2カラムのときだけ（1カラムでは要らないのに、読み込み中のレイアウトを強制するため）
-    // 持ち手の列の幅＝ページの隙間（style.css の --gap）
+    // 持ち手の列の幅＝ページの隙間（base.css の --gap）
     const gap = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gap")) || 16;
     // $main の位置と幅はドラッグ中は変わらないので押した時に1回だけ測る（動かすたびに測ると、直前の幅の変更をその場でレイアウトさせて重い）
     let rect = null;
@@ -238,7 +261,7 @@ window.TT_UTIL = {
   // スマホのガラスのバー（切り替えバー・日付ボタンのバー・マップのフロアバー）：iOS のタブバー（Liquid Glass）のように、
   // 選んでいるボタンの下に板（.glass-glider）を敷く。押した瞬間に板が膨らんでそのボタンまで動き、押したまま横に動かすと板が指について動く。
   // 離したところのボタンを pick に渡す（クリックは待たない）。hover は指が乗ったボタン（読み込みの先回りなど）。
-  // 左のサイドバーでは縦に並ぶので（style.css）、縦に動かす。返す関数で、板を置くボタンの番号を決める
+  // 左のサイドバーでは縦に並ぶので（nav.css）、縦に動かす。返す関数で、板を置くボタンの番号を決める
   glassBar: ($bar, sel, pick, hover = () => {}) => {
     const $glider = document.createElement("span");
     $glider.className = "glass-glider";

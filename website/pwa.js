@@ -89,7 +89,7 @@
   $card.setAttribute("role", "dialog");
   $card.setAttribute("aria-label", "アプリとしてインストール");
   document.body.append($card);
-  // 上端のバー（style.css の .install::after）が10秒で無くなったら、フェードアウトして閉じる。今回だけ閉じ、次に開いたときはまた出す
+  // 上端のバー（app.css の .install::after）が10秒で無くなったら、フェードアウトして閉じる。今回だけ閉じ、次に開いたときはまた出す
   $card.addEventListener("animationend", (ev) => {
     if (ev.animationName === "install-timer") $card.classList.add("is-leaving");
     if (ev.animationName === "install-out") {

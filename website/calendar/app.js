@@ -1,22 +1,20 @@
+// カレンダー（枠の index.html の中の iframe）。サイドバー・更新の処理は枠（../nav.js・../refresh.js）が受け持ち、ここは postMessage でやりとりする（下の「枠とのやりとり」）
 (() => {
   const { site, range, updatedAt } = window.TT_DATA;
-  const { esc, nl, toMin, nowJST, weekday } = window.TT_UTIL;
+  const { esc, nl, toMin, nowJST, dayInfo } = window.TT_UTIL;
+  // data.js の画像などのパスはサイトの一番上から書いているので、ここ（calendar/）から見た場所に直す
+  const asset = (p) => new URL(p, new URL("../", location.href)).href;
+  // 枠（../nav.js）へ伝える（やりとりの名前は sm27: "calendar"。中身は下の「枠とのやりとり」）
+  const TALK = "calendar";
+  const tell = (msg) => parent !== window && parent.postMessage({ sm27: TALK, ...msg }, location.origin);
   // sessions を持つ予定は、共通項目に公演ごとの項目を重ねて、公演ごとの予定に展開する
   const events = window.TT_DATA.events.flatMap(({ sessions, ...common }) => (sessions ? sessions.map((s) => ({ ...common, ...s })) : [common]));
   // データ中の文字列に "\n" を入れると改行（<br>）になる。本文は br（エスケープ＋改行）、属性は esc を使う
   const nlAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, nl(v)]));
   const B = nlAll(site.badges);
   const L = nlAll(site.labels);
-  const TR = nlAll(site.train);
-  // 日付は data.js に id（"YYYY-MM-DD"）だけを書き、表示する日付・曜日はここで作る
-  const WEEK_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  const WEEK_JA = ["日", "月", "火", "水", "木", "金", "土"];
-  // 曜日の色分け（style.css の [data-wd]）：平日は weekday、土曜は sat、日曜は sun
-  const WD = ["sun", "weekday", "weekday", "weekday", "weekday", "weekday", "sat"];
-  const dayOf = (id) => {
-    const w = weekday(id);
-    return { id, label: `${Number(id.slice(5, 7))}/${Number(id.slice(8))}`, week: WEEK_EN[w], weekJa: WEEK_JA[w], wd: WD[w] };
-  };
+  // 日付は data.js に id（"YYYY-MM-DD"）だけを書き、表示する日付・曜日は util.js の dayInfo で作る
+  const dayOf = dayInfo;
   const days = window.TT_DATA.days.map(dayOf);
   const dayIndex = (id) => days.findIndex((d) => d.id === id);
   // 会場は各イベントの会場フィールドから重複を除いて集め、letter 順に並べる
@@ -148,7 +146,7 @@
     const set = (id, html) => (document.getElementById(id).innerHTML = html);
     set("siteTitle", `<span class="day-nav__brand">${br(site.name)}</span><span class="day-nav__sub">${br(site.subtitle)}</span>`);
     if (site.train.showChip === false) document.getElementById("trainChip").remove();
-    else set("trainChip", `<span class="day-chip__label">${TR.chip}</span><span class="day-chip__week">${TR.chipEn}</span>`);
+    else set("trainChip", TT_UTIL.trainChip(site.train));
     set("boardHint", br(site.boardHint));
     set("venuesTitle", br(site.venuesTitle));
     set("disclaimer", br(site.disclaimer));
@@ -168,14 +166,9 @@
     );
   }
 
+  // 日付のバー（スマホのとき、時間割の下端に重ねる。2カラムでは枠のサイドバーに出すので、こちらは隠す。style.css）
   function renderNav() {
-    $dayNav.innerHTML = days
-      .map(
-        (d) => `<button class="day-chip" data-day="${d.id}">
-          <span class="day-chip__date notranslate" translate="no">${Number(d.id.slice(8))}</span><span class="day-chip__week" data-wd="${d.wd}">${d.week}</span>
-        </button>`
-      )
-      .join("");
+    $dayNav.innerHTML = TT_UTIL.dayChips(window.TT_DATA.days);
   }
 
   function renderBoard() {
@@ -305,6 +298,7 @@
     $tt.querySelector(`[data-move="${l}:${dir}"]`)?.focus({ preventScroll: true });
   }
 
+  // 更新ボタンのそばに出す吹き出し（中身は枠の ../refresh.js が送ってくる。下の「枠とのやりとり」）
   let toastTimer;
   function toast(msg, ms = 6000, sub = "") {
     let $t = document.querySelector(".toast");
@@ -337,140 +331,6 @@
     }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => ($t.hidden = true), ms);
-  }
-
-  let refreshing = false;
-  async function hardRefresh() {
-    if (refreshing) return;
-    if (!navigator.onLine) return toast("オフラインのため更新できませんでした");
-    refreshing = true;
-    document.body.classList.add("is-refreshing");
-    const msg = "更新中です。オフラインや回線が遅いと表示に時間がかかるかもしれません";
-    toast(msg, 30000);
-    try {
-      // 先に最新を取得できるか確かめる（失敗したら今のキャッシュは消さない＝オフラインで真っ白にならない）
-      // まず最新の precache.js を取得して評価し、コード側・画像側の最新一覧を得る（1回の押下で新しい画像リストも反映する）
-      const precacheUrl = new URL("precache.js", location.href).href;
-      const pcRes = await fetch(precacheUrl, { cache: "no-cache" });
-      if (!pcRes.ok) throw new Error("fetch failed");
-      const precacheText = await pcRes.text();
-      const fresh = {};
-      new Function("self", precacheText)(fresh);
-      const imgs = fresh.PRECACHE_IMAGES || self.PRECACHE_IMAGES || {};
-      const precacheList = fresh.PRECACHE || self.PRECACHE || [];
-
-      // 画像（PRECACHE_IMAGES）は別のキャッシュ（sm27-img）で版ごとに持つので、版が変わったもの・新しいものだけ取得する
-      const imgPaths = new Set(Object.keys(imgs).map((p) => new URL(p, location.href).pathname));
-      // github.io（SM27_SITE が "pages"）は PWA を外しているので、画像のキャッシュも作らない（最新の取得だけ行う）
-      const pages = self.SM27_SITE === "pages";
-      const imgCache = "caches" in window && !pages ? await caches.open("sm27-img") : null;
-      const staleImgs = [];
-      for (const p of Object.keys(imgs)) {
-        const key = new URL(`${p}?v=${imgs[p]}`, location.href).href;
-        if (!(await imgCache?.match(key))) staleImgs.push({ path: p, key });
-      }
-      const precachePath = new URL(precacheUrl).pathname;
-      const codeUrls = [
-        location.href,
-        ...precacheList.map((u) => new URL(u, location.href).href),
-        ...performance.getEntriesByType("resource").map((r) => r.name),
-      ]
-        .filter((u) => {
-          const x = new URL(u);
-          return x.origin === location.origin && !imgPaths.has(x.pathname) && x.pathname !== precachePath;
-        })
-        // フォルダのページ（カレンダー・goods/・map/）は ?embed=1 などの引数が付いても中身は同じ（sw.js も引数を無視して保存する）。
-        // 引数を外して、条件付き取得（304）のできる URL に寄せる
-        .map((u) => {
-          const x = new URL(u);
-          if (x.pathname.endsWith("/")) x.search = "";
-          return x.href;
-        });
-      const codeList = [...new Set(codeUrls)];
-      const total = 1 + codeList.length + staleImgs.length;
-      let done = 1;
-      toast(msg, 30000, ["precache.jsを更新中…", `${done}/${total}`]);
-      const codeRes = await Promise.all(
-        codeList.map(async (u) => {
-          const r = await fetch(u, { cache: "no-cache" });
-          const name = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || "index.html");
-          toast(msg, 30000, [`${name}を更新中…`, `${++done}/${total}`]);
-          return r;
-        }),
-      );
-      if (codeRes.some((r) => !r.ok)) throw new Error("fetch failed");
-
-      // 更新対象の画像は、旧 sw.js（v52）が古い版をキャッシュから返さないよう既存エントリを待避・一時削除してから取得し、失敗時は復元する
-      if (staleImgs.length) {
-        const backups = new Map();
-        const stalePaths = new Set(staleImgs.map((it) => new URL(it.path, location.href).pathname));
-        if (imgCache) {
-          const existing = await imgCache.keys();
-          await Promise.all(
-            existing
-              .filter((r) => stalePaths.has(new URL(r.url).pathname))
-              .map(async (r) => {
-                const cached = await imgCache.match(r);
-                if (cached) backups.set(r.url, cached);
-                await imgCache.delete(r);
-              }),
-          );
-        }
-        try {
-          const settled = await Promise.allSettled(
-            staleImgs.map(async (item) => {
-              const r = await fetch(item.path, { cache: "reload" });
-              if (!r.ok) throw new Error("fetch failed");
-              const name = decodeURIComponent(new URL(item.path, location.href).pathname.split("/").filter(Boolean).pop() || "image");
-              toast(msg, 30000, [`${name}を更新中…`, `${++done}/${total}`]);
-              return { item, r };
-            }),
-          );
-          const failed = settled.find((s) => s.status === "rejected");
-          if (failed) throw failed.reason;
-          if (imgCache) {
-            await Promise.all(settled.map(({ value: { item, r } }) => imgCache.put(item.key, r.clone())));
-          }
-        } catch (err) {
-          if (imgCache) {
-            const keys = await imgCache.keys();
-            await Promise.all(keys.filter((r) => stalePaths.has(new URL(r.url).pathname)).map((r) => imgCache.delete(r)));
-            await Promise.all([...backups].map(([url, res]) => imgCache.put(url, res)));
-          }
-          throw err;
-        }
-      }
-
-      if (imgCache) {
-        const keep = new Set(Object.keys(imgs).map((p) => new URL(`${p}?v=${imgs[p]}`, location.href).href));
-        await Promise.all((await imgCache.keys()).filter((r) => !keep.has(r.url)).map((r) => imgCache.delete(r)));
-      }
-
-      if (pages) {
-        // github.io：残っている sm27- のキャッシュとこのページの登録をすべて消す。同じ realryo1.github.io の運行情報などには触れない
-        if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k.startsWith("sm27-")).map((k) => caches.delete(k)));
-        if ("serviceWorker" in navigator) await (await navigator.serviceWorker.getRegistration())?.unregister();
-      } else {
-        // フォント・ライブラリ・画像・地図のキャッシュ（sw.js の FONT_CACHE・LIB_CACHE・IMG_CACHE・MAP_CACHE）は残す。地図の更新は、マップの下の帯の「保存」ボタンの「地図の保存」（map/offline.js）で行う
-        if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k !== "sm27-fonts" && k !== "sm27-lib" && k !== "sm27-img" && k !== "sm27-map").map((k) => caches.delete(k)));
-        if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
-      }
-      // サイトのリセット：インストール案内を再び出し、カレンダー・グッズの2カラムの分割率（持ち手）を初期値に戻す
-      try {
-        localStorage.removeItem("sm27-install-dismissed");
-        localStorage.removeItem("sm27-board-w");
-        localStorage.removeItem("sm27-goods-wish-w");
-      } catch {}
-      // 読み込み直すと吹き出しが消えるので、印を残して読み込み後に出す
-      try {
-        sessionStorage.setItem("sm27-refreshed", "1");
-      } catch {}
-      location.reload();
-    } catch {
-      refreshing = false;
-      document.body.classList.remove("is-refreshing");
-      toast(navigator.onLine ? "更新できませんでした。通信状況を確認してもう一度お試しください" : "オフラインのため更新できませんでした");
-    }
   }
 
   function renderEvent(e) {
@@ -645,8 +505,8 @@
           <div class="vc-wait__body">
             ${
               e.wait.image
-                ? `<a class="vc-image" href="${esc(e.wait.source ?? e.wait.image)}" target="_blank" rel="noopener">
-                    <img src="${esc(e.wait.image)}" alt="${esc(e.wait.imageAlt)}"${e.wait.imageSize ? ` width="${e.wait.imageSize[0]}" height="${e.wait.imageSize[1]}"` : ""} loading="lazy" decoding="async">
+                ? `<a class="vc-image" href="${esc(asset(e.wait.source ?? e.wait.image))}" target="_blank" rel="noopener">
+                    <img src="${esc(asset(e.wait.image))}" alt="${esc(e.wait.imageAlt)}"${e.wait.imageSize ? ` width="${e.wait.imageSize[0]}" height="${e.wait.imageSize[1]}"` : ""} loading="lazy" decoding="async">
                   </a>`
                 : ""
             }
@@ -808,17 +668,26 @@
     if (active !== shownChip) {
       shownChip = active;
       $dayNav.querySelectorAll(".day-chip").forEach((c, i) => c.classList.toggle("is-active", i === active));
+      setDayIndex(active);
+      tell({ type: "day", index: active }); // 2カラムのサイドバーの日付のバー（枠の nav.js）も合わせる
     }
     paintLabels();
   }
 
+  // 日付ボタン（このページの日付のバー・枠のサイドバー）・「下へスクロール」の案内で、その日へ移る
+  function goDay(id) {
+    if (dayIndex(id) < 0) return;
+    pinnedDay = dayIndex(id);
+    scrollToDay(id);
+    updateActiveChip();
+  }
   $dayNav.addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-day]");
-    if (!btn) return;
-    pinnedDay = dayIndex(btn.dataset.day);
-    scrollToDay(btn.dataset.day);
-    updateActiveChip();
+    if (btn) goDay(btn.dataset.day);
   });
+  // 日付のボタンをガラスのバーにする（「市電いまどこ」はその外の独立したボタン）。
+  // 板は今見ている日（.is-active）に置き、離した日付ボタンは押したのと同じ扱いにする
+  let setDayIndex = () => {};
   const unpin = () => (pinnedDay = null);
   ["touchstart", "wheel", "keydown", "pointerdown"].forEach((t) => $scroll.addEventListener(t, unpin, { passive: true }));
 
@@ -837,14 +706,10 @@
   );
 
   $tt.addEventListener("click", (ev) => {
-    if (ev.target.closest("[data-refresh]")) return hardRefresh();
+    if (ev.target.closest("[data-refresh]")) return tell({ type: "refresh" }); // 更新は枠（../refresh.js）が行う
     if (ev.target.closest("[data-sort]")) return toggleSort();
     const goto = ev.target.closest("[data-goto-day]");
-    if (goto) {
-      pinnedDay = dayIndex(goto.dataset.gotoDay);
-      scrollToDay(goto.dataset.gotoDay);
-      return updateActiveChip();
-    }
+    if (goto) return goDay(goto.dataset.gotoDay);
     const mv = ev.target.closest("[data-move]");
     if (mv) return moveVenue(...mv.dataset.move.split(":").map((x, i) => (i ? Number(x) : x)).slice(0, 2));
     const vis = ev.target.closest("[data-vis]");
@@ -1225,30 +1090,40 @@
   const { dateId, min } = nowJST();
   if (dayIndex(hashId) >= 0) scrollToDay(hashId, null, "instant");
   else if (dayIndex(dateId) >= 0) scrollToDay(dateId, Math.max(range.start, min / 60 - 1), "instant");
+  setDayIndex = TT_UTIL.glassBar($dayNav, ".day-chip", (el) => el.click());
   updateActiveChip();
+  setDayIndex(shownChip);
   document.documentElement.classList.add("is-ready");
 
   setInterval(updateNow, 60 * 1000);
 
-  // 更新ボタンで読み込み直したあと、成功を知らせる
-  try {
-    if (sessionStorage.getItem("sm27-refreshed") === "1") {
-      sessionStorage.removeItem("sm27-refreshed");
-      toast("更新に成功しました！", 4000);
+  // ---------- 枠とのやりとり（sm27: "calendar"。相手は ../nav.js と ../refresh.js） ----------
+  // こちら → 枠：{ type: "ready", day }（読み込み終わりと、枠の hello への返事。day は今の日）・{ type: "day", index }（今の日が変わった）・{ type: "refresh" }（更新ボタン）
+  // 枠 → こちら：{ type: "day", id }（サイドバーの日付ボタン）・{ type: "train" }（サイドバーの「市電いまどこ」）・
+  //              { type: "toast", msg, ms, sub }（更新の吹き出し）・{ type: "refreshing", on }（更新中の見た目）
+  window.addEventListener("message", (ev) => {
+    const m = ev.data;
+    if (ev.origin !== location.origin || ev.source !== parent || m?.sm27 !== TALK) return;
+    switch (m.type) {
+      case "hello": // 枠が聞き始めた（下の ready を枠が聞く前に送っていたときのため）
+        tell({ type: "ready", day: shownChip });
+        break;
+      case "day":
+        goDay(m.id);
+        break;
+      case "train": {
+        // このページの「市電いまどこ」（#train-live へのリンク）と同じ所へ移る
+        window.TT_TRAIN_ENSURE?.();
+        document.getElementById("train-live")?.scrollIntoView({ block: "start" });
+        break;
+      }
+      case "toast":
+        toast(m.msg, m.ms, m.sub);
+        break;
+      case "refreshing":
+        document.body.classList.toggle("is-refreshing", !!m.on);
+        break;
     }
-  } catch {}
-
-  // 起動時に一度だけ data.js の最終更新日時を確かめ、新しい情報があれば読み込み直す
-  // （sessionStorage の印で、取得できなかった場合などに読み込み直しを繰り返さないようにする）
-  (async () => {
-    if (!navigator.onLine) return;
-    try {
-      if (sessionStorage.getItem("sm27-update-checked") === "1") return;
-      sessionStorage.setItem("sm27-update-checked", "1");
-      const res = await fetch("data.js", { cache: "no-cache" });
-      if (!res.ok) return;
-      const latest = (await res.text()).match(/updatedAt:\s*"([^"]+)"/)?.[1];
-      if (latest && latest !== updatedAt) location.reload();
-    } catch {}
-  })();
+  });
+  tell({ type: "ready", day: shownChip });
 })();

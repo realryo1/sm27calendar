@@ -250,9 +250,10 @@
     const showTimetable = (type) => {
       $trips.hidden = !type;
       const im = type && TEXT.timetable.images[type];
-      if (im && $timetable.getAttribute("src") !== im.src) {
+      const src = im && `../${im.src}`; // data.js のパスはサイトの一番上から（ここは calendar/）
+      if (im && $timetable.getAttribute("src") !== src) {
         [$timetable.width, $timetable.height] = im.size;
-        $timetable.src = im.src;
+        $timetable.src = src;
         $timetable.alt = im.alt;
       }
     };

@@ -1,12 +1,12 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v84";
+const VERSION = "v85";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
 // フォント（Google Fonts）も保存してオフラインで使う。大きくて変わらないので、版を付けない別のキャッシュに持ち、
-// 版の更新でも更新ボタン（app.js の hardRefresh）でも消さない
+// 版の更新でも更新ボタン（refresh.js の hardRefresh）でも消さない
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 const FONT_CACHE = "sm27-fonts";
 // ほしいものリストのライブラリ（cdnjs の qrcode-generator・html2canvas）も保存してオフラインで使う。
@@ -194,7 +194,7 @@ self.addEventListener("fetch", (event) => {
           throw err;
         }
       }
-      // ?at= などのクエリ付きでもページ本体はキャッシュを使う。ページはフォルダごとの index.html（カレンダーと goods/・map/。iframe もここを通る）
+      // ?at= などのクエリ付きでもページ本体はキャッシュを使う。ページはフォルダごとの index.html（枠と calendar/・goods/・map/。iframe もここを通る）
       const key = sameOrigin && req.mode === "navigate" && url.pathname.endsWith("/") ? new URL("index.html", url).href : plain;
       const cached = await cache.match(key, { ignoreSearch: sameOrigin });
       // 取って間もないキャッシュ（更新ボタン・インストールの直後など）は、裏で取り直さない（回線を食って、画面に出す分が遅れるため）。

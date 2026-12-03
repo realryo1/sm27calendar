@@ -122,7 +122,7 @@ window.GM_LIST = (D, { boothNo = () => "" } = {}) => {
   // 品名・展示・配布などの文だけの行（値段は公式に無い）
   const textRow = (t, { note = "", b } = {}) =>
     itemRow(`${t}|${b ? boothText(b) : ""}`, `<span class="gm-item__name">${esc(t)}</span>`, note ? `<span class="gm-price gm-price--none">${esc(note)}</span>` : "", " gm-item--text");
-  // カードの中の見出しと品のまとまり（色は種類ごと：販売＝ピンク・公式掲載＝金・展示・体験＝紫・配布・特典＝オレンジ。カレンダーの style.css の .theme-○○）
+  // カードの中の見出しと品のまとまり（色は種類ごと：販売＝ピンク・公式掲載＝金・展示・体験＝紫・配布・特典＝オレンジ。base.css の .theme-○○）
   const BLOCK_THEME = { sale: "pink", intro: "gold", exhibit: "violet", gift: "orange" };
   const block = (kind, rows) =>
     rows.length ? `<div class="gm-block theme-${BLOCK_THEME[kind]}"><h4 class="gm-sub">${TEXT.kinds[kind]}</h4><ul class="gm-items">${rows.join("")}</ul></div>` : "";

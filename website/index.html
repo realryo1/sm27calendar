@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <!-- 末尾スラッシュを強制する。無いと style.css などの相対パスが1階層上を指して壊れる。ファイル名のあるURL（index.html など）は対象外 -->
+  <!-- 末尾スラッシュを強制する。無いと app.css などの相対パスが1階層上を指して壊れる。ファイル名のあるURL（index.html など）は対象外 -->
   <script>
     if (/\/[^/.]+$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   </script>
@@ -61,47 +61,65 @@
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap"></noscript>
   <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <link rel="stylesheet" href="app.css">
   <script src="util.js" defer></script>
   <script src="data.js" defer></script>
-  <!-- サイドバー（data.js の nav）。時間割の大きさを変えるので、app.js より先に読み込む -->
+  <!-- サイドバー（data.js の nav）とカレンダー・マップ・グッズ・運行情報の切り替え -->
   <script src="nav.js" defer></script>
-  <script src="train.js" defer></script>
-  <script src="app.js" defer></script>
-  <script src="train-view.js" defer></script>
+  <!-- 更新ボタン（カレンダーの中のボタンから）と起動時の最新の確認 -->
+  <script src="refresh.js" defer></script>
   <script src="pwa.js" defer></script>
 </head>
 <body>
-  <main class="main">
-    <section class="board">
-      <h1 class="day-nav__title" id="siteTitle"></h1>
-      <nav class="day-nav" aria-label="日付へ移動">
-        <span id="dayNav" style="display:contents"></span>
-        <a class="day-chip day-chip--train" id="trainChip" href="#train-live"></a>
-      </nav>
-      <div class="tt-scroll" id="ttScroll">
-        <div class="tt" id="tt"></div>
-      </div>
-      <p class="board__hint" id="boardHint"></p>
-    </section>
-    <!-- 2カラム表示のときだけ出る、時間割と会場一覧の比率を変える持ち手（app.js） -->
-    <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="時間割と会場一覧の幅" tabindex="0"></div>
-
-    <div class="main__inner">
-      <section class="venues" id="venues">
-        <h2 class="section-title" id="venuesTitle"></h2>
-        <div class="venue-list" id="venueList"></div>
-      </section>
-
-      <footer class="site-footer">
-        <ul class="legend" id="legend"></ul>
-        <p class="site-footer__updated" id="updatedAt"></p>
-        <p id="disclaimer"></p>
-        <p class="site-footer__repo"><a id="repoLink" target="_blank" rel="noopener"></a></p>
-      </footer>
-    </div>
-  </main>
-
-  <button type="button" class="to-board" id="toBoard" hidden></button>
+  <!-- アプリの枠。カレンダー（calendar/）も、マップ・グッズ・運行情報と同じく iframe で出す（切り替えは nav.js）。
+       カレンダーは早く読み込み始めるよう、ここで iframe を作る。この URL の引数（?at= など。表示の切り替えの view と、グッズへ渡す wish は除く）と #日付 を渡す -->
+  <script>
+    (() => {
+      const q = new URLSearchParams(location.search);
+      q.delete("view");
+      q.delete("wish");
+      q.set("embed", "1");
+      const f = document.createElement("iframe");
+      f.className = "app-home";
+      f.title = "カレンダー";
+      f.src = `calendar/?${q}${location.hash}`;
+      document.body.append(f);
+    })();
+    // 版の混在：前の版の Service Worker がいるときに読み込み直すと、このページは新しく、util.js・nav.js などは保存済みの古いものになり、動かないことがある
+    // （カレンダーを calendar/ に分けたときなど、ファイルの間の約束を変えた版）。そのときは、新しい Service Worker（sw.js。skipWaiting と clients.claim で
+    // このページを引き取る）に替わるのを待って1回だけ読み込み直す。替わったのが読み込みの途中（load より前）でも分かるよう、ここで先に見ておく
+    (() => {
+      const sw = navigator.serviceWorker;
+      let changed = false;
+      let mixed = false;
+      const reload = () => {
+        try {
+          if (sessionStorage.getItem("sm27-mixed") === "1") return; // 読み込み直しても直らなかったときに、繰り返さない
+          sessionStorage.setItem("sm27-mixed", "1");
+        } catch {
+          return;
+        }
+        location.reload();
+      };
+      sw?.addEventListener("controllerchange", () => {
+        changed = true;
+        if (mixed) reload();
+      });
+      addEventListener("load", async () => {
+        if (window.SM27_HOME && window.TT_UTIL?.dayInfo) {
+          try {
+            sessionStorage.removeItem("sm27-mixed"); // 正しく動いたら印を消す（次に約束を変えた版でも効くように）
+          } catch {}
+          return;
+        }
+        mixed = true;
+        // Service Worker がいない・すでに替わったなら、すぐ読み込み直す。前の版のままなら、新しい版を確かめに行き、替わるのを待つ
+        const reg = await sw?.getRegistration().catch(() => null);
+        if (!reg?.active || changed) return reload();
+        reg.update().catch(() => {});
+      });
+    })();
+  </script>
 </body>
 </html>

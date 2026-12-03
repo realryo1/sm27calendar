@@ -1,4 +1,4 @@
-/* カレンダー本体のスタイル。配色・フォント・背景・フッター・テーマ色は base.css */
+/* カレンダー本体のスタイル。配色・フォント・背景・フッター・テーマ色は ../base.css、日付のバーのボタンと曜日の色・サイドバーの大きさは枠と共通の ../nav.css（このファイルの後に読む） */
 :root {
   --col-logo-dark: #B87CAC; /* ロゴの濃い部分の色。--col-logo だと淡くて文字が読みにくいときに使う */
   --col-logo: #D4A8C0; /* 公式ロゴ（logo-header.webp）の主な色。base.css の配色ではなくこのサイトだけの色 */
@@ -178,12 +178,11 @@
 }
 .board__hint { display: none; margin: 4px 0 0; font-size: .7rem; text-align: center; opacity: .7; }
 
-/* 日付ジャンプ（タブではなくスクロール位置へのショートカット） */
-.day-nav {
-  display: flex;
-  align-items: stretch; /* 日付ボタンと市電ボタンで中身の高さが違っても、ボタンの高さをそろえる */
-  gap: 6px;
+/* 日付のバー（日付ボタンと「市電いまどこ」。ボタンの見た目は枠と共通の ../nav.css）。スマホのときだけここ（時間割の下端）に出し、2カラムでは枠のサイドバーに出す */
+@media (min-width: 641px) {
+  .board .day-nav { display: none; }
 }
+html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーなし）では出さない */
 .day-nav__title {
   margin: 0;
   padding: 15px 15px 0;
@@ -197,106 +196,18 @@
   color: var(--col-ink-primary);
   letter-spacing: .08em;
 }
-.day-chip {
-  flex: none;
-  display: inline-flex;
-  white-space: nowrap;
-  align-items: baseline;
-  gap: 4px;
-  padding: 4px 12px;
-  border: 2px solid var(--col-secondary-light);
-  border-radius: 999px;
-  background: var(--col-paper);
-  cursor: pointer;
-  transition: background .15s, color .15s, border-color .15s;
-}
-.day-chip:hover { background: var(--col-secondary-lighter); }
-.day-chip__date { font-family: var(--font-display); font-size: 1rem; line-height: 1.2; }
-.day-chip__week { font-family: var(--font-display); font-size: .62rem; color: var(--col-ink-primary); }
-.day-chip.is-active {
-  border-color: transparent;
-  color: var(--col-paper);
-  background: var(--brand-gradient) border-box; /* 透明の枠の下でグラデーションが繰り返されて縁が浮かないよう、枠まで含めて塗る */
-}
-/* ブラウザの翻訳などで極端に長い文字列になっても、枠からはみ出さず … で省略する */
-.day-chip--train {
-  max-width: 12em;
-  min-width: 0;
-  overflow: hidden;
-  text-decoration: none;
-  font-weight: 900;
-  font-size: .85rem;
-  color: var(--col-paper);
-  border-color: transparent;
-  background: #4F458F;
-}
-.day-chip--train .day-chip__label,
-.day-chip--train .day-chip__week {
-  display: block;
-  box-sizing: border-box;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.day-chip--train .day-chip__week { color: var(--col-secondary-light); }
-.day-chip--train:hover { background: #352d6b; }
-/* 日付ボタン：スマホは画面下部のボトムバー（日付ボタンと「市電いまどこ」）、それ以外は表の右下に浮かぶ角丸ウィンドウ */
-.day-chip {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  min-height: 46px;
-  border-radius: 14px;
-}
-.day-chip[data-day],
-.day-chip--train { flex: 1 1 0; min-width: 0; padding: 4px 2px; }
-.day-chip__date { font-size: 1.05rem; }
-.day-chip__week { display: block; font-size: .58rem; }
-.day-chip--train { font-size: .78rem; line-height: 1.2; letter-spacing: 0; max-width: none; }
-.day-chip--train .day-chip__label,
-.day-chip--train .day-chip__week { width: 100%; text-align: center; }
 @media (min-width: 641px) {
-  .day-nav {
-    position: absolute; /* .board 基準＝表の右下 */
-    right: 28px; /* 表の縦スクロールバーを避ける */
-    bottom: 20px;
-    z-index: 20;
-    width: min(360px, calc(100% - 44px)); /* 2カラムで時間割が狭いときは縮める（ボタンは flex で等分） */
-    padding: 8px;
-    border: 1px solid var(--col-secondary-light);
-    border-radius: 20px;
-    background: var(--col-paper);
-    box-shadow: 0 8px 24px rgb(79 69 143 / .25);
-  }
   .to-board { display: none; } /* 表は常に左に見えているので不要 */
 }
-/* 2カラムで画面の高さが低いとき（横向きのスマホ）：時間割の枠の中で日付ボタンが高さを使い切らないよう詰める */
+/* 2カラムで画面の高さが低いとき（横向きのスマホ）：上下の隙間を半分に */
 @media (min-width: 641px) and (max-height: 500px) {
   .board, .split { top: calc(var(--gap) / 2 + var(--safe-t)); height: calc(100svh - var(--gap) - var(--safe-t) - var(--safe-b)); height: calc(100dvh - var(--gap) - var(--safe-t) - var(--safe-b)); height: calc(var(--app-h, 100dvh) - var(--gap) - var(--safe-t) - var(--safe-b)); } /* 上下の隙間を半分に */
   .main { padding-top: calc(var(--gap) / 2 + var(--safe-t)); }
   .main__inner { height: calc(var(--app-h, 100dvh) - var(--gap) - var(--safe-t) - var(--safe-b)); }
-  /* 日付ボタンの基本の指定はこの後ろにあるので、.board を付けて優先させる */
-  .board .day-nav { bottom: 8px; padding: 4px; gap: 4px; }
-  .board .day-chip { min-height: 34px; }
-  .board .day-chip__date { font-size: .9rem; }
 }
 @media (max-width: 640px) {
   .board { padding-bottom: 0; }
   .board__hint { order: 2; margin: 4px 0; }
-  .day-nav {
-    order: 3;
-    flex-wrap: nowrap;
-    gap: 6px;
-    margin: 0;
-    padding: 8px 8px calc(8px + var(--safe-b));
-    border-top: 1px solid var(--col-secondary-lighter);
-    background: var(--col-paper);
-    box-shadow: 0 -6px 16px rgb(79 69 143 / .1);
-  }
 }
 /* タイトル（h1）は画面に出さず読み上げ用にだけ残す（日付帯の右端は更新・並べ替えのボタンと重なるので、サブタイトルは出さない） */
 .day-nav__title {
@@ -306,9 +217,6 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-@media (max-width: 360px) {
-  .day-chip--train { font-size: .68rem; }
 }
 
 /* ---------- Timetable grid ---------- */
@@ -550,8 +458,9 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   color: #fff;
   background: rgb(40 34 70 / .94);
   box-shadow: 0 6px 18px rgb(79 69 143 / .3);
-  animation: install-in .2s ease-out;
+  animation: toast-in .2s ease-out;
 }
+@keyframes toast-in { from { transform: translateY(16px); opacity: 0; } }
 /* 更新ボタンを指すしっぽ */
 .toast::before {
   content: "";
@@ -1664,347 +1573,33 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 
 
-/* ---------- インストール案内（PWA） ---------- */
-.install {
-  position: fixed;
-  left: calc(var(--gap) + var(--safe-l));
-  bottom: calc(var(--gap) + var(--safe-b));
-  z-index: 30;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 10px;
-  container: install / inline-size; /* 中の並べ方を、案内の幅で切り替える（下の @container） */
-  width: min(420px, calc(100% - var(--gap) * 2));
-  padding: 12px 10px 10px; /* 上の4pxは残り時間のバー */
-  overflow: hidden;
-  border-radius: 16px;
-  background: var(--col-paper);
-  box-shadow: 0 10px 30px rgb(79 69 143 / .3);
-  animation: install-in .3s ease-out;
-}
-.install[hidden] { display: none; }
-@keyframes install-in { from { transform: translateY(16px); opacity: 0; } }
-/* 上端の残り時間のバー：10秒で右から縮み、無くなったら閉じる（pwa.js が animationend で閉じる）。
-   マウスを乗せている間・中を操作している間は止める */
-.install::before,
-.install::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-}
-.install::before { background: var(--col-primary-light); }
-.install::after {
-  background: var(--col-ink-primary);
-  transform-origin: left;
-  animation: install-timer 10s linear forwards;
-}
-.install:is(:hover, :focus-within)::after { animation-play-state: paused; }
-@keyframes install-timer { to { transform: scaleX(0); } }
-/* 時間切れで閉じるときは、出てきたときの逆向きにフェードアウトする（pwa.js） */
-.install.is-leaving { animation: install-out .3s ease-in forwards; pointer-events: none; }
-@keyframes install-out { to { transform: translateY(16px); opacity: 0; } }
-/* アイコンの右に見出し、その下に本文と、本文の右下にインストールボタン。閉じるボタンは右上の角（pwa.js の .install__body は並べ方に関わらない） */
-.install__icon { grid-column: 1; grid-row: 1 / span 2; align-self: start; width: 44px; height: 44px; border-radius: 11px; }
-.install__body { display: contents; }
-.install__title { grid-column: 2 / -1; grid-row: 1; padding-right: 30px; margin: 0; font-size: 1rem; font-weight: 900; line-height: 1.3; white-space: nowrap; color: var(--col-primary-dark); }
-.install__text { grid-column: 2; grid-row: 2; margin: 2px 0 0; font-size: .82rem; line-height: 1.45; }
-.install__share { width: 1.1em; height: 1.1em; vertical-align: -.2em; color: #0a84ff; }
-.install__btn {
-  grid-column: 3;
-  grid-row: 2;
-  align-self: end;
-  justify-self: end;
-  padding: 5px 18px;
-  border: none;
-  border-radius: 999px;
-  font-weight: 900;
-  font-size: .85rem;
-  color: var(--col-paper);
-  background: var(--brand-gradient);
-  cursor: pointer;
-}
-/* 狭いスマホ（SE など幅375px）では、アイコン・文字・ボタンを少し小さくして、ボタンを本文の右に収める */
-@container install (max-width: 350px) {
-  .install__icon { width: 36px; height: 36px; border-radius: 9px; }
-  .install__text { font-size: .78rem; }
-  .install__btn { padding: 5px 12px; font-size: .8rem; }
-}
-/* それでも本文がボタンの左に収まらない幅（幅320pxのスマホ）では、ボタンを本文の下の右端に回す */
-@container install (max-width: 331px) {
-  .install__text { grid-column: 2 / -1; }
-  .install__btn { grid-column: 2 / -1; grid-row: 3; margin-top: 6px; }
-}
-.install__close {
-  position: absolute;
-  top: 12px;
-  right: 10px;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  border: none;
-  border-radius: 50%;
-  font-size: .95rem;
-  line-height: 1;
-  background: var(--col-secondary-lighter);
-  cursor: pointer;
-}
-/* スマホではボトムバーの上に出す */
-@media (max-width: 640px) {
-  .install { left: 8px; right: 8px; width: auto; bottom: calc(76px + var(--safe-b)); }
-}
-
-/* ---------- 引っ越しの案内（pwa.js。github.io で data.js の migrate.enabled のときだけ） ---------- */
-/* 画面を暗くして真ん中に出す。閉じればカレンダーはそのまま使える */
-.migrate {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
-  background: rgb(79 69 143 / .45);
-  animation: install-in .3s ease-out;
-}
-.migrate__card {
-  position: relative;
-  width: min(400px, 100%);
-  padding: 20px 18px 18px;
-  border-radius: 16px;
-  text-align: center;
-  background: var(--col-paper);
-  box-shadow: 0 10px 30px rgb(79 69 143 / .3);
-}
-.migrate__title { margin: 0 24px 8px; font-size: 1.05rem; font-weight: 900; line-height: 1.4; color: var(--col-primary-dark); }
-/* 今のアイコン ⇒ 新しいアイコン */
-.migrate__icons { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 12px; font-size: 1.3rem; font-weight: 900; color: var(--col-secondary); }
-.migrate__icons img { width: 56px; height: 56px; border-radius: 22%; box-shadow: 0 2px 8px rgb(79 69 143 / .25); }
-.migrate__text { margin: 0 0 14px; font-size: .88rem; line-height: 1.6; }
-.migrate__btn {
-  display: inline-block;
-  padding: 8px 24px;
-  border: 0;
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 900;
-  color: var(--col-paper);
-  text-decoration: none;
-  background: var(--brand-gradient);
-  cursor: pointer;
-}
-.migrate__url { margin: 0 0 12px; font-size: .8rem; line-height: 1.5; word-break: break-all; user-select: all; }
-.migrate__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 26px;
-  height: 26px;
-  margin: 0;
-  border: none;
-  border-radius: 50%;
-  font-size: .95rem;
-  line-height: 1;
-  background: var(--col-secondary-lighter);
-  cursor: pointer;
-}
-
-/* ---------- サイドバー（nav.js。html に .has-nav、切り替えボタンを出すとき（github.io 以外）は .has-views も付く） ---------- */
-/* PCは左上に浮かぶ縦のバー、スマホは画面の下のバー。切り替え先（.app-view）は iframe で、カレンダーの上に重ねる */
-.app-nav__item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  font-weight: 900;
-  line-height: 1.2;
-  letter-spacing: 0;
-  white-space: nowrap;
-  color: var(--col-ink);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background .15s, color .15s;
-}
-.app-nav__item:hover { background: var(--col-secondary-lighter); }
-.app-nav__item[aria-current="page"] {
-  color: var(--col-paper);
-  background: var(--brand-gradient);
-}
-.app-nav__icon {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-/* 隠している間も大きさを保つ（display: none で読み込むと、中のページが大きさ0で初期化される。nav.js） */
-.app-view {
-  position: fixed;
-  z-index: 25;
-  inset: 0;
-  padding-left: var(--nav-w); /* バーの裏まで広げ、バーの右端で背景が途切れないようにする */
-  background:
-    radial-gradient(circle at 10% 0%, var(--col-primary-light) 0, transparent 40%),
-    radial-gradient(circle at 100% 20%, var(--col-secondary-light) 0, transparent 35%),
-    var(--col-secondary-lighter); /* body::before と同じ背景 */
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .18s, visibility 0s .18s;
-}
-/* 外部ページ（運行情報など、embed.js で親の安全な余白を同期できない iframe）は、親側でパンチホール・ノッチを避ける。
-   グラデーションの中心を iframe の上端（--safe-t）に合わせて、境目に段差が出ないようにする */
-.app-view--ext {
-  padding: var(--safe-t) var(--safe-r) 0 max(var(--nav-w), var(--safe-l));
-  background:
-    radial-gradient(circle at 10% var(--safe-t), var(--col-primary-light) 0, transparent 40%),
-    radial-gradient(circle at 100% calc(20% + var(--safe-t)), var(--col-secondary-light) 0, transparent 35%),
-    var(--col-secondary-lighter);
-}
-.app-view.is-open { z-index: 26; visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .18s; }
-/* 次の表示がフェードインし終わるまで、不透明のまま下に残る（nav.js） */
-.app-view.is-behind { transition: opacity 0s .18s, visibility 0s .18s; }
-@media (prefers-reduced-motion: reduce) {
-  .app-view, .app-view.is-open { transition: none; }
-}
-.app-view__frame { display: block; width: 100%; height: 100%; border: 0; }
-/* 外部ページがオフラインで開けないときの表示（nav.js の fillExt）。地図のオフラインの表示（map.css の .gm-osm__off）と同じ */
-.app-view__off { height: 100%; display: grid; place-items: center; margin: 0; padding: 0 16px; font-size: .85rem; font-weight: 700; text-align: center; }
-.is-view-open { overflow: hidden; } /* 裏のカレンダーをスクロールさせない */
-/* バーの置き方は画面の幅だけで決める：
-   ・左に縦のバー：幅1024px以上
-   ・下に横のバー：それより狭いとき（スマホと、横幅が足りない2カラム。左に置くと幅を取りすぎる） */
+/* ---------- 枠のサイドバー（スマホは画面の下のバー）の分を空ける ---------- */
+/* このページ（iframe）は画面いっぱいに広がり、枠（../index.html）のバーはその上に重なる。
+   html の .has-nav は calendar/index.html が付け（github.io では付かない）、バーの大きさ（--nav-w・--nav-h）は枠と共通の ../nav.css で決める */
 @media (min-width: 1024px) {
-  .has-nav {
-    --nav-w: calc(var(--gap) + 68px + var(--safe-l)); /* 左の隙間＋バー（68px）＋左の安全な余白。時間割の左の隙間が、バーとの間になる */
-    --glass-btn: 60px; /* バーの中のボタンの大きさ（正方形。バーの幅68px − 左右の余白4px×2） */
-    --glass-radius: 22px;
-  }
   .has-nav body { padding-left: var(--nav-w); }
-  /* 切り替えボタンと日付ボタン（nav.js がここに移す）を、縦のガラスのバーにして並べる。
-     画面が低いときは、この中だけスクロールする（バーの影が切れないよう、外側の余白もこの中に含める） */
-  .app-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap);
-    width: calc(var(--nav-w) + var(--gap));
-    max-height: 100dvh;
-    padding: calc(var(--gap) + var(--safe-t)) var(--gap) calc(var(--gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l));
-    overflow-y: auto;
-    scrollbar-width: none;
-    pointer-events: none; /* 右の余白（時間割の上）は押せるように */
-  }
-  .app-nav::-webkit-scrollbar { display: none; }
-  /* 日付ボタンの枠：時間割の右下に浮かぶときの枠を外し、日付のバーと「市電いまどこ」を縦に並べる */
-  .app-nav .day-nav {
-    position: static;
-    flex-direction: column;
-    gap: var(--gap);
-    width: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .glass-bar { flex-direction: column; }
-  .glass-bar > :not(.glass-glider) { flex: none; height: var(--glass-btn); }
-  .app-nav__item { flex-direction: column; gap: 3px; font-size: .6rem; }
-  .app-nav__icon { width: 24px; height: 24px; }
-  /* 板は縦に動く */
-  .glass-glider {
-    right: 4px;
-    height: calc((100% - 8px) / var(--n, 1));
-    transform: translateY(calc(var(--i, 0) * 100%));
-  }
-  .is-pressed > .glass-glider { scale: 1.12 1.06; }
-  .is-dragging > .glass-glider { scale: 1.22 1.12; }
-  .has-nav .day-nav .day-chip--train { height: var(--glass-btn); padding: 0 2px; font-size: .66rem; }
-  .has-nav .day-chip--train .day-chip__label { white-space: normal; text-overflow: clip; } /* 幅が狭いので2行に折り返す */
 }
-@media (min-width: 1024px) and (max-height: 500px) {
-  .app-nav { padding-top: calc(var(--gap) / 2 + var(--safe-t)); padding-bottom: calc(var(--gap) / 2 + var(--safe-b)); }
-}
-/* 下に横のバー（スマホと、幅が1023px以下の2カラム）で共通 */
 @media (max-width: 1023px) {
-  .has-nav {
-    --nav-w: 0px;
-    /* ガラスのバーの高さと、バーどうし・画面の下端との間隔。ここを変えれば、下のバーの高さ・日付のバーの位置・
-       市電いまどこの大きさ・時間割の最後の余白なども合わせて変わる */
-    --glass-h: 50px;
-    --glass-gap: var(--gap); /* バーどうし・画面の下端・時間割との間 */
-    --glass-radius: 999px;
-    --nav-h: calc(var(--glass-h) + var(--glass-gap) * 2 + var(--safe-b));
-  }
-  /* 切り替えボタンが無いとき（github.io。precache.js の SM27_SITE が "pages"）は、日付のバーを画面の下端の近くまで下げる */
-  .has-nav:not(.has-views) { --nav-h: calc(var(--glass-gap) + var(--safe-b)); }
-  /* 切り替えボタンは画面の一番下（日付ボタンのバーの下）に固定する。会場一覧までスクロールしても残る。
-     背景は持たず、ガラスのバーだけを時間割・会場一覧・マップなどの上に直接重ねる（バーの外は下を押せる） */
-  .app-nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    display: flex;
-    justify-content: center;
-    gap: var(--gap);
-    height: var(--nav-h);
-    padding: var(--glass-gap) calc(var(--gap) + var(--safe-r)) calc(var(--glass-gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l));
-    pointer-events: none;
-  }
-  .glass-bar { flex: 1; min-width: 0; height: var(--glass-h); }
-  .glass-bar > :not(.glass-glider) { flex: 1 1 0; }
-  /* 切り替えボタンは、アイコンを上・文字を下にする */
-  .app-nav__item { flex-direction: column; gap: 1px; font-size: .62rem; }
-  .app-nav__icon { width: 18px; height: 18px; }
-  /* 板は横に動く */
-  .glass-glider {
-    bottom: 4px;
-    width: calc((100% - 8px) / var(--n, 1));
-    transform: translateX(calc(var(--i, 0) * 100%));
-  }
-  .is-pressed > .glass-glider { scale: 1.06 1.12; }
-  .is-dragging > .glass-glider { scale: 1.12 1.22; }
-  /* 日付ボタンのバーは時間割の下端に重ねる（枠・白い背景は持たない）。「市電いまどこ」は日付のバーの右に置く */
-  .has-nav .day-nav {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: var(--glass-gap);
-    z-index: 20;
-    width: auto;
-    padding: 0 calc(var(--gap) + var(--safe-r)) 0 calc(var(--gap) + var(--safe-l));
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    pointer-events: none; /* バーの外は時間割を押せる */
-  }
-  .has-nav .day-nav .day-chip--train {
-    flex: none;
-    height: var(--glass-h);
-    padding: 0 calc(var(--glass-h) * .28); /* 高さに合わせて左右の余白も変える */
-  }
-  .has-nav .day-chip--train .day-chip__label { overflow: visible; text-overflow: clip; }
   .has-nav body { padding-bottom: var(--nav-h); } /* フッターの最後が隠れないように */
 }
 /* スマホ（1カラム） */
 @media (max-width: 640px) {
+  /* 日付ボタンのバーは時間割の下端（下のバーの上）に重ねる（枠・白い背景は持たない）。「市電いまどこ」は日付のバーの右に置く */
+  .has-nav .day-nav {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--nav-h);
+    z-index: 20;
+    padding: 0 calc(var(--gap) + var(--safe-r)) 0 calc(var(--gap) + var(--safe-l));
+    pointer-events: none; /* バーの外は時間割を押せる */
+  }
   /* 時間割は画面の下端（下のバー・ホームバーの裏）まで伸ばし、日付ボタンのバーと案内（.board__hint）は下のバーの上に重ねる。
      バーのすぐ上で切ると、バーの裏に会場一覧の見出しが透けて見えた。100svh だと、iPhone でアドレスバーが縮んだときやホームバーの余白の分、
      時間割の下に会場一覧が見えた。高さは app.js が innerHeight から入れる（--app-h）。
      ページをスクロールすると、バーの裏に隠れていた時間割の最後の余白が日付のバーの下に空白として見えるが、
      スクロールに合わせて余白を縮めるとがくがく動いたので、空白のままにしている */
   .has-nav .board { height: var(--app-h, 100dvh); }
-  .has-nav .day-nav { bottom: var(--nav-h); }
   .has-nav .board__hint {
     position: absolute;
     left: 50%;
@@ -2022,7 +1617,6 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   }
   /* 重ねたバーの裏に隠れる分だけ、時間割の最後をさらに送れるようにする */
   .has-nav .tt-scroll { padding-bottom: calc(var(--nav-h) + var(--glass-h) + 32px); } /* 下のバー・日付のバー・案内の分 */
-  .has-nav .install { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); width: auto; bottom: calc(var(--nav-h) + var(--glass-h) + var(--glass-gap)); } /* 日付のバーのすぐ上（「二本指で〜」の案内には重ねる） */
   /* 「▲ カレンダーへ」は、画面の一番上で「市電いまどこ」がある位置・大きさにそろえる（色はいつものグラデーションのまま） */
   .has-nav .to-board {
     right: calc(var(--gap) + var(--safe-r));
@@ -2035,81 +1629,20 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
     -webkit-tap-highlight-color: transparent;
   }
   .has-nav .to-board[hidden] { display: flex; }
-  /* マップ・運行情報も画面の下端まで出し、下のバーを重ねる（向こうのページは ?embed=1 で下に余白を足す） */
-  .app-view { inset: 0; }
 }
-/* 幅が1023px以下の2カラム（横向きのスマホ・開いた折りたたみスマホ・縦向きのタブレット）：2カラムのまま、日付のバー・市電いまどこ・切り替えバーを
-   画面の下に横一列に並べる（日付のボタンは nav.js がバーの中に移す。日付は左の時間割に関わるので左）。
-   バーは内容に重ねず、時間割・会場一覧の下に置く（重ねると、横に長いバーが両方の列の下端を広く隠すため） */
+/* 幅が1023px以下の2カラム：枠の下の帯（日付のバー・市電いまどこ・切り替えバー）は内容に重ねず、時間割・会場一覧の下に置く
+   （重ねると、横に長いバーが両方の列の下端を広く隠すため） */
 @media (min-width: 641px) and (max-width: 1023px) {
-  /* 日付のボタンの枠は外し、日付のバー・市電いまどこ・切り替えバーを .app-nav に直接並べる。
-     2つのバーは、ボタンの数（nav.js の --n）に合わせて広げ、日付のボタンと切り替えボタンの幅をそろえる（基準の8pxはバーの左右の余白） */
-  .app-nav .day-nav { display: contents; }
-  .app-nav #dayNav,
-  .app-nav .day-chip--train { order: -1; }
-  .app-nav .glass-bar { flex: var(--n, 1) 1 8px; }
-  /* 2カラムの下の帯（Fold系・横向きスマホ・縦タブレット）は、上下の隙間を等幅（--glass-gap）にする（--safe-b を足すと下が開きすぎる）。
-     この幅では切り替えボタンが無くても日付のバーが帯に入るので、帯の高さは下げない（上の :not(.has-views) を打ち消す） */
-  .has-nav,
-  .has-nav:not(.has-views) { --nav-h: calc(var(--glass-h) + var(--glass-gap) * 2); }
-  /* 切り替えボタンが無いと日付のバーが帯いっぱいに伸びて横に長すぎるので、幅に上限を付けて中央に置く */
-  .has-nav:not(.has-views) .app-nav #dayNav { max-width: 400px; }
-  /* バーの帯はページの背景と同じ色で塗り、スクロールする会場一覧が裏に透けないようにする */
-  .app-nav { padding-bottom: var(--glass-gap); background: var(--col-secondary-lighter); }
   /* 時間割（と持ち手）は、バーの帯の上端まで（バーとの間は帯の上の余白） */
   .has-nav .board,
   .has-nav .split,
   .has-nav .main__inner { height: calc(var(--app-h, 100dvh) - var(--gap) - var(--nav-h) - var(--safe-t)); }
-  .has-nav .install { bottom: calc(var(--nav-h) + var(--gap)); }
-  /* マップ・運行情報もバーの帯の上まで。ただし向こうのページの下の隙間（2カラムで --gap。カレンダーの .board と同じ）は帯の裏に入れ、
-     内容の下端を時間割の下端とそろえる */
-  .app-view { inset: 0 0 calc(var(--nav-h) - var(--gap)) 0; }
 }
 @media (min-width: 641px) and (max-width: 1023px) and (max-height: 500px) {
   .has-nav .board,
   .has-nav .split,
   .has-nav .main__inner { height: calc(var(--app-h, 100dvh) - var(--gap) / 2 - var(--nav-h) - var(--safe-t)); }
 }
-/* ガラスのバーの共通部分（.glass-bar・.glass-glider）は base.css。ここではボタンの見た目だけ */
-/* 切り替えボタン（ガラスのバーの中）。選んでいるボタンは塗らず、文字の色と板で示す */
-.glass-bar .app-nav__item { border-radius: calc(var(--glass-radius) - 4px); }
-.glass-bar .app-nav__item:hover,
-.glass-bar .app-nav__item[aria-current="page"] { background: none; }
-.glass-bar .app-nav__item[aria-current="page"],
-.glass-bar .app-nav__item.is-hover { color: var(--col-ink-primary); }
-.is-dragging .app-nav__item[aria-current="page"]:not(.is-hover) { color: var(--col-ink); }
-.glass-bar .app-nav__item:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
-/* 日付のボタン（ガラスのバーの中）。今見ている日（.is-active）も塗らず、文字の色と板で示す */
-.glass-bar .day-chip { width: auto; min-height: 0; padding: 0; border: 0; border-radius: calc(var(--glass-radius) - 4px); background: none; }
-.glass-bar .day-chip:hover { background: none; }
-.glass-bar .day-chip.is-active,
-.glass-bar .day-chip.is-hover { color: var(--col-ink-primary); background: none; }
-.is-dragging .day-chip.is-active:not(.is-hover) { color: var(--col-ink); }
-.glass-bar .day-chip:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
-/* 「市電いまどこ」はガラスのバーの外の、独立したボタン（濃い色のすりガラス） */
-.has-nav .day-nav .day-chip--train {
-  flex: none;
-  border: 0;
-  border-radius: var(--glass-radius);
-  background: var(--glass-dark-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 2px 8px rgb(79 69 143 / .25);
-  pointer-events: auto;
-  -webkit-tap-highlight-color: transparent;
-}
-.has-nav .day-nav .day-chip--train:hover { filter: brightness(1.05); } /* ほしいものリストのボタン（goods/list.css の .gm-wishfab）と同じ */
-
-/* ---------- 曜日の色（平日は灰色、土曜は青、日曜は赤。:root の --col-weekday・--col-sat・--col-sun） ---------- */
-[data-wd="weekday"] { color: var(--col-weekday); }
-[data-wd="sat"] { color: var(--col-sat); }
-[data-wd="sun"] { color: var(--col-sun); }
-.day-chip.is-active [data-wd] { color: var(--col-paper); } /* グラデーションで塗った今の日（サイドバーが無いとき）は白で読めるように */
-/* ガラスのバー（塗らずに板で示す）では、今の日も曜日の色のまま */
-.glass-bar .day-chip.is-active [data-wd="weekday"] { color: var(--col-weekday); }
-.glass-bar .day-chip.is-active [data-wd="sat"] { color: var(--col-sat); }
-.glass-bar .day-chip.is-active [data-wd="sun"] { color: var(--col-sun); }
-
 /* 並べ替えモード：見出しの下のボタンで列を動かす */
 .tt.is-sorting .tt-col .ev,
 .tt.is-sorting .tt-col .ev-wait { pointer-events: none; }

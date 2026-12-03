@@ -182,6 +182,9 @@ function check(name, ok, detail = "") {
 }
 const SM27_CACHES = `(await caches.keys()).filter((k) => k.startsWith("sm27-"))`;
 const OWN_REG = `navigator.serviceWorker.getRegistration()`;
+// カレンダーは枠（index.html）の中の iframe（calendar/）
+const CAL = `document.querySelector(".app-home")?.contentDocument`;
+const CAL_READY = `!!${CAL}?.documentElement.classList.contains('is-ready')`;
 
 async function testApp(cdp) {
   console.log(`\n■ 新しいドメイン（:${APP_PORT}）`);
@@ -193,9 +196,16 @@ async function testApp(cdp) {
   check("OGP・Twitter のメタがある", await p.eval(`!!document.querySelector('meta[property="og:image"]') && !!document.querySelector('meta[name="twitter:card"]')`));
   check("マニフェストがあり、id が /", await p.eval(`(async () => { const l = document.querySelector('link[rel=manifest]'); if (!l) return false; const j = await (await fetch(l.href)).json(); return j.id === "/" && j.name.includes("非公式アプリ"); })()`));
   check("引っ越しの案内を出さない", !(await p.eval("!!document.querySelector('.migrate')")));
-  check("サイドバーを出す（has-views）", await p.eval("document.documentElement.classList.contains('has-views')"));
+  check("サイドバーを出す（has-nav）", await p.eval("document.documentElement.classList.contains('has-nav')"));
+  check("カレンダーを iframe（calendar/）で出し、サイドバーの分を空ける", await p.waitFor(`${CAL_READY} && ${CAL}.documentElement.classList.contains('has-nav')`));
+  check("2カラムの日付のバーがサイドバーにある", await p.eval(`document.querySelectorAll('.app-nav .day-nav [data-day]').length > 0`));
+  await p.eval(`document.querySelector('.app-nav [data-day="2027-02-06"]').click()`);
+  check("サイドバーの日付ボタンでカレンダーがその日へ移り、板も合う", await p.waitFor(`${CAL}.querySelector('#dayNav [data-day="2027-02-06"]').classList.contains('is-active') && document.querySelector('.app-nav [data-day="2027-02-06"]').classList.contains('is-active')`));
+  const cg = await Page.open(cdp, base + "calendar/?at=2027-02-06T12:00#2027-02-06", browserContextId);
+  check("calendar/ を直接開くと、引数と #日付 を持ったまま枠へ移る", await cg.waitFor(`location.pathname === "/" && location.search === "?at=2027-02-06T12%3A00" && location.hash === "#2027-02-06" && ${CAL_READY}`));
+  check("枠の引数と #日付 がカレンダーに渡る", await cg.eval(`(() => { const u = new URL(document.querySelector('.app-home').src); return u.searchParams.get('at') === "2027-02-06T12:00" && u.hash === "#2027-02-06"; })()`));
   check("Service Worker が入り、ページを制御する", await p.waitFor("navigator.serviceWorker.controller?.scriptURL || false"));
-  const cached = await p.waitFor(`(async () => { const k = ${SM27_CACHES}; const v = k.find((x) => /^sm27-v\\d+$/.test(x)); if (!v) return false; const c = await caches.open(v); return (await c.match(${JSON.stringify(base + "goods/index.html")})) && (await c.match(${JSON.stringify(base + "map/index.html")})) ? v : false; })()`, 30000);
+  const cached = await p.waitFor(`(async () => { const k = ${SM27_CACHES}; const v = k.find((x) => /^sm27-v\\d+$/.test(x)); if (!v) return false; const c = await caches.open(v); return (await c.match(${JSON.stringify(base + "calendar/index.html")})) && (await c.match(${JSON.stringify(base + "goods/index.html")})) && (await c.match(${JSON.stringify(base + "map/index.html")})) ? v : false; })()`, 30000);
   check("カレンダー・グッズ・マップをキャッシュに保存（" + cached + "）", cached);
   check("画像のキャッシュ（sm27-img）がある", await p.waitFor(`(await caches.keys()).includes("sm27-img")`));
 
@@ -204,22 +214,22 @@ async function testApp(cdp) {
 
   state.appDown = true;
   await p.reload().catch(() => {});
-  check("オフラインで読み込み直しても表示できる", await p.waitFor("document.documentElement.classList.contains('is-ready') && document.querySelector('#tt').children.length > 0"));
+  check("オフラインで読み込み直しても表示できる", await p.waitFor(`${CAL_READY} && ${CAL}.querySelector('#tt').children.length > 0`));
   await p.goto(base + "?view=goods").catch(() => {});
   check("オフラインでグッズ（?view=goods）も表示できる", await p.waitFor(`(() => { const f = [...document.querySelectorAll('iframe')].find((x) => x.src.includes('goods/')); return !!f?.contentDocument?.querySelector('#gdFooter')?.textContent; })()`));
   state.appDown = false;
 
   await p.goto(base);
-  await p.waitFor("document.documentElement.classList.contains('is-ready')");
-  await p.eval("document.querySelector('[data-refresh]').click()");
-  const refreshed = await p.waitFor(`document.body.innerText.includes("更新に成功しました")`, 30000);
+  await p.waitFor(CAL_READY);
+  await p.eval(`${CAL}.querySelector('[data-refresh]').click()`);
+  const refreshed = await p.waitFor(`!!${CAL}?.body.innerText.includes("更新に成功しました")`, 30000);
   check("更新ボタンで更新できる", refreshed);
   // 更新したそのページは制御されない（ブラウザの仕様の範囲。以前からの動き）。次に開いたときに制御されることを確かめる
   const back = await p.waitFor(`(async () => (await ${SM27_CACHES}).some((k) => /^sm27-v\\d+$/.test(k)) && !!(await navigator.serviceWorker.getRegistration())?.active)()`, 30000);
   check("更新のあと Service Worker が入り直し、キャッシュが戻る", back);
   await p.reload();
   check("更新のあと次に開くと Service Worker が制御する", await p.waitFor("!!navigator.serviceWorker.controller"));
-  const errs = [...p.errors, ...g.errors].filter((e) => !/net::ERR_|Failed to fetch|fonts\.g/.test(e));
+  const errs = [...p.errors, ...g.errors, ...cg.errors].filter((e) => !/net::ERR_|Failed to fetch|fonts\.g/.test(e));
   check("コンソールにエラーが無い（オフライン中の取得失敗は除く）", errs.length === 0, errs.slice(0, 3).join(" / "));
   await cdp.send("Target.disposeBrowserContext", { browserContextId });
 }
@@ -230,7 +240,7 @@ async function testPagesFresh(cdp) {
   const { browserContextId } = await cdp.send("Target.createBrowserContext");
   const base = `http://127.0.0.1:${PAGES_PORT}/sm27calendar/`;
   const p = await Page.open(cdp, base, browserContextId);
-  await p.waitFor("document.documentElement.classList.contains('is-ready')");
+  await p.waitFor(CAL_READY);
   await sleep(2000);
   await checkPagesPage(p);
   check("Service Worker を登録しない", !(await p.eval(`!!(await ${OWN_REG})`)));
@@ -250,7 +260,7 @@ async function checkPagesPage(p) {
   check("canonical が新しいドメイン", await p.eval(`document.querySelector('link[rel=canonical]').href === ${JSON.stringify(APP_URL)}`));
   check("マニフェストが無い（リンク無し・404）", await p.eval(`!document.querySelector('link[rel=manifest]') && (await fetch("manifest.webmanifest")).status === 404`));
   check("インストールの案内を出さない", await p.eval(`!document.querySelector('.install:not([hidden])')`));
-  check("サイドバーを出さない", await p.eval(`!document.documentElement.classList.contains('has-views')`));
+  check("サイドバー・日付のバーを出さない", await p.eval(`!document.documentElement.classList.contains('has-nav') && !document.querySelector('.app-nav') && getComputedStyle(${CAL}.querySelector('.day-nav')).display === "none"`));
   check("sw.js は解除用", await p.eval(`(await (await fetch("sw.js", { cache: "no-store" })).text()).includes("registration.unregister")`));
 }
 
@@ -273,9 +283,12 @@ async function testPagesUpgrade(cdp) {
   const done = await p.waitFor(`(async () => !(await ${OWN_REG}) && (await ${SM27_CACHES}).length === 0 && !!document.querySelector('.migrate'))()`, 30000);
   check("1回の読み込み直しで、登録の解除・キャッシュの削除・新しい版の表示まで進む", done);
   check("解除用の sw.js がページを読み込み直した（ナビゲーション2回以上）", p.navs - before >= 2, `${p.navs - before}回`);
-  // 差し替えの瞬間は、前の版のキャッシュのページ（マニフェストのリンクあり）が一度出るので、マニフェストの 404 が出る。ここまでのエラーはそれだけのはず
+  // 差し替えの瞬間は、前の版のキャッシュのページ（マニフェストのリンクあり）が一度出るので、マニフェストの 404 が出る。
+  // また、読み込み直し（no-cache）でページだけ新しく、util.js・nav.js などは前の版の Service Worker が返す古いものになるので、新旧の混在のエラーも出る
+  // （index.html の「版の混在」の読み込み直しと、解除用の sw.js の読み込み直しで直る）。ここまでのエラーはそれだけのはず
   const transit = p.errors.splice(0);
-  check("差し替えの瞬間のエラーは、前の版のページが出すマニフェストの 404 だけ", transit.every((e) => /404.*manifest\.webmanifest/.test(e)), transit.join(" / "));
+  const mixed = (e) => /404.*manifest\.webmanifest/.test(e) || /\/sm27calendar\/(nav|refresh|calendar\/app)\.js/.test(e);
+  check("差し替えの瞬間のエラーは、マニフェストの 404 と新旧のファイルの混在だけ", transit.every(mixed), transit.join(" / "));
   check("同じオリジンの運行情報の PWA とキャッシュは残る", await hd.eval(`(async () => !!(await navigator.serviceWorker.getRegistration())?.active && (await caches.keys()).includes("hd-test"))()`));
   await checkPagesPage(p);
 
@@ -283,9 +296,9 @@ async function testPagesUpgrade(cdp) {
   await sleep(2000);
   check("もう一度開いても Service Worker・キャッシュが戻らない", !(await p.eval(`!!(await ${OWN_REG})`)) && (await p.eval(SM27_CACHES)).length === 0);
 
-  await p.waitFor("document.documentElement.classList.contains('is-ready')");
-  await p.eval("document.querySelector('[data-refresh]').click()");
-  check("更新ボタンで更新できる", await p.waitFor(`document.body.innerText.includes("更新に成功しました")`, 30000));
+  await p.waitFor(CAL_READY);
+  await p.eval(`${CAL}.querySelector('[data-refresh]').click()`);
+  check("更新ボタンで更新できる", await p.waitFor(`!!${CAL}?.body.innerText.includes("更新に成功しました")`, 30000));
   await sleep(1500);
   check("更新のあともキャッシュ（sm27-）・登録が無い", !(await p.eval(`!!(await ${OWN_REG})`)) && (await p.eval(SM27_CACHES)).length === 0);
   check("更新のあとも運行情報の PWA とキャッシュは残る", await hd.eval(`(async () => !!(await navigator.serviceWorker.getRegistration())?.active && (await caches.keys()).includes("hd-test"))()`));

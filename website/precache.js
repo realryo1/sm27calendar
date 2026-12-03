@@ -1,24 +1,32 @@
 // 公開先。デプロイ時に tools/split-sites.sh が書き換える（"app"：新しいドメイン（Vercel）、"pages"：github.io）。手元は "dev"。
-// index.html（マニフェスト）・nav.js（サイドバー）・pwa.js（PWA と引っ越しの案内）・app.js（更新ボタン）が見る。index.html では最初に読み込む。
+// index.html（マニフェスト）・nav.js（サイドバー）・pwa.js（PWA と引っ越しの案内）・refresh.js（更新ボタン）・calendar/index.html（サイドバーの分を空けるか）が見る。index.html では最初に読み込む。
 // github.io は PWA を外している（保存はしない）が、更新ボタンが取得する一覧としてこのファイルを使う
 self.SM27_SITE = "dev";
 
 // オフライン用に保存するファイルの一覧（sw.js と、更新ボタンの取得対象で共用）
 // ファイルを追加・削除したときはここを更新し、sw.js の VERSION を上げる。
 self.PRECACHE = [
+  // アプリの枠（サイドバー・更新・PWA）
   "./",
   "index.html",
   "base.css",
-  "style.css",
+  "nav.css",
+  "app.css",
   "precache.js",
   "util.js",
   "data.js",
   "nav.js",
-  "app.js",
-  "train.js",
-  "train-view.js",
+  "refresh.js",
   "pwa.js",
   "manifest.webmanifest",
+  // カレンダー（calendar/。枠の中の iframe。安全な余白の同期は goods/embed.js を使う）
+  "calendar/",
+  "calendar/index.html",
+  "calendar/style.css",
+  "calendar/app.js",
+  "calendar/train-view.js",
+  "train.js",
+  "goods/embed.js",
 ];
 
 // 画像の一覧（{ パス: 版 }）。コードとは別の長持ちのキャッシュ（sm27-img）に持ち、更新ボタンでも版が同じなら取り直さない。
@@ -44,7 +52,6 @@ self.PRECACHE_GOODS = [
   "goods/common.css",
   "goods/list.css",
   "goods/goods.css",
-  "goods/embed.js",
   "goods/data-2027.js",
   "goods/data-2026fix.js",
   "goods/goodslist.js",
