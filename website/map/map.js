@@ -26,6 +26,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const $ = (id) => document.getElementById(id);
   const { esc, glassBar } = window.TT_UTIL; // 共通の ../assets/js/util.js
   const r1 = (n) => Math.round(n * 10) / 10;
+  const rad = (deg) => (deg * Math.PI) / 180;
+  // 点 [x, y] を原点のまわりに deg 度、右回り（画面の向き。y は下向き）に回す
+  const spin = ([x, y], deg) => {
+    const c = Math.cos(rad(deg));
+    const s = Math.sin(rad(deg));
+    return [x * c - y * s, x * s + y * c];
+  };
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   const narrow = matchMedia("(max-width: 640px)"); // スマホの幅（開いたときの拡大に使う）
 
@@ -113,7 +120,10 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // マップを右へ90度ずつ回す（rot は回した回数。0〜3）。絵を回すのではなく、データの座標を回してから描くので、文字は立ったまま。
   // 大きくしたブース（grownOf）は回す前のもので計算して一緒に回す（広げる向きが変わらないように）。
   // 横に長かった売り場が縦長になり、名前が横書きで収まらないとき（エスカレーターなど）は縦書きにする（vert）
+  // 二本指で回した角度は rot×90 + tilt。tilt（度、右回り）は 90度ずつに入らない残りで、絵（.gm-plate）ごと傾けるので文字も傾く。
+  // 45度を超えたら rot を1つ進めて描き直す（文字がその向きで立ち直る。twist）
   let rot = 0;
+  let tilt = 0;
   const turnedCache = new WeakMap();
   const ARROWS = "↑→↓←"; // 右へ90度ずつ回した順
   function turned(f, q) {
@@ -336,7 +346,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // フロアの地の色（bg）は、マップの台（.gm-map）の地にも使う（map.css）
     if (floor.bg) $map.style.setProperty("--gm-bg", floor.bg);
     else $map.style.removeProperty("--gm-bg");
-    $map.innerHTML = `<div class="gm-canvas${pending ? " is-pending" : ""}">${mapSvg(shown)}<div class="gm-minis" aria-hidden="true">${labelsHtml(shown)}${minisHtml(shown)}</div>${pending}</div>`;
+    $map.innerHTML = `<div class="gm-canvas${pending ? " is-pending" : ""}"><div class="gm-plate">${mapSvg(shown)}<div class="gm-minis" aria-hidden="true">${labelsHtml(shown)}${minisHtml(shown)}</div></div>${pending}</div>`;
     sizeMap();
     // 画像の出典（images の credit・source）：左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。無いフロアでは出さない
     const credits = (floor.images ?? []).filter((im) => im.credit);
@@ -378,14 +388,33 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 帯の高さを .gm-mapbox の --gm-tools-h に入れる（.gm-map の padding-bottom に使う）
   const $tools = document.querySelector(".gm-maptools");
   new ResizeObserver(() => $("gmMapbox").style.setProperty("--gm-tools-h", `${$tools.offsetHeight}px`)).observe($tools);
+  // 傾けたマップがちょうど収まる四角（マップの単位）。90度ずつ回した分は shown.view の縦横に入っている
+  const boundOf = () => {
+    const [, , vw, vh] = shown.view;
+    const c = Math.abs(Math.cos(rad(tilt)));
+    const s = Math.abs(Math.sin(rad(tilt)));
+    return [vw * c + vh * s, vw * s + vh * c];
+  };
+  // 1倍は、傾けたマップ全体が見えている範囲に収まる大きさ（回した角度だけで決まり、45度で描き直しても変わらない）
+  const fitOf = (w = innerW(), hh = innerH()) => {
+    const [bw, bh] = boundOf();
+    return Math.min(w / bw, hh / bh);
+  };
+  let unit = 1; // マップの1単位の、画面での px
   function sizeMap(w = innerW(), hh = innerH()) {
     const $canvas = $map.firstElementChild;
     if (!$canvas) return;
     const [, , vw, vh] = shown.view;
-    const fit = Math.min(w / vw, hh / vh);
-    const u = fit * zoom; // マップの1単位の、画面での px
-    $canvas.style.width = `${vw * u}px`;
-    $canvas.style.height = `${vh * u}px`;
+    const [bw, bh] = boundOf();
+    const u = (unit = fitOf(w, hh) * zoom);
+    $canvas.style.width = `${bw * u}px`;
+    $canvas.style.height = `${bh * u}px`;
+    const $plate = $canvas.firstElementChild;
+    $plate.style.width = `${vw * u}px`;
+    $plate.style.height = `${vh * u}px`;
+    $plate.style.left = `${((bw - vw) * u) / 2}px`;
+    $plate.style.top = `${((bh - vh) * u) / 2}px`;
+    $plate.style.transform = tilt ? `rotate(${tilt}deg)` : "";
     $map.style.setProperty("--u", u);
     const tilePx = u * tileOf(floor)[0];
     $map.classList.toggle("is-detail", tilePx >= DETAIL);
@@ -415,15 +444,52 @@ window.GM_MAP = (D, L, { onActivate }) => {
       .querySelectorAll("[data-zoom]")
       .forEach((b) => (b.disabled = b.dataset.zoom === "in" ? zoom >= ZOOM.max : zoom <= ZOOM.min));
   }
-  // 枠の中で、マップ上の点 (x, y)（viewBox の座標）をまん中に出す
+  // 画面の位置とマップの位置の変換。マップの位置は、回す前のフロア（floor.view）のまん中からの位置（マップの単位）で表す（回しても変わらない）。
+  // 画面では、台（.gm-canvas）のまん中から、rot×90 + tilt 度回して unit 倍したところにある
+  const canvasMid = () => {
+    const r = $map.firstElementChild.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  const toMap = (sx, sy) => {
+    const [cx, cy] = canvasMid();
+    return spin([(sx - cx) / unit, (sy - cy) / unit], -(rot * 90 + tilt));
+  };
+  const toScreen = (p) => {
+    const [cx, cy] = canvasMid();
+    const [dx, dy] = spin(p, rot * 90 + tilt);
+    return [cx + dx * unit, cy + dy * unit];
+  };
+  // マップの位置 p を画面の (sx, sy) に出すスクロールの位置
+  const scrollFor = (p, sx, sy) => {
+    const [x, y] = toScreen(p);
+    return { left: $map.scrollLeft + x - sx, top: $map.scrollTop + y - sy };
+  };
+  const seenMid = () => {
+    const m = seenRect();
+    return [m.left + m.width / 2, m.top + m.height / 2];
+  };
+  // 枠の中で、マップ上の点 (x, y)（今描いている shown.view の座標）をまん中に出す
   function centerOn([x, y], smooth = false) {
     const [vx, vy, vw, vh] = shown.view;
-    const r = $map.firstElementChild.getBoundingClientRect();
-    const m = seenRect();
-    const left = $map.scrollLeft + r.left - m.left + ((x - vx) / vw) * r.width - m.width / 2;
-    const top = $map.scrollTop + r.top - m.top + ((y - vy) / vh) * r.height - m.height / 2;
+    const p = spin([x - vx - vw / 2, y - vy - vh / 2], -rot * 90);
     anchored = false;
-    $map.scrollTo({ left, top, behavior: smooth ? behavior : "auto" });
+    $map.scrollTo({ ...scrollFor(p, ...seenMid()), behavior: smooth ? behavior : "auto" });
+  }
+  // 回した角度を deg（rot×90 + tilt）にする。90度ずつの分が45度を超えて変わったら描き直す。
+  // 45度の前後で指がふらついても描き直しをくり返さないよう、変えるのは TWIST 度を超えたときだけ
+  const TWIST = 48;
+  function twist(deg) {
+    let t = deg - rot * 90;
+    t -= Math.round(t / 360) * 360; // -180〜180
+    if (Math.abs(t) > TWIST) {
+      const q = Math.round(deg / 90);
+      rot = ((q % 4) + 4) % 4;
+      t = deg - q * 90;
+      tilt = t;
+      renderMap();
+      return;
+    }
+    tilt = t;
   }
   // スマホ（1カラム）は、ブース名が出る大きさ（NAMED）まで拡大して開き、右下に寄せる（左端の売り場はあえて見切れさせる）。
   // 枠が広くて、いちばん左のブースの列とその左の売り場の端まで入るなら、そこまで入る大きさにする（左にも売り場があるとわかるように）。2カラムと、回しているとき（autoRot で回したときも）は全体
@@ -466,24 +532,30 @@ window.GM_MAP = (D, L, { onActivate }) => {
     if (anchored) toCorner();
   }).observe($map);
 
-  // 二本指で拡大縮小（カレンダーの時間割と同じ操作）。指の間の内容が動かないように、枠の中のスクロールで合わせる
+  // 二本指で拡大縮小（カレンダーの時間割と同じ操作）と回転。指の間の内容が指についてくるように、枠の中のスクロールで合わせる。
+  // 回転は、拡大縮小のつもりで指の角度が少しずれても回らないよう、指の向きが SNAP 度変わってから始める（始めたらその角度から指に合わせる）
+  const SNAP = 12;
   let pinch = null;
   // このマップの上で始まった指だけ（ev.touches は画面全体の指。一覧の指を数えると、別の列の指でピンチになってしまう）
   const mine = (ev) => [...ev.touches].filter((t) => $map.contains(t.target));
   const spread = (t) => ({
     d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY),
+    a: (Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX) * 180) / Math.PI,
     x: (t[0].clientX + t[1].clientX) / 2,
     y: (t[0].clientY + t[1].clientY) / 2,
   });
+  // 指の向きの変化（度。-180〜180）
+  const turnOf = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;
   $map.addEventListener(
     "touchstart",
     (ev) => {
-      if (mine(ev).length !== 2) return;
+      if (mine(ev).length !== 2 || turning) return;
       drag = null; // 1本指の移動から、ピンチに切り替える
       anchored = false;
+      cancelAnimationFrame(straight);
       const s = spread(mine(ev));
-      const m = $map.getBoundingClientRect();
-      pinch = { s, zoom, left: $map.scrollLeft, top: $map.scrollTop, ax: s.x - m.left, ay: s.y - m.top, raf: 0 };
+      // 指の間にあるマップの位置・そのときの大きさ・角度
+      pinch = { s, p: toMap(s.x, s.y), unit, deg: rot * 90 + tilt, a0: null, raf: 0 };
     },
     { passive: true }
   );
@@ -496,12 +568,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
       cancelAnimationFrame(pinch.raf);
       pinch.raf = requestAnimationFrame(() => {
         if (!pinch || pinch.s.d < 20) return;
-        zoom = clampZoom((pinch.zoom * s.d) / pinch.s.d);
-        const k = zoom / pinch.zoom;
-        const m = $map.getBoundingClientRect();
+        if (pinch.a0 == null && Math.abs(turnOf(pinch.s.a, s.a)) >= SNAP) pinch.a0 = s.a;
+        if (pinch.a0 != null) twist(pinch.deg + turnOf(pinch.a0, s.a));
+        zoom = clampZoom((pinch.unit * s.d) / pinch.s.d / fitOf());
         sizeMap();
-        $map.scrollLeft = (pinch.left + pinch.ax) * k - (s.x - m.left);
-        $map.scrollTop = (pinch.top + pinch.ay) * k - (s.y - m.top);
+        const to = scrollFor(pinch.p, s.x, s.y);
+        $map.scrollLeft = to.left;
+        $map.scrollTop = to.top;
       });
     },
     { passive: false }
@@ -631,6 +704,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const f = D.floors.find((x) => key in x.booths || x.areas.some((a) => a.spot === key));
     if (f && f !== floor) {
       floor = f;
+      unTilt();
       renderMap();
       initialZoom();
     }
@@ -814,7 +888,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     else if (k === "out") lmap.zoomOut();
     else if (k === "fit") {
       const [w, s, e, n] = D.osm.bbox;
-      lmap.fitBounds([[w, s], [e, n]], { padding: 8 });
+      lmap.fitBounds([[w, s], [e, n]], { padding: 8, bearing: 0 });
     } else if (k === "geo") locate(b);
   });
   // 現在地：追い始めるときは、先に位置を1回取り、保存する範囲（tiles.js の拡大率14のタイル）の外なら確かめてから動かす
@@ -871,13 +945,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $osm.innerHTML = "";
     const ML = window.maplibregl;
     const [w, s, e, n] = D.osm.bbox;
-    // 向きは北が上のまま（回さない・傾けない）。ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。左上の出典のリンクは MapLibre の既定で新しいタブ
+    // 回すのは二本指だけ（マウスの右ドラッグ・キーボードでは回さない。傾けない）。地名は MapLibre が読める向きに保つ。「全体」で北が上に戻る。
+    // ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。左上の出典のリンクは MapLibre の既定で新しいタブ
     lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false });
     // 出典（OpenStreetMap などの表示が条件）：左上に、初めから「i」だけに畳んで置く（押すと開く）。下は帯に、右上はほかと重なるため
     const attrib = new ML.AttributionControl({ compact: true });
     lmap.addControl(attrib, "top-left");
     lmap.once("load", () => attrib._container?.classList.remove("maplibregl-compact-show"));
-    lmap.touchZoomRotate.disableRotation();
     lmap.keyboard.disableRotation();
     // 現在地：帯の「現在地」を押すと位置情報の許可を求め、青い点（と精度の円）を出して追う（追っているあいだはボタンを押した色）。地図を動かすと追うのをやめる。
     // 位置は端末の中だけで使い、送らない。MapLibre のボタンは隠す（map.css）
@@ -947,6 +1021,10 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const $label = el.querySelector(".gm-train__label");
     const REST = { name: "雪ミク電車はお休み中", at: [43.03044406507684, 141.3363421890199] };
     let marker = null;
+    // ▲の向きは、北からの向き（north）から地図を回した分（bearing）を引く
+    let north = 0;
+    const aim = () => $dir.style.setProperty("rotate", `${(north - lmap.getBearing()).toFixed(0)}deg`);
+    lmap.on("rotate", aim);
     return () => {
       const now = parseAt() ?? nowJST();
       const type = dayType(now.dateId);
@@ -967,8 +1045,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
       // 進行方向の▲：少し先の位置との向き（北から時計回り）。外回りは停留場の番号が増える向き、内回りは減る向き
       const wrap = (p) => ((p % N) + N) % N;
       const ahead = latlngAt(wrap(loc.pos + (T[type].direction === "outer" ? 0.05 : -0.05)));
-      const deg = (Math.atan2((ahead[1] - at[1]) * K, ahead[0] - at[0]) * 180) / Math.PI;
-      $dir.style.setProperty("rotate", `${deg.toFixed(0)}deg`);
+      north = (Math.atan2((ahead[1] - at[1]) * K, ahead[0] - at[0]) * 180) / Math.PI;
+      aim();
     };
   }
   setInterval(() => osm && !document.hidden && trainTick?.(), 15000);
@@ -996,6 +1074,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     setOsm(false);
     if (f !== floor) {
       floor = f;
+      unTilt();
       renderMap();
       initialZoom();
     }
@@ -1006,19 +1085,48 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 回すあいだは文字を消し、TURN ms かけて回してから文字を出す（map.css の .is-turning）。
   // 縦横が入れ替わると枠に収まる大きさ（1倍）も変わるので、先に回したデータで描き直し、その絵に「回す前の向き・大きさ・位置」に見える変形をかけてから、
   // 変形を外していく（回転と拡大縮小が一緒に滑らかに動く）
+  // 二本指で傾けているとき（tilt）は、まず傾きを戻して 90度ずつの向きにそろえる（枠のまん中を軸に TURN ms かけて）
   const TURN = 375; // 0.3秒の0.8倍速
   let turning = 0;
+  let straight = 0;
+  // フロアを開き直したときは、傾きを戻す（90度ずつの向きは autoRot が決める）
+  const unTilt = () => {
+    cancelAnimationFrame(straight);
+    pinch = null;
+    tilt = 0;
+  };
+  function straighten() {
+    const [sx, sy] = seenMid();
+    const p = toMap(sx, sy);
+    const from = tilt;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = behavior === "auto" ? 1 : Math.min(1, (now - t0) / TURN);
+      tilt = from * Math.pow(1 - k, 3); // easeOutCubic
+      sizeMap();
+      const to = scrollFor(p, sx, sy);
+      $map.scrollLeft = to.left;
+      $map.scrollTop = to.top;
+      if (k < 1) straight = requestAnimationFrame(step);
+      else setZoom(zoom); // ボタンの状態を合わせる
+    };
+    cancelAnimationFrame(glide);
+    anchored = false;
+    straight = requestAnimationFrame(step);
+  }
   function turnMap() {
     if (turning) return; // 回している途中は、絵に変形がかかっていて位置を測れない
+    cancelAnimationFrame(straight);
+    if (Math.abs(tilt) >= 0.5) return straighten();
     const r0 = $map.firstElementChild.getBoundingClientRect();
     const m = seenRect();
-    const cx = Math.min(1, Math.max(0, (m.left + m.width / 2 - r0.left) / r0.width));
-    const cy = Math.min(1, Math.max(0, (m.top + m.height / 2 - r0.top) / r0.height));
-    const [vx, vy, vw, vh] = shown.view;
+    const p = toMap(...seenMid());
+    tilt = 0;
     rot = (rot + 1) % 4;
     renderMap();
-    // 回す前の (x, y) は、回したあと (vx + vy + vh - y, vy + x - vx) に来る
-    centerOn([vx + vh * (1 - cy), vy + vw * cx]);
+    const to = scrollFor(p, ...seenMid());
+    $map.scrollLeft = to.left;
+    $map.scrollTop = to.top;
     if (behavior === "auto") return; // 動きを減らす設定では、すぐ切り替える
     cancelAnimationFrame(glide);
     $map.classList.add("is-turning");

@@ -125,7 +125,7 @@ body { height: 100%; overflow: hidden; }
   :is(.gm-zoom, .gm-osmtools) { gap: 3px; }
   :is(.gm-zoom, .gm-osmtools) button { min-width: 32px; padding: 0 7px; }
 }
-/* 拡大したら、この枠の中を縦横にスクロールして見る。移動（1本指）と拡大縮小（二本指）は map.js が自前で行うので、ブラウザのタッチ操作は止める
+/* 拡大したら、この枠の中を縦横にスクロールして見る。移動（1本指）と拡大縮小・回転（二本指）は map.js が自前で行うので、ブラウザのタッチ操作は止める
    （ブラウザのスクロールは動き始めの向きで縦か横に固定され、斜めに動かないため）。
    マップが枠より小さいときは、まん中に置く（margin: auto。スクロールの始まりがずれないよう、place-items ではなくこれを使う） */
 .gm-map {
@@ -397,12 +397,15 @@ body { height: 100%; overflow: hidden; }
 .gm-area:focus { outline: none; }
 .gm-tile:focus-visible rect,
 .gm-area:focus-visible rect { stroke: var(--col-link); stroke-width: 4; }
-/* マップの絵と、拡大したときのブースの中身を重ねる台（大きさは map.js の sizeMap が入れる。--u はマップの1単位の画面での px） */
+/* マップの絵と、拡大したときのブースの中身を重ねる板（.gm-plate）と、それを載せる台（.gm-canvas）。
+   二本指で回した角度のうち、90度ずつの分はデータを回して描き、残り（±45度まで）は板を傾ける。台は傾けた板がちょうど収まる大きさ（スクロールの範囲）で、板はそのまん中。
+   大きさと傾きは map.js の sizeMap が入れる。--u はマップの1単位の画面での px */
 .gm-canvas { position: relative; flex: none; margin: auto; }
-.gm-canvas svg { display: block; width: 100%; height: 100%; }
+.gm-plate { position: absolute; }
+.gm-plate svg { display: block; width: 100%; height: 100%; }
 .gm-minis { position: absolute; inset: 0; pointer-events: none; }
-/* ブースの配置が未発表のフロア（データの pending）：絵をぼかし、まん中に「準備中」 */
-.gm-canvas.is-pending > svg { filter: blur(3px); }
+/* ブースの配置が未発表のフロア（データの pending）：絵をぼかし、まん中に「準備中」（傾けない） */
+.gm-canvas.is-pending .gm-svg { filter: blur(3px); }
 .gm-pending {
   position: absolute;
   inset: 0;
