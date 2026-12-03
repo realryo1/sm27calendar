@@ -2,7 +2,7 @@
 // 品の行・タグ・ブースのカード・公式物販のカード・売り場の記載なしのカード・カードの開け閉めを作る。
 // 使い方：const L = window.GM_LIST(window.GM_DATA, { boothNo })。boothNo(b) はカードの見出しのブースの番号の HTML（マップでそのブースを示すボタン。カードを作らない会場マップは省く）
 window.GM_LIST = (D, { boothNo = () => "" } = {}) => {
-  const { esc } = window.TT_UTIL; // カレンダーの ../util.js
+  const { esc } = window.TT_UTIL; // 共通の ../assets/js/util.js
 
   // 一覧の文言（年に関係しないもの）
   const TEXT = {

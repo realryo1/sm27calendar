@@ -1,4 +1,4 @@
-/* カレンダー本体のスタイル。配色・フォント・背景・フッター・テーマ色は ../base.css、日付のバーのボタンと曜日の色・サイドバーの大きさは枠と共通の ../nav.css（このファイルの後に読む） */
+/* カレンダー本体のスタイル。配色・フォント・背景・フッター・テーマ色は ../assets/css/base.css、日付のバーのボタンと曜日の色・サイドバーの大きさは枠と共通の ../assets/css/nav.css（このファイルの後に読む） */
 :root {
   --col-logo-dark: #B87CAC; /* ロゴの濃い部分の色。--col-logo だと淡くて文字が読みにくいときに使う */
   --col-logo: #D4A8C0; /* 公式ロゴ（logo-header.webp）の主な色。base.css の配色ではなくこのサイトだけの色 */
@@ -178,7 +178,7 @@
 }
 .board__hint { display: none; margin: 4px 0 0; font-size: .7rem; text-align: center; opacity: .7; }
 
-/* 日付のバー（日付ボタンと「市電いまどこ」。ボタンの見た目は枠と共通の ../nav.css）。スマホのときだけここ（時間割の下端）に出し、2カラムでは枠のサイドバーに出す */
+/* 日付のバー（日付ボタンと「市電いまどこ」。ボタンの見た目は枠と共通の ../assets/css/nav.css）。スマホのときだけここ（時間割の下端）に出し、2カラムでは枠のサイドバーに出す */
 @media (min-width: 641px) {
   .board .day-nav { display: none; }
 }
@@ -1575,7 +1575,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 
 /* ---------- 枠のサイドバー（スマホは画面の下のバー）の分を空ける ---------- */
 /* このページ（iframe）は画面いっぱいに広がり、枠（../index.html）のバーはその上に重なる。
-   html の .has-nav は calendar/index.html が付け（github.io では付かない）、バーの大きさ（--nav-w・--nav-h）は枠と共通の ../nav.css で決める */
+   html の .has-nav は calendar/index.html が付け（github.io では付かない）、バーの大きさ（--nav-w・--nav-h）は枠と共通の ../assets/css/nav.css で決める */
 @media (min-width: 1024px) {
   .has-nav body { padding-left: var(--nav-w); }
 }

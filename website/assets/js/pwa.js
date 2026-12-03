@@ -1,13 +1,14 @@
 // PWA：Service Worker の登録と、インストール（ホーム画面に追加）の案内。新しいドメインと手元だけ。
 // github.io（SM27_SITE が "pages"）は登録せず、このページの登録と sm27- のキャッシュを消す（解除用の sw.js（tools/sw-pages.js）の更新を待たないため。
-// 同じオリジンの運行情報には触れない）
+// 同じオリジンの運行情報には触れない）。ただし前の版の Service Worker がこのページを制御しているときは、ここで解除すると
+// 制御したまま残り（閉じるまで）、消したキャッシュを作り直してしまう。そのときは解除用の sw.js に更新し、キャッシュの削除・解除・読み込み直しを任せる
 (() => {
   const pages = self.SM27_SITE === "pages";
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     if (pages) {
       navigator.serviceWorker
         .getRegistration()
-        .then((r) => r?.unregister())
+        .then((r) => (navigator.serviceWorker.controller ? r?.update() : r?.unregister()))
         .catch(() => {});
       if ("caches" in window) {
         caches
@@ -23,7 +24,7 @@
   // github.io の引っ越しの案内（data.js の migrate）。インストールしたアプリの中でも、開くたびに出す（×でそのときだけ閉じる）。
   // 出すときは、github.io のアプリのインストール案内は出さない
   const migrate = window.TT_DATA.migrate;
-  // 見出しの下に、今のアイコン ⇒ 新しいアイコン（image/app/。github.io では消さずに残す。tools/split-sites.sh）を並べる。
+  // 見出しの下に、今のアイコン ⇒ 新しいアイコン（assets/img/app/。github.io では消さずに残す。tools/split-sites.sh）を並べる。
   // 手元（"dev"＝LiveServer など）では出さない。github.io（"pages"）だけ出す
   if (migrate?.enabled && self.SM27_SITE === "pages" && migrate.appUrl) {
     const { esc } = window.TT_UTIL;
@@ -36,9 +37,9 @@
     $m.innerHTML = `<div class="migrate__card">
         <p class="migrate__title" id="migrateTitle">${esc(migrate.title)}</p>
         <p class="migrate__icons">
-          <img src="image/icon-maskable-512.png" alt="今のアイコン" width="56" height="56">
+          <img src="assets/img/icon-maskable-512.png" alt="今のアイコン" width="56" height="56">
           <span aria-hidden="true">⇒</span>
-          <img src="image/app/icon-maskable-512.png" alt="新しいアイコン" width="56" height="56">
+          <img src="assets/img/app/icon-maskable-512.png" alt="新しいアイコン" width="56" height="56">
         </p>
         <p class="migrate__text">${migrate.text}</p>
         <p class="migrate__url" id="migrateUrl">${esc(migrate.appUrl || "")}</p>
@@ -100,7 +101,7 @@
 
   function show(html) {
     $card.innerHTML = `
-      <img class="install__icon" src="image/icon-maskable-512.png" alt="" width="48" height="48">
+      <img class="install__icon" src="assets/img/icon-maskable-512.png" alt="" width="48" height="48">
       <div class="install__body">${html}</div>
       <button type="button" class="install__close" aria-label="閉じる">×</button>`;
     $card.hidden = false;

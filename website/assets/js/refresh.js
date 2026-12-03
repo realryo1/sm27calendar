@@ -150,14 +150,14 @@
     }
   } catch {}
 
-  // 起動時に一度だけ data.js の最終更新日時を確かめ、新しい情報があれば読み込み直す
+  // 起動時に一度だけ calendar/data.js の最終更新日時を確かめ、新しい情報があれば読み込み直す
   // （sessionStorage の印で、取得できなかった場合などに読み込み直しを繰り返さないようにする）
   (async () => {
     if (!navigator.onLine) return;
     try {
       if (sessionStorage.getItem("sm27-update-checked") === "1") return;
       sessionStorage.setItem("sm27-update-checked", "1");
-      const res = await fetch("data.js", { cache: "no-cache" });
+      const res = await fetch("calendar/data.js", { cache: "no-cache" });
       if (!res.ok) return;
       const latest = (await res.text()).match(/updatedAt:\s*"([^"]+)"/)?.[1];
       if (latest && latest !== updatedAt) location.reload();

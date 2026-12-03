@@ -9,21 +9,23 @@
 |パス|内容|
 |---|---|
 |`website/index.html`|アプリの枠（トップページ）。サイドバーと、カレンダー・マップ・グッズ・運行情報のiframe。title・description・OGP・canonical・マニフェストはここに静的に記述。カレンダーのiframe（`.app-home`）はここのインラインスクリプトで最初に作る|
-|`website/nav.js`|サイドバー／下部バーによる画面切り替え、2カラム時の日付バー、iframe管理、カレンダーとのやりとり（`SM27_HOME`）とマップ⇄グッズ間のメッセージ中継|
-|`website/refresh.js`|更新ボタンの処理（`hardRefresh`）と起動時の最新確認|
-|`website/app.css`|枠のスタイル（サイドバー・切り替え先iframe・インストール案内・引っ越し案内）|
-|`website/nav.css`|枠とカレンダーで共通：バーの大きさ（`--nav-w`・`--nav-h`など）・向き、日付バーのボタン、曜日の色（各ページのCSSの後に読み込み）|
-|`website/calendar/`|カレンダー本体（`index.html`・`app.js`：描画・ピンチ拡大縮小・並べ替え・スマホの日付バー・更新ボタンの吹き出し、`train-view.js`：雪ミク電車の在線予測、`style.css`）。枠の中のiframeとして開き、直接開くと引数と`#日付`を持ったまま枠へ移る|
-|`website/data.js`|イベント・会場・日付・画面文言・ナビゲーション設定・引っ越し案内・最終更新日時（`window.TT_DATA`）。画像のパスはサイトの一番上から書く（カレンダーは`../`を付けて読む）|
-|`website/util.js`|共通関数（`window.TT_UTIL`：エスケープ・改行・時刻・曜日・日付バーのボタン`dayChips`・2カラム持ち手`splitter`・独立タッチスクロール`touchPan`・ガラスバー`glassBar`）と、iOSページ全体拡大の抑止（`gesturestart`・`gesturechange`）。枠・カレンダー・グッズ・マップで共用|
-|`website/train.js`|雪ミク電車の事実データ（運行期間・祝日・2027年公式ダイヤ・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`|
-|`website/pwa.js`|Service Worker登録・解除、インストール案内、github.io向け引っ越し案内|
-|`website/precache.js`|公開先フラグ（`SM27_SITE`）と、オフライン保存対象ファイル一覧（`PRECACHE`・`PRECACHE_IMAGES`・`PRECACHE_GOODS`）|
-|`website/sw.js`|オフライン閲覧用Service Worker（新しいドメインと手元用）|
+|`website/precache.js`|公開先フラグ（`SM27_SITE`）と、オフライン保存対象ファイル一覧（`PRECACHE`・`PRECACHE_IMAGES`・`PRECACHE_GOODS`）。`sw.js`と同じルートに置く|
+|`website/sw.js`|オフライン閲覧用Service Worker（新しいドメインと手元用）。サイト全体を制御するためルートに置く|
 |`website/manifest.webmanifest`|本番用Web App Manifest（手元・開発用は`manifest-dev.webmanifest`）|
-|`website/base.css`|共通スタイル土台（配色・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）。枠・カレンダー・グッズ・マップで共用|
+|`website/favicon.ico`|ブラウザがルートを見に行くのでルートに置く|
+|`website/assets/js/nav.js`|サイドバー／下部バーによる画面切り替え、2カラム時の日付バー、iframe管理、カレンダーとのやりとり（`SM27_HOME`）とマップ⇄グッズ間のメッセージ中継|
+|`website/assets/js/refresh.js`|更新ボタンの処理（`hardRefresh`）と起動時の最新確認|
+|`website/assets/js/pwa.js`|Service Worker登録・解除、インストール案内、github.io向け引っ越し案内|
+|`website/assets/js/util.js`|共通関数（`window.TT_UTIL`：エスケープ・改行・時刻・曜日・日付バーのボタン`dayChips`・2カラム持ち手`splitter`・独立タッチスクロール`touchPan`・ガラスバー`glassBar`）と、iOSページ全体拡大の抑止（`gesturestart`・`gesturechange`）。枠・カレンダー・グッズ・マップで共用|
+|`website/assets/js/train.js`|雪ミク電車の事実データ（運行期間・祝日・2027年公式ダイヤ・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`。カレンダーとマップで共用|
+|`website/assets/js/embed.js`|枠の中のiframe（カレンダー・グッズ・マップ）の下ごしらえ。枠から安全な余白（`--safe-*`）と下のバーの重なり（`--embed-nav-h`）をもらい、`.is-embed`を付ける|
+|`website/assets/css/base.css`|共通スタイル土台（配色・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）。枠・カレンダー・グッズ・マップで共用|
+|`website/assets/css/nav.css`|枠とカレンダーで共通：バーの大きさ（`--nav-w`・`--nav-h`など）・向き、日付バーのボタン、曜日の色（各ページのCSSの後に読み込み）|
+|`website/assets/css/app.css`|枠のスタイル（サイドバー・切り替え先iframe・インストール案内・引っ越し案内）|
+|`website/assets/img/`|画像（アイコン・OGP・スクリーンショット・雪ミク電車の運行ダイヤ・会場の画像）。`app/`は新しいドメインのアイコン（デプロイ時に上書き）|
+|`website/calendar/`|カレンダー本体（`index.html`・`app.js`：描画・ピンチ拡大縮小・並べ替え・スマホの日付バー・更新ボタンの吹き出し、`train-view.js`：雪ミク電車の在線予測、`style.css`）。枠の中のiframeとして開き、直接開くと引数と`#日付`を持ったまま枠へ移る|
+|`website/calendar/data.js`|イベント・会場・日付・画面文言・ナビゲーション設定・引っ越し案内・最終更新日時（`window.TT_DATA`）。枠も読む。画像のパスはサイトの一番上から書く（カレンダーは`../`を付けて読む）|
 |`website/delay/index.html`|姉妹プロジェクト（北海道運行情報）への旧URL転送ページ（`noindex`・PWA対象外）|
-|`website/embed.js`|枠の中のiframe（カレンダー・グッズ・マップ）の下ごしらえ。枠から安全な余白（`--safe-*`）と下のバーの重なり（`--embed-nav-h`）をもらい、`.is-embed`を付ける|
 |`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`・`goods.js`・`goodslist.js`・`wishlist.js`・`data-2027.js`・`common.css`・`list.css`・`goods.css`）。データと共通部品はマップからも参照|
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/goodsmap-editor.html`からも開ける|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`tiles.js`・`offline.js`）|
@@ -36,7 +38,7 @@
 
 ## 2. カレンダーと雪ミク電車
 
-### 2.1 カレンダー本体（`calendar/app.js`・`data.js`・`calendar/style.css`）
+### 2.1 カレンダー本体（`calendar/app.js`・`calendar/data.js`・`calendar/style.css`）
 
 - **レイアウト**：幅641px以上で2カラム（左：時間割、右：会場一覧）、640px以下で1カラム。2カラム時はページ全体ではなく各列が独立してスクロールし、タッチ操作では`util.js`の`touchPan`により左右の列を別の指で同時に操作できる（ページ全体を`touchPan`するとiOSで振動するため要素スクロールを採用）。
 - **2カラムの持ち手**：`util.js`の`splitter`を使用。初期幅50%、下限は左300px・右260px。幅は`localStorage`の`sm27-board-w`に保存する。ドラッグ中は会場カードに`.is-frozen`を付けて中身の再レイアウトを止め、確定後に組み直す。高さはAndroid Chromeの`dvh`残留対策として`innerHeight`から`--app-h`を設定する。
@@ -45,17 +47,17 @@
 - **予定詳細・現在時刻**：時間割の予定タップで対応する会場カードへスクロールして強調表示（`.is-flash`）。開催期間中は現在時刻ライン（`.tt-now`）を1分ごとに更新する。URLハッシュ`#YYYY-MM-DD`で該当日に初期移動し、開催当日は現在時刻付近を表示する。
 - **起動時の最新確認**（枠の`refresh.js`）：オンラインかつ同一セッション初回（`sessionStorage`の`sm27-update-checked`）のみ`data.js`を`cache: "no-cache"`で取得し、`updatedAt`が変わっていれば自動でリロードする。
 
-### 2.2 雪ミク電車の在線予測（`train.js`・`calendar/train-view.js`）
+### 2.2 雪ミク電車の在線予測（`assets/js/train.js`・`calendar/train-view.js`）
 
 - **データと共通計算**：運行期間（2026-11-21〜2027-03-21）、土日祝扱い日（`holidays`）、全24停留場、2027年公式ダイヤ（平日＝内回り循環、土日祝＝外回り循環）、SVG路線図座標（`LAYOUT`）、OSM停留場座標（`GEO`）、地下鉄乗継指定駅（`TRANSFER`）と、時刻表からの共通位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）を`train.js`に保持する。カレンダー側（`train-view.js`：在線予測の路線図・駅名標・時刻ホイール）とマップ側（`map/map.js`：地図上の現在位置ピン）は、共通計算のみを共有し表示と運行外表現を役割ごとに分離している。
 - **予測表示**：現在時刻（JST）または指定日時から走行キーポイントを生成し、停車中・走行中・始発前・終電後・運行期間外を判定する。SVG路線図上の電車マーカーと駅名標風ステータスを15秒ごとに更新する（画面に表示中のみ）。
 - **操作**：日付選択、時刻ホイール（6〜22時、分は3周分ループして時へ繰り上げ／繰り下げ）、±30分ボタン、「いま」ボタンを備える。URLクエリ`?at=YYYY-MM-DDTHH:MM`で日時を固定表示できる。
-- **公式運行ダイヤ画像**：発車時刻の折りたたみ内に、選んだ日付の平日・土日祝に応じて公式運行ダイヤ画像（`image/yukimiku_h_2027.png`・`image/yukimiku_y_2027.png`、出典：札幌市交通事業振興公社）を切り替えて表示する。
+- **公式運行ダイヤ画像**：発車時刻の折りたたみ内に、選んだ日付の平日・土日祝に応じて公式運行ダイヤ画像（`assets/img/yukimiku_h_2027.png`・`assets/img/yukimiku_y_2027.png`、出典：札幌市交通事業振興公社）を切り替えて表示する。
 - **遅延生成**：起動負荷を下げるため、雪ミク電車の欄は`IntersectionObserver`で画面の600px手前に近づくまでDOMを生成しない（予定タップで下へ移動する際は`window.TT_TRAIN_ENSURE()`で先行生成する）。
 
 ### 2.3 イベント情報の更新
 
-- カレンダーのイベント情報は`website/data.js`を編集する。
+- カレンダーのイベント情報は`website/calendar/data.js`を編集する。
 - `updatedAt`（最終更新日時）はデプロイ時にワークフローが日本時間の現在時刻へ自動で書き換える。
 
 ---
@@ -86,7 +88,7 @@
 
 ## 4. マップ（`website/map/`）
 
-会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データ（`data-2027.js`）と一覧部品（`goodslist.js`）、共通CSS（`common.css`）は`../goods/`から、埋め込み処理は`../embed.js`を読み込む。正式公開までは`noindex`。
+会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データ（`data-2027.js`）と一覧部品（`goodslist.js`）、共通CSS（`common.css`）は`../goods/`から、埋め込み処理は`../assets/js/embed.js`を読み込む。正式公開までは`noindex`。
 
 - **タブとハッシュ**：データに`osm`があれば先頭に「地図」タブを置き、初期表示にする。続けて`floors`の各フロアタブ（2027年は「ウイングベイ」「チ・カ・ホ」）を画面下端のガラスバーに並べる。`#map-○○`（地図は`#map-osm`）で該当タブ、`#booth-○○`で該当ブースを会場マップ上で表示する。
 - **高さと配置**：`innerHeight`を`--app-h`に反映し、ページ全体はスクロールしない。PCは枠付き、スマホは画面端まで広げる（`?embed=1`時は下部バーの上または裏まで）。
@@ -192,7 +194,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 ### 6.3 インストール案内とgithub.ioからの引っ越し（`pwa.js`・`tools/sw-pages.js`）
 
 - **インストール案内**：スタンドアロン／フルスクリーン表示でなく未閉じ（`sm27-install-dismissed`）の場合、Chrome/Edge/Androidでは`beforeinstallprompt`、iOSでは共有メニュー手順の案内を表示する（10秒タイマーで自動フェードアウト）。
-- **github.ioの扱い**：`SM27_SITE === "pages"`では`pwa.js`がService Workerを解除し`sm27-`キャッシュを削除する。また`data.js`の`migrate.enabled`が`true`なら、開くたびに新ドメインのURLコピー付き引っ越し案内を表示する（Android WebAPKでは外部リンクがアプリ内Custom Tabで開くためコピー方式を採用）。デプロイ時に差し替える`tools/sw-pages.js`は、旧版PWA導入済み端末の`sm27-`キャッシュ削除・登録解除・ページ再読み込みのみを行う。
+- **github.ioの扱い**：`SM27_SITE === "pages"`では`pwa.js`がService Workerを解除し`sm27-`キャッシュを削除する（前の版のService Workerがページを制御しているときは、解除せず`update()`で解除用の`sw-pages.js`に替え、削除・解除・読み込み直しを任せる。先に解除すると、閉じるまで前の版が制御したまま残り、キャッシュを作り直すため）。また`calendar/data.js`の`migrate.enabled`が`true`なら、開くたびに新ドメインのURLコピー付き引っ越し案内を表示する（Android WebAPKでは外部リンクがアプリ内Custom Tabで開くためコピー方式を採用）。デプロイ時に差し替える`tools/sw-pages.js`は、旧版PWA導入済み端末の`sm27-`キャッシュ削除・登録解除・ページ再読み込みのみを行う。
 
 ---
 
@@ -232,7 +234,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 ### 9.3 画像形式（PNG-8減色）
 
-`website/image/`のPNG（`favicon-32.png`を除く）はPNG-8（256色・中央値カット・ディザなし）に減色して配置する（オクトリーやディザありではグラデーションに段差やノイズが出るため）。
+`website/assets/img/`のPNG（`favicon-32.png`を除く）はPNG-8（256色・中央値カット・ディザなし）に減色して配置する（オクトリーやディザありではグラデーションに段差やノイズが出るため）。
 
 ```python
 from PIL import Image
@@ -243,9 +245,9 @@ im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save
 
 ### 9.4 デプロイと公開先の作り分け
 
-- **実行方法**：VSCodeでF5（「Deploy:カレンダー（sm27calendar）」または姉妹プロジェクト同時の「Deploy:一括（カレンダー＋運行情報）」）を実行すると、`tools/deploy-pages.mjs`が未コミット変更を確認したうえで`main`をpushし、GitHub Actionsの`.github/workflows/deploy-pages.yml`を起動して両公開先のCDN反映（`data.js`の`updatedAt`・`Last-Modified`変化）まで待機する。`--dry-run`で確認のみ実行可能。
+- **実行方法**：VSCodeでF5（「Deploy:カレンダー（sm27calendar）」または姉妹プロジェクト同時の「Deploy:一括（カレンダー＋運行情報）」）を実行すると、`tools/deploy-pages.mjs`が未コミット変更を確認したうえで`main`をpushし、GitHub Actionsの`.github/workflows/deploy-pages.yml`を起動して両公開先のCDN反映（`calendar/data.js`の`updatedAt`・`Last-Modified`変化）まで待機する。`--dry-run`で確認のみ実行可能。
 - **ワークフロー処理**：`updatedAt`書き換え→`tools/split-sites.sh`で新ドメイン用（`website/`）とgithub.io用（`_pages/`）に分離→esbuildでJS/CSS圧縮→GitHub PagesとVercel CLI（Secrets：`VERCEL_TOKEN`・`VERCEL_ORG_ID`・`VERCEL_PROJECT_ID`、Vercel側はRoot Directoryを`website`・Git連携オフ）へ公開。
-- **新ドメインURLの管理**：`deploy-pages.yml`の`APP_URL`、`website/index.html`（canonical・OGP）、`website/data.js`（`migrate.appUrl`）の3か所を一致させる（不一致時は`split-sites.sh`が中断）。github.ioのURLは画面やドキュメントに出さない。
+- **新ドメインURLの管理**：`deploy-pages.yml`の`APP_URL`、`website/index.html`（canonical・OGP）、`website/calendar/data.js`（`migrate.appUrl`）の3か所を一致させる（不一致時は`split-sites.sh`が中断）。github.ioのURLは画面やドキュメントに出さない。
 
 |項目|新しいドメイン（Vercel）|github.io（GitHub Pages）|手元（Live Server等）|
 |---|---|---|---|
@@ -255,7 +257,7 @@ im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save
 |インストール（マニフェスト）|できる（`id: "/"`）|できない（`PWA:start`〜`end`とマニフェスト削除）|できる（`manifest-dev.webmanifest`）|
 |OGP・canonical|新ドメインのURL|OGP削除（`OGP:start`〜`end`）。canonicalは新ドメイン|新ドメインのURL|
 |更新ボタン|キャッシュ入れ替え|最新取得して再読み込み（`sm27-`のみ削除）|キャッシュ入れ替え|
-|アイコン|`image/app/`で`image/`を上書きし`image/app/`削除|元のまま（案内用に`image/app/`を残す）|開発用（モノクロ）|
+|アイコン|`assets/img/app/`で`assets/img/`を上書きし`assets/img/app/`削除|元のまま（案内用に`assets/img/app/`を残す）|開発用（モノクロ）|
 |引っ越し案内|出さない|`migrate.enabled`が`true`なら毎回出す|出さない|
 
 - **github.ioの廃止方針**：同一github.io配下の別PWAとAndroidで競合する不具合があるため廃止予定。移行期間中はPWAとOGPを外したカレンダー＋引っ越し案内として残し、廃止後は新ドメインへ転送する`index.html`と解除用`sw.js`の2ファイル構成にする。

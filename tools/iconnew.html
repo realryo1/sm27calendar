@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- 新しいドメインのアプリアイコンの案（見比べる用）。決めたら icon.html と同じように1つだけのページにして書き出し、website/image/app/ に置く。
-     maskable 対応のため、図柄は中央の円（直径80%）に収める。中の線のアイコンはサイドバー（website/nav.js の ICONS）と同じ形 -->
+<!-- 新しいドメインのアプリアイコンの案（見比べる用）。決めたら icon.html と同じように1つだけのページにして書き出し、website/assets/img/app/ に置く。
+     maskable 対応のため、図柄は中央の円（直径80%）に収める。中の線のアイコンはサイドバー（website/assets/js/nav.js の ICONS）と同じ形 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -72,8 +72,8 @@
   <div class="list" id="list">
     <section class="card">
       <h2>今のアイコン</h2>
-      <p>github.io 側に残す。比べる用（website/image/icon-maskable-512.png）</p>
-      <div class="big"><img src="../website/image/icon-maskable-512.png" alt="今のアイコン"></div>
+      <p>github.io 側に残す。比べる用（website/assets/img/icon-maskable-512.png）</p>
+      <div class="big"><img src="../website/assets/img/icon-maskable-512.png" alt="今のアイコン"></div>
     </section>
 
     <section class="card" data-icon>
@@ -289,7 +289,7 @@
     const $home = document.getElementById("home");
     const now = document.createElement("div");
     now.className = "home__app";
-    now.innerHTML = '<img src="../website/image/icon-maskable-512.png" alt="">今';
+    now.innerHTML = '<img src="../website/assets/img/icon-maskable-512.png" alt="">今';
     $home.append(now);
     for (const $card of document.querySelectorAll("[data-icon]")) {
       const svg = $card.querySelector("svg");

@@ -13,25 +13,25 @@
   "theme_color": "#ffffff",
   "categories": ["entertainment", "travel", "music"],
   "icons": [
-    { "src": "image/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "image/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
     {
-      "src": "image/ogp.png",
+      "src": "assets/img/ogp.png",
       "sizes": "1200x630",
       "type": "image/png",
       "label": "SNOWMIKU2027非公式アプリ"
     },
     {
-      "src": "image/screenshot-narrow.png",
+      "src": "assets/img/screenshot-narrow.png",
       "sizes": "780x1688",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "会場別カレンダー（スマホ）"
     },
     {
-      "src": "image/screenshot-wide.png",
+      "src": "assets/img/screenshot-wide.png",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",

@@ -294,7 +294,7 @@ window.GM_MAP_OFFLINE = (() => {
   }
 
   // 開くボタン：マップの下の帯（会場マップの拡大・縮小ボタンの場所。map.css の .gm-osmtools）に置く。
-  // アイコンはカレンダーの下のバー（../nav.js）と同じ線の描き方の「ダウンロード」
+  // アイコンはカレンダーの下のバー（../assets/js/nav.js）と同じ線の描き方の「ダウンロード」
   // 帯の先頭（現在地・縮小・全体・拡大の左。map.js）に足す
   const mount = ($box) => {
     $box.insertAdjacentHTML("afterbegin", `<button type="button" class="gm-osmtools__save" aria-label="${esc(TEXT.open)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.5 9.5 12 14l4.5-4.5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>${esc(TEXT.button)}</button>`);

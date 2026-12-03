@@ -2,7 +2,7 @@
 
 プロジェクト全体のタスクと進み具合だけを書く。一般向け概要はREADME.md、アプリ全体の構成・技術仕様・注意は`technicalSpec.md`、作業のルールはAGENTS.md。運行情報は別リポジトリ（`hokkaido_delay/`）なのでここには書かない。
 
-最終更新：2026-12-03（`embed.js`をルートへ、前年の見本を`archive/`へ）
+最終更新：2026-12-03（ルートの共通ファイルを`assets/`へ、`data.js`を`calendar/`へ）
 
 ## これから
 
@@ -29,7 +29,7 @@
 - [ ] ほしいものリストのリンクはカレンダーの`?view=goods`なので、github.ioでは使えない（サイドバーを出さないため）
 - [ ] 
 
-### 公式の発表待ち：カレンダー（`website/data.js`）
+### 公式の発表待ち：カレンダー（`website/calendar/data.js`）
 
 - [ ] LIVE（B）：終演の時間（今は公式に「2時間程度の予定」の発表のみでこれ以上の進展なしのため、仮置き。`tentative: "end"`）
 - [ ] チ・カ・ホ（D）：開催時間（今は時間未発表の終日）
@@ -46,6 +46,8 @@
 どれかに寄せずに挙げ、判断を待つ（AGENTS.md）。決まったら「解決」へ移す。
 
 ## 解決
+
+- [x] `website/`のルートに散らばっていた共通のCSS・JS・画像を`assets/css/`・`assets/js/`・`assets/img/`（もとの`image/`）にまとめ、`data.js`を`calendar/`へ移した。ルートには`index.html`・`sw.js`・`precache.js`・マニフェスト・`favicon.ico`だけを残す。タブ（`calendar/`・`goods/`・`map/`）の中は変えていない。OGP画像のURLも`assets/img/ogp.png`に変わった（`sw.js` v87）
 
 - [x] 前年の見本を公開から外した：`goods/data-2026fix.js`を`archive/goods/`（デプロイに含まれない）へ移し、`?year=2026`の読み分け（`GM_DATA_SRC`）と`pass`・ほしいものリストのリンクの`year`をやめた。グッズ・マップは`data-2027.js`を直接読む。`tools/goodsmap-editor.html`からは`archive/`の見本も開ける。iframeの下ごしらえ`goods/embed.js`は、カレンダーも使うのでルートの`embed.js`に移した（`sw.js` v86）
 

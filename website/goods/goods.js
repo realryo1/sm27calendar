@@ -6,7 +6,7 @@
 (() => {
   const D = window.GM_DATA;
   if (!D) return;
-  // カレンダーのサイドバーから iframe で開いたとき（?embed=1。カレンダーの nav.js。.is-embed は ../embed.js が付ける）
+  // カレンダーのサイドバーから iframe で開いたとき（?embed=1。カレンダーの nav.js。.is-embed は ../assets/js/embed.js が付ける）
   const EMBED = new URLSearchParams(location.search).has("embed");
 
   const TEXT = {
@@ -30,7 +30,7 @@
   };
 
   const $ = (id) => document.getElementById(id);
-  const { esc } = window.TT_UTIL; // カレンダーの ../util.js
+  const { esc } = window.TT_UTIL; // 共通の ../assets/js/util.js
   const br = (s) => esc(s).replace(/\n/g, "<br>");
   const dateOf = (s) => s.split("-").map(Number);
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";

@@ -24,7 +24,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   };
 
   const $ = (id) => document.getElementById(id);
-  const { esc, glassBar } = window.TT_UTIL; // カレンダーの ../util.js
+  const { esc, glassBar } = window.TT_UTIL; // 共通の ../assets/js/util.js
   const r1 = (n) => Math.round(n * 10) / 10;
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   const narrow = matchMedia("(max-width: 640px)"); // スマホの幅（開いたときの拡大に使う）
@@ -827,7 +827,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     trainTick = trainMarker(ML, lmap);
     trainTick();
   }
-  // 雪ミク電車の現在位置ピン（時刻表からの予測は ../train.js の共通計算を使用）。運行中は走行位置を、運行外は車庫に「お休み中」を置き、地図が見えているあいだ15秒ごとに更新する
+  // 雪ミク電車の現在位置ピン（時刻表からの予測は ../assets/js/train.js の共通計算を使用）。運行中は走行位置を、運行外は車庫に「お休み中」を置き、地図が見えているあいだ15秒ごとに更新する
   let trainTick = null;
   function trainMarker(ML, lmap) {
     const T = window.TT_TRAIN;
@@ -993,7 +993,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
 (() => {
   const D = window.GM_DATA;
   if (!D) return;
-  const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../embed.js が付ける
+  const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../assets/js/embed.js が付ける
   const TALK = "goodsmap"; // nav.js・../goods/goods.js と合わせる
   const embedded = EMBED && parent !== window;
   const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, location.origin);

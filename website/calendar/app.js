@@ -1,10 +1,10 @@
-// カレンダー（枠の index.html の中の iframe）。サイドバー・更新の処理は枠（../nav.js・../refresh.js）が受け持ち、ここは postMessage でやりとりする（下の「枠とのやりとり」）
+// カレンダー（枠の index.html の中の iframe）。サイドバー・更新の処理は枠（../assets/js/nav.js・refresh.js）が受け持ち、ここは postMessage でやりとりする（下の「枠とのやりとり」）
 (() => {
   const { site, range, updatedAt } = window.TT_DATA;
   const { esc, nl, toMin, nowJST, dayInfo } = window.TT_UTIL;
   // data.js の画像などのパスはサイトの一番上から書いているので、ここ（calendar/）から見た場所に直す
   const asset = (p) => new URL(p, new URL("../", location.href)).href;
-  // 枠（../nav.js）へ伝える（やりとりの名前は sm27: "calendar"。中身は下の「枠とのやりとり」）
+  // 枠（../assets/js/nav.js）へ伝える（やりとりの名前は sm27: "calendar"。中身は下の「枠とのやりとり」）
   const TALK = "calendar";
   const tell = (msg) => parent !== window && parent.postMessage({ sm27: TALK, ...msg }, location.origin);
   // sessions を持つ予定は、共通項目に公演ごとの項目を重ねて、公演ごとの予定に展開する
@@ -298,7 +298,7 @@
     $tt.querySelector(`[data-move="${l}:${dir}"]`)?.focus({ preventScroll: true });
   }
 
-  // 更新ボタンのそばに出す吹き出し（中身は枠の ../refresh.js が送ってくる。下の「枠とのやりとり」）
+  // 更新ボタンのそばに出す吹き出し（中身は枠の ../assets/js/refresh.js が送ってくる。下の「枠とのやりとり」）
   let toastTimer;
   function toast(msg, ms = 6000, sub = "") {
     let $t = document.querySelector(".toast");
@@ -706,7 +706,7 @@
   );
 
   $tt.addEventListener("click", (ev) => {
-    if (ev.target.closest("[data-refresh]")) return tell({ type: "refresh" }); // 更新は枠（../refresh.js）が行う
+    if (ev.target.closest("[data-refresh]")) return tell({ type: "refresh" }); // 更新は枠（../assets/js/refresh.js）が行う
     if (ev.target.closest("[data-sort]")) return toggleSort();
     const goto = ev.target.closest("[data-goto-day]");
     if (goto) return goDay(goto.dataset.gotoDay);
@@ -1097,7 +1097,7 @@
 
   setInterval(updateNow, 60 * 1000);
 
-  // ---------- 枠とのやりとり（sm27: "calendar"。相手は ../nav.js と ../refresh.js） ----------
+  // ---------- 枠とのやりとり（sm27: "calendar"。相手は ../assets/js/nav.js と refresh.js） ----------
   // こちら → 枠：{ type: "ready", day }（読み込み終わりと、枠の hello への返事。day は今の日）・{ type: "day", index }（今の日が変わった）・{ type: "refresh" }（更新ボタン）
   // 枠 → こちら：{ type: "day", id }（サイドバーの日付ボタン）・{ type: "train" }（サイドバーの「市電いまどこ」）・
   //              { type: "toast", msg, ms, sub }（更新の吹き出し）・{ type: "refreshing", on }（更新中の見た目）

@@ -1,4 +1,5 @@
-// カレンダーのデータ（イベント・会場・日付・画面の文言）。雪ミク電車の時刻表などは train.js
+// カレンダーのデータ（イベント・会場・日付・画面の文言）。雪ミク電車の時刻表などは ../assets/js/train.js
+// 枠（../index.html。サイドバー・引っ越しの案内・起動時の更新の確認）も読む。画像などのパスはサイトの一番上から書く
 // 時刻は "HH:MM"（24時間表記）。tentative: true は公式未発表で仮置きした時間、"end" は終演のみ仮。
 // sessions: 公演ごとの違いだけを子要素に書く（読み込み時に共通項目と合成して、公演ごとの予定に展開する）
 // price: 値段。文字列、または複数行にしたいときは文字列の配列（会場カードの「最寄り」の下に出る）
@@ -57,8 +58,8 @@ window.TT_DATA = {
       timetable: {
         images: {
           // size は画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
-          weekday: { src: "image/yukimiku_h_2027.png", size: [800, 602], alt: "雪ミク電車 運行ダイヤ 平日（内回り）" },
-          holiday: { src: "image/yukimiku_y_2027.png", size: [800, 644], alt: "雪ミク電車 運行ダイヤ 土曜・日曜・祝日（外回り）" },
+          weekday: { src: "assets/img/yukimiku_h_2027.png", size: [800, 602], alt: "雪ミク電車 運行ダイヤ 平日（内回り）" },
+          holiday: { src: "assets/img/yukimiku_y_2027.png", size: [800, 644], alt: "雪ミク電車 運行ダイヤ 土曜・日曜・祝日（外回り）" },
         },
         source: "https://www.stsp.or.jp/business/streetcar/time/#yukimiku",
         note: "公式の運行ダイヤ。タップすると出典（札幌市交通事業振興公社）が開きます。",
@@ -127,7 +128,7 @@ window.TT_DATA = {
         start: "06:00",
         label: "早朝待機",
         summary: "早朝待機について",
-        image: "image/souchou.png",
+        image: "assets/img/souchou.png",
         imageSize: [1018, 720], // 画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
         source: "https://snowmiku.com/2026/location_wingbay.html#wingbay_top",
         imageAlt: "前年の早朝待機列の案内図",

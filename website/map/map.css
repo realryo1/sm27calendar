@@ -1,4 +1,4 @@
-/* 会場マップ（map/index.html）の並べ方と部品。共通の部品は../goods/common.css、配色・フォント・背景は../base.css。
+/* 会場マップ（map/index.html）の並べ方と部品。共通の部品は../goods/common.css、配色・フォント・背景は../assets/css/base.css。
    会場マップを画面いっぱいに出す。ページ全体はスクロールしない（スマホも）。スマホは画面端まで、PCは枠つき */
 
 /* ---------- 並べ方 ---------- */
@@ -313,7 +313,7 @@ body { height: 100%; overflow: hidden; }
   -webkit-tap-highlight-color: transparent;
 }
 @media (max-width: 640px) {
-  /* スマホは画面端までマップを広げ、安全域とカレンダーの下のバー（../embed.jsの--embed-nav-h）は.gm-mapboxで避ける */
+  /* スマホは画面端までマップを広げ、安全域とカレンダーの下のバー（../assets/js/embed.jsの--embed-nav-h）は.gm-mapboxで避ける */
   .is-embed body { padding-bottom: 0; }
   .gm { padding: 0; }
   .gm-sec--map { margin: 0; border-radius: 0; box-shadow: none; }

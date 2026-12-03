@@ -9,39 +9,39 @@ self.PRECACHE = [
   // アプリの枠（サイドバー・更新・PWA）
   "./",
   "index.html",
-  "base.css",
-  "nav.css",
-  "app.css",
   "precache.js",
-  "util.js",
-  "data.js",
-  "nav.js",
-  "refresh.js",
-  "pwa.js",
   "manifest.webmanifest",
+  "assets/css/base.css",
+  "assets/css/nav.css",
+  "assets/css/app.css",
+  "assets/js/util.js",
+  "assets/js/nav.js",
+  "assets/js/refresh.js",
+  "assets/js/pwa.js",
   // 枠の中の iframe（カレンダー・グッズ・マップ）が、枠から安全な余白をもらう
-  "embed.js",
-  // カレンダー（calendar/。枠の中の iframe）
+  "assets/js/embed.js",
+  // カレンダー（calendar/。枠の中の iframe。data.js は枠も読む）
   "calendar/",
   "calendar/index.html",
   "calendar/style.css",
+  "calendar/data.js",
   "calendar/app.js",
   "calendar/train-view.js",
-  "train.js",
+  "assets/js/train.js",
 ];
 
 // 画像の一覧（{ パス: 版 }）。コードとは別の長持ちのキャッシュ（sm27-img）に持ち、更新ボタンでも版が同じなら取り直さない。
 // 画像を置き換えたら、その行の版を上げる（上げないと端末に古い画像が残る）。追加・削除したときは、この一覧と sw.js の VERSION を更新する。
 self.PRECACHE_IMAGES = {
   "favicon.ico": 1,
-  "image/favicon-32.png": 1,
-  "image/icon-maskable-512.png": 1,
-  "image/souchou.png": 1,
-  "image/yukimiku_h_2027.png": 1,
-  "image/yukimiku_y_2027.png": 1,
+  "assets/img/favicon-32.png": 1,
+  "assets/img/icon-maskable-512.png": 1,
+  "assets/img/souchou.png": 1,
+  "assets/img/yukimiku_h_2027.png": 1,
+  "assets/img/yukimiku_y_2027.png": 1,
 };
-// 引っ越しの案内（github.io だけ）で表示する新しいアイコン（Vercel ではデプロイ時に image/app/ を削除するため、含めない。手元では案内を出さないので含めない）
-if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["image/app/icon-maskable-512.png"] = 1;
+// 引っ越しの案内（github.io だけ）で表示する新しいアイコン（Vercel ではデプロイ時に assets/img/app/ を削除するため、含めない。手元では案内を出さないので含めない）
+if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["assets/img/app/icon-maskable-512.png"] = 1;
 // github.io はマニフェストを消している（tools/split-sites.sh）ので、更新ボタンで取得しない
 if (self.SM27_SITE === "pages") self.PRECACHE = self.PRECACHE.filter((p) => !p.endsWith(".webmanifest"));
 

@@ -281,7 +281,8 @@ async function testPagesUpgrade(cdp) {
   const before = p.navs;
   await p.reload();
   const done = await p.waitFor(`(async () => !(await ${OWN_REG}) && (await ${SM27_CACHES}).length === 0 && !!document.querySelector('.migrate'))()`, 30000);
-  check("1回の読み込み直しで、登録の解除・キャッシュの削除・新しい版の表示まで進む", done);
+  const state1 = done ? "" : await p.eval(`(async () => JSON.stringify({ reg: !!(await ${OWN_REG}), caches: await ${SM27_CACHES}, migrate: !!document.querySelector('.migrate'), ctrl: !!navigator.serviceWorker.controller }))()`);
+  check("1回の読み込み直しで、登録の解除・キャッシュの削除・新しい版の表示まで進む", done, state1);
   check("解除用の sw.js がページを読み込み直した（ナビゲーション2回以上）", p.navs - before >= 2, `${p.navs - before}回`);
   // 差し替えの瞬間は、前の版のキャッシュのページ（マニフェストのリンクあり）が一度出るので、マニフェストの 404 が出る。
   // また、読み込み直し（no-cache）でページだけ新しく、util.js・nav.js などは前の版の Service Worker が返す古いものになるので、新旧の混在のエラーも出る

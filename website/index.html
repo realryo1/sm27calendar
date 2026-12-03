@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <!-- 末尾スラッシュを強制する。無いと app.css などの相対パスが1階層上を指して壊れる。ファイル名のあるURL（index.html など）は対象外 -->
+  <!-- 末尾スラッシュを強制する。無いと assets/ などの相対パスが1階層上を指して壊れる。ファイル名のあるURL（index.html など）は対象外 -->
   <script>
     if (/\/[^/.]+$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   </script>
-  <!-- title / description / OGP は静的に置く必要がある。サイト名・説明を変えるときは data.js の site も合わせて直す。
+  <!-- title / description / OGP は静的に置く必要がある。サイト名・説明を変えるときは calendar/data.js の site も合わせて直す。
        github.io では OGP:start〜OGP:end と PWA:start〜PWA:end を消す（OGP とインストールは新しいドメインだけ） -->
   <title>SNOWMIKU2027非公式アプリ</title>
   <meta name="description" content="SNOW MIKU 2027（2027.2.4〜2.7）の非公式アプリ。メインイベント・LIVE・Digital Stars・チ・カ・ホ・ファンメイドライブ・雪ミク電車の会場別カレンダーに、会場マップ・グッズ一覧・運行情報をまとめました。雪ミク電車の在線予測つき。">
@@ -19,7 +19,7 @@
   <meta property="og:title" content="SNOWMIKU2027非公式アプリ">
   <meta property="og:description" content="2027.2.4〜2.7のメインイベント・LIVE・Digital Stars・チ・カ・ホ・ファンメイドライブ・雪ミク電車の会場別カレンダーに、会場マップ・グッズ一覧・運行情報をまとめた非公式アプリ。雪ミク電車の在線予測つき。">
   <meta property="og:url" content="https://sm27app.realryo1.jp/">
-  <meta property="og:image" content="https://sm27app.realryo1.jp/image/ogp.png">
+  <meta property="og:image" content="https://sm27app.realryo1.jp/assets/img/ogp.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="SNOWMIKU2027非公式アプリ 2027.2.4 THU – 2.7 SUN">
@@ -29,14 +29,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SNOWMIKU2027非公式アプリ">
   <meta name="twitter:description" content="会場別カレンダー・会場マップ・グッズ一覧・運行情報をまとめた非公式アプリ。雪ミク電車の在線予測つき。">
-  <meta name="twitter:image" content="https://sm27app.realryo1.jp/image/ogp.png">
+  <meta name="twitter:image" content="https://sm27app.realryo1.jp/assets/img/ogp.png">
   <meta name="twitter:image:alt" content="SNOWMIKU2027非公式アプリ 2027.2.4 THU – 2.7 SUN">
   <!-- OGP:end -->
   <meta name="theme-color" content="#ffffff">
 
   <link rel="icon" href="favicon.ico" sizes="48x48">
-  <link rel="icon" href="image/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="image/icon-maskable-512.png">
+  <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/img/icon-maskable-512.png">
   <!-- PWA:start -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -51,7 +51,7 @@
   <script>
     if (self.SM27_SITE === "dev") {
       document.querySelector('link[rel="manifest"]').href = "manifest-dev.webmanifest";
-      document.querySelector('link[rel="apple-touch-icon"]').href = "image/icon-dev-512.png";
+      document.querySelector('link[rel="apple-touch-icon"]').href = "assets/img/icon-dev-512.png";
       document.querySelector('meta[name="apple-mobile-web-app-title"]').content = "雪ミク27dev";
     }
   </script>
@@ -60,16 +60,16 @@
   <!-- フォントの CSS は大きく表示を止めてしまうので、非同期で読み込む（読み込むまでは端末のフォントで表示） -->
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap"></noscript>
-  <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="nav.css">
-  <link rel="stylesheet" href="app.css">
-  <script src="util.js" defer></script>
-  <script src="data.js" defer></script>
-  <!-- サイドバー（data.js の nav）とカレンダー・マップ・グッズ・運行情報の切り替え -->
-  <script src="nav.js" defer></script>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/nav.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/util.js" defer></script>
+  <script src="calendar/data.js" defer></script>
+  <!-- サイドバー（calendar/data.js の nav）とカレンダー・マップ・グッズ・運行情報の切り替え -->
+  <script src="assets/js/nav.js" defer></script>
   <!-- 更新ボタン（カレンダーの中のボタンから）と起動時の最新の確認 -->
-  <script src="refresh.js" defer></script>
-  <script src="pwa.js" defer></script>
+  <script src="assets/js/refresh.js" defer></script>
+  <script src="assets/js/pwa.js" defer></script>
 </head>
 <body>
   <!-- アプリの枠。カレンダー（calendar/）も、マップ・グッズ・運行情報と同じく iframe で出す（切り替えは nav.js）。

@@ -12,7 +12,7 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-# 新しいドメイン（Vercel）の URL（F5 の反映待ちと下の確認で使う。index.html・data.js にも同じ URL を直接書いている）
+# 新しいドメイン（Vercel）の URL（F5 の反映待ちと下の確認で使う。index.html・calendar/data.js にも同じ URL を直接書いている）
 env:
   APP_URL: https://sm27app.realryo1.jp/
 
@@ -33,8 +33,8 @@ jobs:
       - name: Stamp updatedAt
         run: |
           now="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
-          sed -i -E "s/^(  updatedAt: \")[^\"]*(\",)/\1${now}\2/" website/data.js
-          grep -q "updatedAt: \"${now}\"" website/data.js
+          sed -i -E "s/^(  updatedAt: \")[^\"]*(\",)/\1${now}\2/" website/calendar/data.js
+          grep -q "updatedAt: \"${now}\"" website/calendar/data.js
           echo "updatedAt: ${now}"
 
       # 公開先ごとに分ける。website/ は新しいドメイン（Vercel）、_pages/ は github.io（GitHub Pages）。中身は tools/split-sites.sh（手元の試験と共用）
@@ -45,7 +45,7 @@ jobs:
       - name: Minify JS / CSS
         run: |
           for d in website _pages; do
-            npx -y esbuild@0.25.10 $d/*.js $d/*.css $d/calendar/*.js $d/calendar/*.css $d/goods/*.js $d/goods/*.css $d/map/*.js $d/map/*.css --minify --charset=utf8 --outdir=$d --allow-overwrite --log-level=warning
+            npx -y esbuild@0.25.10 $d/*.js $d/assets/js/*.js $d/assets/css/*.css $d/calendar/*.js $d/calendar/*.css $d/goods/*.js $d/goods/*.css $d/map/*.js $d/map/*.css --minify --charset=utf8 --outbase=$d --outdir=$d --allow-overwrite --log-level=warning
           done
 
       - name: Upload github.io directory
