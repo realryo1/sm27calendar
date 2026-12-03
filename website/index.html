@@ -83,7 +83,7 @@
       const f = document.createElement("iframe");
       f.className = "app-home";
       f.title = "カレンダー";
-      f.src = `calendar/?${q}${location.hash}`;
+      f.src = `calendar/${location.protocol === "file:" ? "index.html" : ""}?${q}${location.hash}`; // file://（パッケージ版）はフォルダの URL を開けない
       document.body.append(f);
     })();
     // 版の混在：前の版の Service Worker がいるときに読み込み直すと、このページは新しく、util.js・nav.js などは保存済みの古いものになり、動かないことがある

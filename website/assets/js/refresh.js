@@ -153,7 +153,7 @@
   // 起動時に一度だけ calendar/data.js の最終更新日時を確かめ、新しい情報があれば読み込み直す
   // （sessionStorage の印で、取得できなかった場合などに読み込み直しを繰り返さないようにする）
   (async () => {
-    if (!navigator.onLine) return;
+    if (!navigator.onLine || TT_UTIL.file) return; // パッケージ版（file://）は取り直す先が無い
     try {
       if (sessionStorage.getItem("sm27-update-checked") === "1") return;
       sessionStorage.setItem("sm27-update-checked", "1");

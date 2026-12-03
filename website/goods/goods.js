@@ -46,10 +46,10 @@
   // 親が無いとき（このページを直接開いたとき）は、マップのページを、ブースの番号つきのハッシュ（#booth-○○）で開く
   const TALK = "goodsmap"; // nav.js と合わせる（グッズとマップのやりとりの名前）
   const embedded = EMBED && parent !== window;
-  const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, location.origin);
+  const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
   const toMap = (id) => {
     if (embedded) return tell({ type: "map", id });
-    const url = new URL("../map/", location.href);
+    const url = TT_UTIL.pageUrl("../map/");
     url.search = location.search;
     url.hash = id ? `#booth-${id}` : "";
     location.assign(url);
@@ -57,7 +57,7 @@
   const listen = (handlers) =>
     addEventListener("message", (ev) => {
       const m = ev.data;
-      if (ev.origin !== location.origin || ev.source !== parent || m?.sm27 !== TALK) return;
+      if (!TT_UTIL.sameOrigin(ev) || ev.source !== parent || m?.sm27 !== TALK) return;
       handlers[m.type]?.(m);
     });
 

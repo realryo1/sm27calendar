@@ -2,6 +2,8 @@
 // index.html（マニフェスト）・nav.js（サイドバー）・pwa.js（PWA と引っ越しの案内）・refresh.js（更新ボタン）・calendar/index.html（サイドバーの分を空けるか）が見る。index.html では最初に読み込む。
 // github.io は PWA を外している（保存はしない）が、更新ボタンが取得する一覧としてこのファイルを使う
 self.SM27_SITE = "dev";
+// パッケージ版（tools/build-package.mjs の zip。index.html をダブルクリックして file:// で開く）は "file"：サイドバーは出し、運行情報・PWA・更新ボタンは出さない
+if (self.location?.protocol === "file:") self.SM27_SITE = "file";
 
 // オフライン用に保存するファイルの一覧（sw.js と、更新ボタンの取得対象で共用）
 // ファイルを追加・削除したときはここを更新し、sw.js の VERSION を上げる。

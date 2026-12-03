@@ -10,7 +10,7 @@
       const q = new URLSearchParams(location.search);
       q.delete("embed");
       const s = q.toString();
-      location.replace(`../${s ? `?${s}` : ""}${location.hash}`);
+      location.replace(`../${location.protocol === "file:" ? "index.html" : ""}${s ? `?${s}` : ""}${location.hash}`); // file://（パッケージ版）はフォルダの URL を開けない
     }
   </script>
   <meta name="robots" content="noindex">
@@ -18,7 +18,7 @@
   <!-- 公開先（self.SM27_SITE）。サイドバーを出すとき（新しいドメインと手元）は .has-nav を付け、時間割の大きさを枠のバーに合わせる（app.js が測る前に） -->
   <script src="../precache.js"></script>
   <script>
-    if (["app", "dev"].includes(self.SM27_SITE)) document.documentElement.classList.add("has-nav");
+    if (["app", "dev", "file"].includes(self.SM27_SITE)) document.documentElement.classList.add("has-nav");
   </script>
   <!-- 画面の端の安全な余白を枠からもらう（iframe の中は env(safe-area-inset-*) が 0 になるため。グッズ・マップと共通） -->
   <script src="../assets/js/embed.js"></script>

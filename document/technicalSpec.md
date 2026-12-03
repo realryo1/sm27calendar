@@ -29,7 +29,7 @@
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/goodsmap-editor.html`からも開ける|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`tiles.js`・`offline.js`）|
 |`document/`|技術仕様（本ファイル）とタスクリスト（`sm27progress.md`）|
-|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`goodsmap-editor.html`）、路線図エディタ（`rail-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、新旧サイト自動テスト（`test-sites.mjs`）|
+|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`goodsmap-editor.html`）、路線図エディタ（`rail-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
 |`.github/workflows/deploy-pages.yml`|GitHub Pages・Vercelへのビルド加工および同時デプロイワークフロー|
 |`.vscode/launch.json`|VSCodeのF5デプロイ設定（単体・一括・確認のみ）|
 
@@ -65,7 +65,7 @@
 
 トップページはアプリの枠で、サイドバー（狭い画面では画面下部のバー）で「カレンダー」「マップ」「グッズ」「運行情報」を切り替える。どれも別のページで、`iframe`で表示する。
 
-- **公開先による制御**：`precache.js`の`SM27_SITE`が`"app"`または`"dev"`のときのみサイドバーと日付バーを表示する（枠とカレンダーの`html.has-nav`。カレンダーは`calendar/index.html`が付ける）。`"pages"`（github.io）ではサイドバーも日付バーも出さず、カレンダーだけを表示する（新しいドメインへの移行を促すため）。
+- **公開先による制御**：`precache.js`の`SM27_SITE`が`"app"`・`"dev"`・`"file"`（パッケージ版。9.5）のときのみサイドバーと日付バーを表示する（枠とカレンダーの`html.has-nav`。カレンダーは`calendar/index.html`が付ける）。`"pages"`（github.io）ではサイドバーも日付バーも出さず、カレンダーだけを表示する（新しいドメインへの移行を促すため）。
 - **カレンダーのiframe**：枠の`index.html`がインラインスクリプトで最初に`calendar/?embed=1`のiframe（`.app-home`）を作り、画面いっぱいに置く。サイドバーはその上に重なり、カレンダーの中でバーの分を空ける（バーの大きさは枠とカレンダーで共通の`nav.css`で同じに計算する）。安全な余白（`--safe-*`）は`embed.js`で枠からもらう。
 - **URLの互換**：枠のURLの引数（`view`・`wish`を除く。`?at=`など）と`#日付`・`#train-live`をカレンダーのiframeへ渡す。`calendar/`を直接開いたときは、引数と`#`を持ったまま枠へ`location.replace`する。
 - **配置と操作**：iOSタブバー（Liquid Glass）風のバー（`util.js`の`glassBar`）。幅1024px以上は左サイドバーに縦配置、641〜1023pxの2カラムでは下部に横一列でコンテンツと重ならない位置に配置、640px以下はすりガラスで画面下部に重ねて配置する。日付バー（`.day-nav`）は、2カラムでは枠のサイドバーに、スマホではカレンダーの中（時間割の下端）に出す。
@@ -222,6 +222,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 - **新旧サイト自動テスト**：`node tools/test-sites.mjs`（依存なし、Node22以降とChromeが必要）。`tools/split-sites.sh`で作り分け、新ドメインを`http://127.0.0.1:8801/`、旧サイトを`http://127.0.0.1:8802/sm27calendar/`で配信してヘッドレスChromeで検証する。
   - 新ドメイン：OGP・マニフェスト・Service Workerとキャッシュ・オフライン表示・更新ボタン
   - 旧サイト：引っ越し案内・OGP/マニフェスト削除・旧版PWA（既定`d05b59e`、`--old-ref`で変更可）からの解除と移行・同オリジン運行情報PWAの維持
+  - パッケージ版：`tools/build-package.mjs`で作り（ネットが要る）、`file://`で開いて、サイドバー・カレンダー・グッズ⇄マップの取り次ぎ・下のバーの重なり・同梱のフォントとライブラリを確かめる（子フレームは別のオリジンになるので、DevToolsの別の世界で中を見る）
   - `--serve`で配信のみ実行可能（`http://127.0.0.1:8802/__switch?to=old|new`で旧サイト版を切り替え）。
 
 ### 9.2 専用エディタ（`tools/`・手元専用）
@@ -246,20 +247,34 @@ im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save
 
 - **実行方法**：VSCodeでF5（「Deploy:カレンダー（sm27calendar）」または姉妹プロジェクト同時の「Deploy:一括（カレンダー＋運行情報）」）を実行すると、`tools/deploy-pages.mjs`が未コミット変更を確認したうえで`main`をpushし、GitHub Actionsの`.github/workflows/deploy-pages.yml`を起動して両公開先のCDN反映（`calendar/data.js`の`updatedAt`・`Last-Modified`変化）まで待機する。`--dry-run`で確認のみ実行可能。
 - **ワークフロー処理**：`updatedAt`書き換え→`tools/split-sites.sh`で新ドメイン用（`website/`）とgithub.io用（`_pages/`）に分離→esbuildでJS/CSS圧縮→GitHub PagesとVercel CLI（Secrets：`VERCEL_TOKEN`・`VERCEL_ORG_ID`・`VERCEL_PROJECT_ID`、Vercel側はRoot Directoryを`website`・Git連携オフ）へ公開。
-- **新ドメインURLの管理**：`deploy-pages.yml`の`APP_URL`、`website/index.html`（canonical・OGP）、`website/calendar/data.js`（`migrate.appUrl`）の3か所を一致させる（不一致時は`split-sites.sh`が中断）。github.ioのURLは画面やドキュメントに出さない。
+- **新ドメインURLの管理**：サイトのJSでは`assets/js/util.js`の`TT_UTIL.appUrl`だけに書く（引っ越し案内の行き先・パッケージ版の共有リンク）。ほかに`website/index.html`（canonical・OGP。静的に置く必要がある）と、`deploy-pages.yml`の`APP_URL`（F5の反映待ちと自動テストが読む）にある。github.ioのURLは画面やドキュメントに出さない。
 
-|項目|新しいドメイン（Vercel）|github.io（GitHub Pages）|手元（Live Server等）|
-|---|---|---|---|
-|`SM27_SITE`|`"app"`|`"pages"`|`"dev"`|
-|サイドバー（マップ・グッズ・運行情報）・日付バー|出す|出さない（カレンダーだけ）|出す|
-|オフライン保存|カレンダー＋グッズ＋マップ|しない（`sw.js`は解除用`sw-pages.js`）|カレンダー＋グッズ＋マップ|
-|インストール（マニフェスト）|できる（`id: "/"`）|できない（`PWA:start`〜`end`とマニフェスト削除）|できる（`manifest-dev.webmanifest`）|
-|OGP・canonical|新ドメインのURL|OGP削除（`OGP:start`〜`end`）。canonicalは新ドメイン|新ドメインのURL|
-|更新ボタン|キャッシュ入れ替え|最新取得して再読み込み（`sm27-`のみ削除）|キャッシュ入れ替え|
-|アイコン|`assets/img/app/`で`assets/img/`を上書きし`assets/img/app/`削除|元のまま（案内用に`assets/img/app/`を残す）|開発用（モノクロ）|
-|引っ越し案内|出さない|`migrate.enabled`が`true`なら毎回出す|出さない|
+|項目|新しいドメイン（Vercel）|github.io（GitHub Pages）|手元（Live Server等）|パッケージ版（file://）|
+|---|---|---|---|---|
+|`SM27_SITE`|`"app"`|`"pages"`|`"dev"`|`"file"`（`precache.js`が`location.protocol`で決める）|
+|サイドバー・日付バー|出す|出さない（カレンダーだけ）|出す|出す（運行情報は出さない）|
+|オフライン保存|カレンダー＋グッズ＋マップ|しない（`sw.js`は解除用`sw-pages.js`）|カレンダー＋グッズ＋マップ|ファイルがそのまま手元にある（Service Worker・地図の保存は無し）|
+|インストール（マニフェスト）|できる（`id: "/"`）|できない（`PWA:start`〜`end`とマニフェスト削除）|できる（`manifest-dev.webmanifest`）|できない（`PWA:start`〜`end`とマニフェスト削除）|
+|OGP・canonical|新ドメインのURL|OGP削除（`OGP:start`〜`end`）。canonicalは新ドメイン|新ドメインのURL|新ドメインのURL（そのまま）|
+|更新ボタン|キャッシュ入れ替え|最新取得して再読み込み（`sm27-`のみ削除）|キャッシュ入れ替え|出さない（起動時の最新確認もしない）|
+|アイコン|`assets/img/app/`で`assets/img/`を上書きし`assets/img/app/`削除|元のまま（案内用に`assets/img/app/`を残す）|開発用（モノクロ）|元のまま|
+|引っ越し案内|出さない|`migrate.enabled`が`true`なら毎回出す|出さない|出さない|
 
 - **github.ioの廃止方針**：同一github.io配下の別PWAとAndroidで競合する不具合があるため廃止予定。移行期間中はPWAとOGPを外したカレンダー＋引っ越し案内として残し、廃止後は新ドメインへ転送する`index.html`と解除用`sw.js`の2ファイル構成にする。
+
+### 9.5 パッケージ版（保存用。`tools/build-package.mjs`）
+
+zipを展開して`index.html`をダブルクリック（`file://`）するだけで、運行情報以外（カレンダー・マップ・グッズ・ほしいものリスト）を手元で使える版。`node tools/build-package.mjs`で`dist/`（gitに入れない）に`sm27app-YYYYMMDD/`と`.zip`を作る（`--out`で出力先、`--no-zip`でフォルダだけ）。
+
+- **道具がすること**：`website/`を写す（`sw.js`・マニフェスト・`test_`は入れず、`index.html`の`PWA:start`〜`end`を消す）。`calendar/data.js`の`updatedAt`を作った時刻にする。cdnjsのライブラリ（ソースのURLの直後のSRIで中身を確かめる）を`assets/vendor/`に、Google FontsのDela Gothic One（woff2を全部）を`assets/vendor/fonts/`に入れ、各ページのフォントの読み込みを同梱のCSSに替える。ライセンスを`assets/vendor/LICENSES.txt`に、`README.md`を一番上に入れる。新しいcdnjsのライブラリを使うときは、道具の`LICENSES`の表にも足す（無いと中断）。
+- **`website/`側の違い**（`util.js`の`TT_UTIL.file`。`file://`のときだけ）：
+  - フォルダのURLは開けないので`index.html`まで書く（`TT_UTIL.pageUrl`。インラインの`index.html`のiframeと`calendar/index.html`の枠への移動は直接書く）。
+  - オリジンが`"null"`になるので、`postMessage`の宛先は`"*"`（`TT_UTIL.msgOrigin`）、受けるときは`ev.source`だけで相手を確かめる（`TT_UTIL.sameOrigin`）。
+  - 子のページから親を読めないので、安全な余白と下のバーの重なりは、`nav.js`が`postMessage`（`sm27: "embed"`の`safe`・`navH`）で送り、`embed.js`が受け取る。
+  - ライブラリは`TT_UTIL.loadLib`が同梱の`assets/vendor/`を先に読む（SRIは付けない。無ければcdnjs）。
+  - 運行情報（外部URLの項目）・更新ボタン・起動時の最新確認・インストール案内・地図の保存は出さない。ほしいものリストの共有リンクは公開のURL（`TT_UTIL.appUrl`）で作る。
+- **ネットが要るもの**：周辺の地図の背景（OpenFreeMapのタイル。`file://`から読めないので入れられない）と、公式ページなどへのリンク。会場マップ（SVG）はオフラインでも出る。
+- **ブラウザの保存**：`file://`ではブラウザごとに1つの保存場所になる（Chromeではほかの`file://`のページと共有）。ほしいものリストなどは公開サイトとは別に保存される。
 
 ---
 

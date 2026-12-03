@@ -4,7 +4,47 @@
 document.addEventListener("gesturestart", (ev) => ev.preventDefault());
 document.addEventListener("gesturechange", (ev) => ev.preventDefault());
 
+// パッケージ版（tools/build-package.mjs の zip。index.html をダブルクリックして file:// で開く）のための違い。
+// file:// ではフォルダの URL（map/ など）が開けず index.html まで書く必要があり、オリジンが "null" になる
+const TT_FILE = location.protocol === "file:";
+const TT_ROOT = new URL("../../", document.currentScript.src); // サイトの一番上（このファイルは assets/js/）
+
 window.TT_UTIL = {
+  // 公開のURL（github.io の引っ越しの案内の行き先・パッケージ版のほしいものリストの共有リンク）。
+  // JS ではここだけに書く（index.html の canonical・OGP は静的に置く必要があるので、そちらにも書く）
+  appUrl: "https://sm27app.realryo1.jp/",
+  file: TT_FILE,
+  // ページの URL（相対なら base から）。file:// のときは、フォルダの URL に index.html を足す
+  pageUrl: (path, base = location.href) => {
+    const u = new URL(path, base);
+    if (TT_FILE && u.pathname.endsWith("/")) u.pathname += "index.html";
+    return u;
+  },
+  // postMessage の宛先。file:// ではオリジンが "null" で宛先に書けないので "*"（受ける側は ev.source で相手を確かめる）
+  msgOrigin: TT_FILE ? "*" : location.origin,
+  // 届いた postMessage が同じサイトからか。file:// では送り主のオリジンが "null" になり比べられないので、相手は ev.source だけで確かめる
+  sameOrigin: (ev) => TT_FILE || ev.origin === location.origin,
+  // ネットのライブラリ（cdnjs。SRI つき）を読み込む。tag は "script" か "link"（CSS）。読み込めたら解決する。
+  // file:// では、同梱の assets/vendor/ の同じ名前のファイルを先に読む（file:// では SRI を確かめられないので付けない）。無ければ cdnjs を読む
+  loadLib: (tag, url, sri) => {
+    const tries = [{ url, sri }];
+    if (TT_FILE) tries.unshift({ url: new URL(`assets/vendor/${url.split("/").pop()}`, TT_ROOT).href });
+    const one = (t) =>
+      new Promise((ok, ng) => {
+        const $e = document.createElement(tag);
+        if (tag === "link") $e.rel = "stylesheet";
+        $e[tag === "link" ? "href" : "src"] = t.url;
+        if (t.sri) Object.assign($e, { integrity: t.sri, crossOrigin: "anonymous" });
+        $e.onload = ok;
+        $e.onerror = () => {
+          $e.remove();
+          ng(new Error(t.url));
+        };
+        document.head.append($e);
+      });
+    return tries.reduce((p, t) => p.catch(() => one(t)), Promise.reject());
+  },
+
   // 2カラムのタッチ：列ごとに独立してスクロールする（左右の列を別の指で同時に動かせる）。
   // ブラウザ標準のスクロールは同時に1か所しか動かないので、2カラムの列は CSS で touch-action: none にして、1本指の動きをこちらで受けて動かす（慣性も自前）。
   // $el の中の指だけを見る。同じ列に2本目の指が来たらピンチなので、動かすのをやめる（ピンチは各ページの touch イベントが行う）。

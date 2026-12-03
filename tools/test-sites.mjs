@@ -7,7 +7,7 @@
 //   github.io     ：http://127.0.0.1:8802/sm27calendar/（運行情報の代わりに、同じオリジンに /hokkaido_delay/ の見本の PWA を置く）
 //   旧サイトの中身は http://127.0.0.1:8802/__switch?to=old|new で切り替える（--serve の既定は new。移行を試すときは old で前の版の PWA を入れてから new にする）
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, cpSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, cpSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, normalize, extname, dirname } from "node:path";
@@ -39,10 +39,7 @@ function build() {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   cpSync(join(ROOT, "website"), join(OUT, "app"), { recursive: true });
-  execFileSync(BASH, [posix(join(ROOT, "tools/split-sites.sh")), posix(join(OUT, "app")), posix(join(OUT, "pages"))], {
-    env: { ...process.env, APP_URL },
-    stdio: "inherit",
-  });
+  execFileSync(BASH, [posix(join(ROOT, "tools/split-sites.sh")), posix(join(OUT, "app")), posix(join(OUT, "pages"))], { stdio: "inherit" });
   // 前の版の github.io（PWA を入れていた版）
   const tar = execFileSync("git", ["-C", ROOT, "archive", OLD_REF, "website"], { maxBuffer: 256 * 1024 * 1024 });
   mkdirSync(join(OUT, "old-src"), { recursive: true });
@@ -158,12 +155,12 @@ class Page {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   }
-  async waitFor(expr, ms = 20000) {
+  async waitFor(expr, ms = 20000, run = (x) => this.eval(x)) {
     const end = Date.now() + ms;
     let last;
     while (Date.now() < end) {
       try {
-        last = await this.eval(expr);
+        last = await run(expr);
         if (last) return last;
       } catch (e) {
         last = e.message; // 読み込み直しの途中は評価できないことがある
@@ -171,6 +168,23 @@ class Page {
       await sleep(250);
     }
     return false;
+  }
+  // URL に part を含む子フレームの中で評価する（file:// では子フレームが別のオリジンになり contentDocument で見られないので、
+  // DevTools の別の世界（isolated world）で評価する。DOM は同じで、ページの変数は見えない）
+  async evalIn(part, expr) {
+    const { frameTree } = await this.cdp.send("Page.getFrameTree", {}, this.sessionId);
+    const frames = [];
+    const walk = (t) => (frames.push(t.frame), (t.childFrames ?? []).forEach(walk));
+    walk(frameTree);
+    const f = frames.find((x) => x.parentId && x.url.includes(part));
+    if (!f) throw new Error(`フレームが無い：${part}`);
+    const { executionContextId } = await this.cdp.send("Page.createIsolatedWorld", { frameId: f.id, worldName: "test" }, this.sessionId);
+    const r = await this.cdp.send("Runtime.evaluate", { expression: `(async () => (${expr}))()`, contextId: executionContextId, awaitPromise: true, returnByValue: true }, this.sessionId);
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  }
+  waitIn(part, expr, ms) {
+    return this.waitFor(expr, ms, (x) => this.evalIn(part, x));
   }
 }
 
@@ -309,6 +323,49 @@ async function testPagesUpgrade(cdp) {
   await cdp.send("Target.disposeBrowserContext", { browserContextId });
 }
 
+// パッケージ版（tools/build-package.mjs。index.html をダブルクリックして file:// で開く）
+async function testPackage(cdp) {
+  console.log("\n■ パッケージ版（file://）");
+  const out = join(OUT, "pkg");
+  execFileSync(process.execPath, [join(ROOT, "tools/build-package.mjs"), "--out", out, "--no-zip"], { stdio: "inherit" });
+  const dir = join(out, readdirSync(out).find((n) => n.startsWith("sm27app-")));
+  const fileUrl = (rel) => new URL(rel, `file:///${posix(dir).replace(/^\//, "")}/`).href;
+  check("Service Worker・マニフェストを入れない", !existsSync(join(dir, "sw.js")) && !existsSync(join(dir, "manifest.webmanifest")));
+  check("ライブラリとフォントを入れる", ["maplibre-gl.js", "maplibre-gl.css", "qrcode.min.js", "html2canvas.min.js", "fonts/dela-gothic-one.css", "LICENSES.txt"].every((f) => existsSync(join(dir, "assets/vendor", f))));
+
+  const { browserContextId } = await cdp.send("Target.createBrowserContext");
+  const p = await Page.open(cdp, "about:blank", browserContextId);
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, p.sessionId);
+  await p.goto(fileUrl("index.html"));
+  check("サイドバーを出す（has-nav）", await p.eval("document.documentElement.classList.contains('has-nav')"));
+  check("サイドバーに運行情報を出さない（カレンダー・マップ・グッズ）", (await p.eval(`[...document.querySelectorAll('.app-nav [data-view]')].map((a) => a.dataset.view).join()`)) === "calendar,map,goods");
+  check("カレンダーを calendar/index.html で開く", await p.eval(`new URL(document.querySelector('.app-home').src).pathname.endsWith("/calendar/index.html")`));
+  check("カレンダーが表示される（サイドバーの分を空ける）", await p.waitIn("/calendar/", "document.documentElement.classList.contains('is-ready') && document.documentElement.classList.contains('has-nav')"));
+  check("更新ボタンを出さない", await p.evalIn("/calendar/", "!document.querySelector('[data-refresh]') && !!document.querySelector('[data-sort]')"));
+  check("フォントは同梱のものを読む", await p.waitIn("/calendar/", `[...document.styleSheets].some((s) => s.href?.endsWith("assets/vendor/fonts/dela-gothic-one.css")) && document.fonts.check('16px "Dela Gothic One"')`));
+  await p.eval(`document.querySelector('.app-nav [data-day="2027-02-06"]').click()`);
+  check("サイドバーの日付ボタンでカレンダーがその日へ移り、板も合う（postMessage）", await p.waitFor(`document.querySelector('.app-nav [data-day="2027-02-06"]').classList.contains('is-active')`) && (await p.evalIn("/calendar/", `document.querySelector('#dayNav [data-day="2027-02-06"]').classList.contains('is-active')`)));
+
+  await p.eval(`document.querySelector('.app-nav [data-view="goods"]').click()`);
+  check("グッズを goods/index.html で開く", await p.waitIn("/goods/index.html", "!!document.querySelector('#gdFooter')?.textContent && !!document.querySelector('[data-map]')"));
+  await p.evalIn("/goods/index.html", "document.querySelector('[data-map]').click()");
+  check("グッズのブースの番号でマップに切り替わる（グッズ⇄マップの取り次ぎ）", await p.waitFor(`!!document.querySelector('.app-view.is-open iframe[src*="/map/index.html"]')`));
+  check("マップ（map/index.html）が表示される", await p.waitIn("/map/index.html", "document.querySelectorAll('#gmFloors [data-floor]').length > 1"));
+  check("地図の保存のボタンを出さない", await p.evalIn("/map/index.html", "!!document.querySelector('#gmOsmTools [data-osm]') && !document.querySelector('.gm-osmtools__save')"));
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, p.sessionId);
+  check("スマホの幅では、下のバーの重なりを枠から受け取る（postMessage）", await p.waitIn("/map/index.html", `parseFloat(document.documentElement.style.getPropertyValue('--embed-nav-h')) > 0`));
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, p.sessionId);
+  await p.evalIn("/map/index.html", `document.querySelector('#gmFloors [data-floor="osm"]').click()`);
+  check("周辺の地図の MapLibre は同梱のものを読む", await p.waitIn("/map/index.html", `[...document.scripts].some((s) => s.src.endsWith("assets/vendor/maplibre-gl.js")) && ![...document.scripts].some((s) => s.src.includes("cdnjs"))`));
+
+  const cg = await Page.open(cdp, fileUrl("calendar/index.html?at=2027-02-06T12:00#2027-02-06"), browserContextId);
+  check("calendar/index.html を直接開くと、引数と #日付 を持ったまま枠へ移る", await cg.waitFor(`location.pathname.endsWith("/index.html") && !location.pathname.includes("/calendar/") && location.search === "?at=2027-02-06T12%3A00" && location.hash === "#2027-02-06"`));
+  // 地図の背景・道路名などはネットから取る（試験の環境によって読めないことがある）ので除く
+  const errs = [...p.errors, ...cg.errors].filter((e) => !/net::ERR_|Failed to fetch|openfreemap/.test(e));
+  check("コンソールにエラーが無い", errs.length === 0, errs.slice(0, 3).join(" / "));
+  await cdp.send("Target.disposeBrowserContext", { browserContextId });
+}
+
 function chromePath() {
   const c = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"];
   return c.find(existsSync);
@@ -334,6 +391,7 @@ if (SERVE) {
     await testApp(cdp);
     await testPagesFresh(cdp);
     await testPagesUpgrade(cdp);
+    await testPackage(cdp);
   } catch (e) {
     fatal = e;
     console.error("\n中断：", e);

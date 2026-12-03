@@ -12,7 +12,7 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-# 新しいドメイン（Vercel）の URL（F5 の反映待ちと下の確認で使う。index.html・calendar/data.js にも同じ URL を直接書いている）
+# 新しいドメイン（Vercel）の URL（F5 の反映待ち（tools/deploy-pages.mjs）と手元の試験（tools/test-sites.mjs）が読む。サイトの中は index.html と assets/js/util.js の appUrl）
 env:
   APP_URL: https://sm27app.realryo1.jp/
 

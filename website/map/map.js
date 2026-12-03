@@ -637,17 +637,15 @@ window.GM_MAP = (D, L, { onActivate }) => {
     css: ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css", "sha512-6AYkNPc8EvA9WwC0CvbRQHWpK1zV1+QeW+lVBfYqN2zTfG9IfWMRMyUDOw6GdF5US0poI/C/pz8tkiL+nfmYHg=="],
     style: "https://tiles.openfreemap.org/styles/positron",
   };
-  const loadMapLibre = () =>
-    (loadMapLibre.p ??= new Promise((ok, ng) => {
-      const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: MAPLIBRE.css[0], integrity: MAPLIBRE.css[1], crossOrigin: "anonymous" });
-      const js = Object.assign(document.createElement("script"), { src: MAPLIBRE.js[0], integrity: MAPLIBRE.js[1], crossOrigin: "anonymous", onload: ok });
-      js.onerror = () => {
-        loadMapLibre.p = null; // 次に開いたときにもう一度読む
-        js.remove();
-        ng();
-      };
-      document.head.append(css, js);
+  // パッケージ版（file://）は同梱のファイルを読む（util.js の loadLib）
+  const loadMapLibre = () => {
+    if (loadMapLibre.p) return loadMapLibre.p;
+    TT_UTIL.loadLib("link", ...MAPLIBRE.css).catch(() => {}); // CSS は待たない
+    return (loadMapLibre.p = TT_UTIL.loadLib("script", ...MAPLIBRE.js).catch((e) => {
+      loadMapLibre.p = null; // 次に開いたときにもう一度読む
+      throw e;
     }));
+  };
   // 地図の見た目（スタイル）：道路名の細かいもの（路地・小道）は消し、残る地名は日本語だけにする
   const loadStyle = async () => {
     const style = await (await fetch(MAPLIBRE.style)).json();
@@ -996,10 +994,10 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../assets/js/embed.js が付ける
   const TALK = "goodsmap"; // nav.js・../goods/goods.js と合わせる
   const embedded = EMBED && parent !== window;
-  const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, location.origin);
+  const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
   const toGoods = (id) => {
     if (embedded) return tell({ type: "booth", id });
-    const url = new URL("../goods/", location.href);
+    const url = TT_UTIL.pageUrl("../goods/");
     url.search = location.search;
     url.hash = id ? `#booth-${id}` : "";
     location.assign(url);
@@ -1031,7 +1029,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   if (!embedded) return;
   addEventListener("message", (ev) => {
     const m = ev.data;
-    if (ev.origin !== location.origin || ev.source !== parent || m?.sm27 !== TALK) return;
+    if (!TT_UTIL.sameOrigin(ev) || ev.source !== parent || m?.sm27 !== TALK) return;
     if (m.type === "pick") M.onMap(m.id) && M.pick(m.id, { toMap: m.show });
     else if (m.type === "hits") M.setHits(new Set(m.hits), m.active);
   });

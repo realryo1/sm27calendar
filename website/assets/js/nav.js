@@ -2,16 +2,18 @@
 // どれも別のページで、iframe で出す。カレンダー（calendar/）は index.html が最初に作る iframe（.app-home）で、いつも一番下にある。
 // ほかは要るときに作る iframe（.app-view）をカレンダーの上に重ねる（戻ったときにカレンダーのスクロール位置・拡大率がそのまま）。
 // URL は ?view=○○ にして（history.pushState）、戻るボタンでカレンダーに戻れるようにする。
-// サイドバーは新しいドメインと手元だけで出す。github.io（precache.js の SM27_SITE が "pages"）ではバーを出さず、カレンダーだけにする（html に .has-nav が付かない）。
+// サイドバーは新しいドメインと手元とパッケージ版（file://）だけで出す。github.io（precache.js の SM27_SITE が "pages"）ではバーを出さず、カレンダーだけにする（html に .has-nav が付かない）。
 // 日付のバーは、2カラム（641px〜）ではここ（サイドバー）に出し、スマホではカレンダーの中に出す（nav.css・app.css）。
 // カレンダーとは postMessage（sm27: "calendar"）でやりとりする（下の SM27_HOME。中身は calendar/app.js の「枠とのやりとり」）
 (() => {
   const nav = window.TT_DATA.nav ?? {};
   // 公開先が分からないとき（更新の途中で、古い precache.js と組み合わさったときなど）も出さない
-  const enabled = ["app", "dev"].includes(self.SM27_SITE);
-  const items = enabled ? nav.items : [];
+  const enabled = ["app", "dev", "file"].includes(self.SM27_SITE);
+  const { esc, glassBar, msgOrigin, pageUrl } = window.TT_UTIL;
+  // パッケージ版（file://）では、外部のページ（運行情報）は出さない
+  const isExtUrl = (url) => Boolean(url && /^https?:/.test(url));
+  const items = enabled ? nav.items.filter((it) => !(TT_UTIL.file && isExtUrl(it.url))) : [];
   const home = items[0] ?? { id: "calendar" };
-  const { esc, glassBar } = window.TT_UTIL;
   const $home = document.querySelector(".app-home");
 
   // ---------- カレンダーとのやりとり ----------
@@ -22,14 +24,14 @@
   const handlers = {};
   window.SM27_HOME = {
     send: (msg) => {
-      if (homeReady) $home.contentWindow?.postMessage({ sm27: TALK, ...msg }, location.origin);
+      if (homeReady) $home.contentWindow?.postMessage({ sm27: TALK, ...msg }, msgOrigin);
       else homeWaiting.push(msg);
     },
     on: (type, fn) => (handlers[type] = fn),
   };
   window.addEventListener("message", (ev) => {
     const m = ev.data;
-    if (ev.origin !== location.origin || m?.sm27 !== TALK || ev.source !== $home.contentWindow) return;
+    if (!TT_UTIL.sameOrigin(ev) || m?.sm27 !== TALK || ev.source !== $home.contentWindow) return;
     if (m.type === "ready") {
       homeReady = true;
       homeWaiting.splice(0).forEach((x) => SM27_HOME.send(x));
@@ -40,7 +42,7 @@
   });
   // カレンダーは index.html がこのファイルより先に作るので、こちらが聞き始める前に ready を送り終えていることがある。
   // 聞き始めたら一度呼びかけ（hello）、ready を送り直してもらう（まだ読み込み中なら届かないが、そのときは読み込み終わりに ready が来る）
-  $home.contentWindow?.postMessage({ sm27: TALK, type: "hello" }, location.origin);
+  $home.contentWindow?.postMessage({ sm27: TALK, type: "hello" }, msgOrigin);
 
   if (!enabled) return;
 
@@ -61,7 +63,7 @@
   const site = window.TT_DATA.site;
   $nav.innerHTML = `<div class="app-nav__views">${items
     .map(
-      (it) => `<a class="app-nav__item" draggable="false" href="${it === home ? "./" : `?view=${esc(it.id)}`}" data-view="${esc(it.id)}">
+      (it) => `<a class="app-nav__item" draggable="false" href="${it === home ? (TT_UTIL.file ? "index.html" : "./") : `?view=${esc(it.id)}`}" data-view="${esc(it.id)}">
         <svg class="app-nav__icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[it.icon] ?? ""}</svg><span class="app-nav__label">${esc(it.label)}</span>
       </a>`
     )
@@ -81,7 +83,7 @@
   // 渡した wish は URL から消す（読み込みは表示のページが行い、戻る・共有で何度も読み込まないように）
   const startParams = new URLSearchParams(location.search);
   const srcOf = (it) => {
-    const u = new URL((local && it.localUrl) || it.url, location.href);
+    const u = pageUrl((local && it.localUrl) || it.url);
     for (const k of it.pass ?? []) if (startParams.has(k)) u.searchParams.set(k, startParams.get(k));
     if ((it.pass ?? []).includes("wish") && startParams.has("wish")) {
       startParams.delete("wish");
@@ -92,15 +94,23 @@
     return u.href;
   };
   // 外部URLのページ（運行情報など）は、iframe 内で env(safe-area-inset-bottom) が 0 になり親の --nav-h も読めないため、
-  // スマホで下のバーに重なる高さを postMessage で伝える（向こうが受け取らなくても無害）
-  const extFrames = [];
-  const sendExtInset = (f, origin) => {
-    const navW = getComputedStyle(document.documentElement).getPropertyValue("--nav-w").trim();
-    const navH = navW === "0px" ? Math.round(Math.max(0, f.getBoundingClientRect().bottom - $nav.getBoundingClientRect().top)) : 0;
-    f.contentWindow?.postMessage({ sm27: "embed", navH }, origin);
+  // スマホで下のバーに重なる高さを postMessage で伝える（向こうが受け取らなくても無害）。
+  // パッケージ版（file://）では、中のページ（カレンダー・マップ・グッズ）もこちらを読めないので、安全な余白（--safe-*）もつけて送る（embed.js が受け取る）
+  const extFrames = []; // [iframe, 宛先, 安全な余白も送るか]
+  const sendInset = (f, origin, withSafe) => {
+    const cs = getComputedStyle(document.documentElement);
+    const navH = cs.getPropertyValue("--nav-w").trim() === "0px" ? Math.round(Math.max(0, f.getBoundingClientRect().bottom - $nav.getBoundingClientRect().top)) : 0;
+    const safe = withSafe ? Object.fromEntries(["--safe-t", "--safe-r", "--safe-b", "--safe-l"].map((k) => [k, cs.getPropertyValue(k)])) : undefined;
+    f.contentWindow?.postMessage({ sm27: "embed", navH, safe }, origin);
   };
-  const syncExt = () => extFrames.forEach(([f, origin]) => sendExtInset(f, origin));
+  const watchInset = (f, origin, withSafe) => {
+    extFrames.push([f, origin, withSafe]);
+    sendInset(f, origin, withSafe);
+    f.addEventListener("load", () => sendInset(f, origin, withSafe));
+  };
+  const syncExt = () => extFrames.forEach((x) => sendInset(...x));
   window.addEventListener("resize", syncExt);
+  if (TT_UTIL.file) watchInset($home, msgOrigin, true);
   // 外部URLのページ（運行情報など）は、オフラインだと向こうを読めず、ブラウザの「開けない」の絵が枠に出てしまうので、
   // オフラインのときは iframe を入れず「オフラインのため…」と出す（OpenStreetMap の地図と同じ。map/map.js の fillOsm）。
   // オンラインに戻ったら、次に表示するときに iframe を入れる（online の時点で残っている枠も入れる）
@@ -113,9 +123,7 @@
       return;
     }
     $v.innerHTML = `<iframe class="app-view__frame" allow="geolocation" src="${esc(e.src)}" title="${esc(e.label)}"></iframe>`;
-    const f = $v.firstElementChild;
-    extFrames.push([f, e.origin]);
-    f.addEventListener("load", () => sendExtInset(f, e.origin));
+    watchInset($v.firstElementChild, e.origin, false);
   };
   window.addEventListener("online", () => views.forEach(($v) => fillExt($v)));
   // url の無い項目（カレンダー以外。いまは無い）は、iframe を入れず背景だけの枠にする（data.js の nav）
@@ -128,12 +136,15 @@
     }
     $v = document.createElement("div");
     // 外部URLのページ（運行情報など、embed.js を読まないページ）は、親の枠側で画面の端の安全な余白（パンチホール等）を空ける
-    const isExt = Boolean(it.url && /^https?:/.test(it.url));
+    const isExt = isExtUrl(it.url);
     $v.className = `app-view${isExt ? " app-view--ext" : ""}`;
     if (it.url) {
       const src = srcOf(it);
       if (isExt) extOf.set($v, { label: it.label, src, origin: new URL(src).origin });
-      else $v.innerHTML = `<iframe class="app-view__frame" allow="geolocation" src="${esc(src)}" title="${esc(it.label)}"></iframe>`;
+      else {
+        $v.innerHTML = `<iframe class="app-view__frame" allow="geolocation" src="${esc(src)}" title="${esc(it.label)}"></iframe>`;
+        if (TT_UTIL.file) watchInset($v.firstElementChild, msgOrigin, true);
+      }
     }
     $nav.before($v);
     views.set(it.id, $v);
@@ -224,7 +235,7 @@
     const waiting = { map: [], goods: [] }; // 読み込み前の相手に渡すもの
     let lastHits = null; // グッズのしぼり込みの結果（マップが後から読み込まれても渡せるよう、最後のものを持つ）
     const send = (id, msg) => {
-      if (ready.has(id)) frameOf(id)?.contentWindow?.postMessage({ sm27: TALK, ...msg }, location.origin);
+      if (ready.has(id)) frameOf(id)?.contentWindow?.postMessage({ sm27: TALK, ...msg }, msgOrigin);
       else waiting[id]?.push(msg);
     };
     const go = (id, msg) => {
@@ -234,7 +245,7 @@
     };
     window.addEventListener("message", (ev) => {
       const m = ev.data;
-      if (ev.origin !== location.origin || m?.sm27 !== TALK) return;
+      if (!TT_UTIL.sameOrigin(ev) || m?.sm27 !== TALK) return;
       const from = PARTS.find((id) => frameOf(id)?.contentWindow === ev.source);
       if (!from) return;
       switch (m.type) {

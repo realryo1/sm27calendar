@@ -6,7 +6,7 @@
   const asset = (p) => new URL(p, new URL("../", location.href)).href;
   // 枠（../assets/js/nav.js）へ伝える（やりとりの名前は sm27: "calendar"。中身は下の「枠とのやりとり」）
   const TALK = "calendar";
-  const tell = (msg) => parent !== window && parent.postMessage({ sm27: TALK, ...msg }, location.origin);
+  const tell = (msg) => parent !== window && parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
   // sessions を持つ予定は、共通項目に公演ごとの項目を重ねて、公演ごとの予定に展開する
   const events = window.TT_DATA.events.flatMap(({ sessions, ...common }) => (sessions ? sessions.map((s) => ({ ...common, ...s })) : [common]));
   // データ中の文字列に "\n" を入れると改行（<br>）になる。本文は br（エスケープ＋改行）、属性は esc を使う
@@ -248,8 +248,8 @@
       <span class="tt-day__ja" data-wd="${d.wd}">（${d.weekJa}）</span>
     </span>`;
 
-  // 右端の更新ボタン：ページと画像のキャッシュを消して読み込み直す
-  const refreshBtn = `<button type="button" class="tt-refresh" data-refresh aria-label="キャッシュを消して更新">更新</button>`;
+  // 右端の更新ボタン：ページと画像のキャッシュを消して読み込み直す。パッケージ版（file://）は取り直す先が無いので出さない
+  const refreshBtn = TT_UTIL.file ? "" : `<button type="button" class="tt-refresh" data-refresh aria-label="キャッシュを消して更新">更新</button>`;
   // 更新ボタンの左隣：並べ替えモードの入り切り（モードの中は下の sorting 以降）
   const sortBtnHtml = () => `<button type="button" class="tt-refresh tt-sort${sorting ? " is-on" : ""}" data-sort aria-pressed="${sorting}" aria-label="${sorting ? "並べ替えを終える" : "会場の表示と順序を変える"}">${sorting ? "完了" : "並べ替え"}</button>`;
 
@@ -1103,7 +1103,7 @@
   //              { type: "toast", msg, ms, sub }（更新の吹き出し）・{ type: "refreshing", on }（更新中の見た目）
   window.addEventListener("message", (ev) => {
     const m = ev.data;
-    if (ev.origin !== location.origin || ev.source !== parent || m?.sm27 !== TALK) return;
+    if (!TT_UTIL.sameOrigin(ev) || ev.source !== parent || m?.sm27 !== TALK) return;
     switch (m.type) {
       case "hello": // 枠が聞き始めた（下の ready を枠が聞く前に送っていたときのため）
         tell({ type: "ready", day: shownChip });

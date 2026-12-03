@@ -121,9 +121,10 @@ window.GM_WISH = (D, L) => {
 
   // ---------- リンク（枠の ?view=goods&wish=id.個数,…。1個なら .個数 を省く） ----------
   // アプリの枠（このページの1つ上）を開き、枠の nav.js がグッズの表示へ wish を渡す（data.js の nav の pass）
+  // パッケージ版（file://）では、ほかの人も開けるよう公開のURL（util.js の appUrl）にする
   const params = new URLSearchParams(location.search);
   function shareUrl() {
-    const u = new URL("../", location.href);
+    const u = TT_UTIL.file ? new URL(TT_UTIL.appUrl) : new URL("../", location.href);
     const q = new URLSearchParams({ view: "goods" });
     const list = Object.entries(wish).map(([id, n]) => encodeURIComponent(id) + (n > 1 ? `.${n}` : ""));
     return `${u.href}?${q}&wish=${list.join(",")}`;
@@ -406,22 +407,19 @@ window.GM_WISH = (D, L) => {
 
   // ---------- PDF（印刷） ----------
   // ライブラリを SRI 付きで読み込む。失敗したら覚えず、次に押したときにもう一度試す。QR コードと画像で保存で共通
+  // パッケージ版（file://）は同梱のファイルを読む（util.js の loadLib）
   const loadLib = (src, sri, name) => {
     let p = null;
     return () =>
-      (p ??= new Promise((ok, ng) => {
-        if (window[name]) return ok(window[name]);
-        const $s = document.createElement("script");
-        $s.src = src;
-        $s.integrity = sri;
-        $s.crossOrigin = "anonymous";
-        $s.onload = () => ok(window[name]);
-        $s.onerror = () => {
-          p = null;
-          ng(new Error(name));
-        };
-        document.head.append($s);
-      }));
+      (p ??= window[name]
+        ? Promise.resolve(window[name])
+        : TT_UTIL.loadLib("script", src, sri).then(
+            () => window[name],
+            (e) => {
+              p = null;
+              throw e;
+            }
+          ));
   };
   const loadQr = loadLib(QR_SRC, QR_SRI, "qrcode");
   // QR コードの SVG（ライブラリを3秒待っても読めなければ、QR コード無しで印刷する）

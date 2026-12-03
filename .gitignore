@@ -1,3 +1,5 @@
 official
+# パッケージ版（tools/build-package.mjs の出力）
+dist/
 # 姉妹プロジェクト（北海道運行情報）の別リポジトリ
 hokkaido_delay/

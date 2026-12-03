@@ -26,8 +26,8 @@
   const migrate = window.TT_DATA.migrate;
   // 見出しの下に、今のアイコン ⇒ 新しいアイコン（assets/img/app/。github.io では消さずに残す。tools/split-sites.sh）を並べる。
   // 手元（"dev"＝LiveServer など）では出さない。github.io（"pages"）だけ出す
-  if (migrate?.enabled && self.SM27_SITE === "pages" && migrate.appUrl) {
-    const { esc } = window.TT_UTIL;
+  if (migrate?.enabled && self.SM27_SITE === "pages") {
+    const { esc, appUrl } = window.TT_UTIL; // 行き先は公開のURL（util.js）
     // 開く代わりに URL を表示してコピーさせる。インストール済みのアプリ（Android の WebAPK）は、外のリンクをアプリ内のブラウザ（Custom Tab）で開くため
     const $m = document.createElement("div");
     $m.className = "migrate";
@@ -42,7 +42,7 @@
           <img src="assets/img/app/icon-maskable-512.png" alt="新しいアイコン" width="56" height="56">
         </p>
         <p class="migrate__text">${migrate.text}</p>
-        <p class="migrate__url" id="migrateUrl">${esc(migrate.appUrl || "")}</p>
+        <p class="migrate__url" id="migrateUrl">${esc(appUrl)}</p>
         <button type="button" class="migrate__btn" data-copy>${esc(migrate.button)}</button>
         <button type="button" class="migrate__close" aria-label="閉じる">×</button>
       </div>`;
@@ -50,7 +50,7 @@
     const $copy = $m.querySelector("[data-copy]");
     $copy.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(migrate.appUrl);
+        await navigator.clipboard.writeText(appUrl);
         $copy.textContent = "コピーしました";
       } catch {
         // クリップボードが使えないときは、URL の文字を選んだ状態にして、長押しでコピーできるようにする
@@ -66,8 +66,8 @@
     return;
   }
 
-  // github.io はインストールできない（マニフェストを消している）ので、インストールの案内も出さない
-  if (pages) return;
+  // github.io はインストールできない（マニフェストを消している）ので、インストールの案内も出さない。パッケージ版（file://）も同じ
+  if (pages || TT_UTIL.file) return;
 
   const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
   if (standalone) return;
