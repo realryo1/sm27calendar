@@ -106,6 +106,8 @@
   .k-official rect { fill: #fff4cc; stroke: #d4a017; }
   .k-shop rect, .k-entrance rect { fill: #def4f2; stroke: #39c5bb; }
   .k-booth rect { fill: #ffe3f1; stroke: #e0559a; }
+  .k-text rect { fill: transparent; stroke: #c4c9d0; stroke-dasharray: 3 3; }
+  .k-text text { fill: #4f458f; }
   .item.is-sel rect { stroke: #1a73e8; stroke-width: 2.5; }
   .k-line .ln { fill: none; stroke: #8f8ab8; stroke-linecap: round; stroke-linejoin: round; }
   .k-line .hit { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; }
@@ -322,7 +324,8 @@
   const tiltAttr = (r, deg) => (deg ? ` transform="rotate(${deg} ${r.x + r.w / 2} ${r.y + r.h / 2})"` : "");
   const mapOf = (m) => ({ areas: m.areas.map((a) => a.uid), lines: m.lines.map((l) => l.uid), images: m.images.map((im) => im.uid), booths: new Map(m.booths.map((b) => [b.uid, b.no])) });
   // 売り場のデータの形（キーはこの順、ほかのキーはその後ろ。数字は小数2桁まで）
-  const CANON = ["kind", "spot", "x", "y", "w", "h", "label", "size", "labelY"];
+  const CANON = ["kind", "spot", "x", "y", "w", "h", "label", "size", "labelY", "color"];
+  const INK = "#4f458f"; // 文字の色を付けたときの初めの色（website/assets/css/base.css の --col-ink）
   const NUMK = new Set(["x", "y", "w", "h", "size", "labelY"]);
   function plainArea({ uid, ...a }) {
     const o = {};
@@ -330,7 +333,7 @@
     return o;
   }
   // 壁（lines）の形：points（[x, y] の並び）・width（太さ）・closed（最後の点から最初の点へも結ぶ）・arc（3点を通る円弧）
-  const LCANON = ["points", "width", "closed", "arc", "under", "accent", "fill"];
+  const LCANON = ["points", "width", "closed", "arc", "under", "accent", "color", "fill"];
   // 3点 A・B・C を通る円弧の SVG の d（website/map/map.js の arcPath と同じ）
   function arcPath([[ax, ay], [bx, by], [cx, cy]], closed) {
     const z = closed ? "Z" : "";
@@ -618,7 +621,7 @@
     return `ブース${boothOf(id).no}`;
   }
   // 売り場の種類（website/map/map.css の .gm-area--○○）
-  const KINDS = { store: "店舗", street: "通り", facility: "設備", entrance: "出入口", void: "吹抜け・外", exhibit: "展示", market: "マーケット", workshop: "ワークショップ", marche: "マルシェ", gacha: "ガチャ", goods: "グッズ販売", official: "公式物販", shop: "ショップ" };
+  const KINDS = { store: "店舗", street: "通り", facility: "設備", entrance: "出入口", void: "吹抜け・外", exhibit: "展示", market: "マーケット", workshop: "ワークショップ", marche: "マルシェ", gacha: "ガチャ", goods: "グッズ販売", official: "公式物販", shop: "ショップ", text: "文字だけ" };
   // ---------- グループ ----------
   const groupOf = (id) => M.groups.findIndex((g) => g.includes(id));
   // 押したもの（id）で選ぶもの。グループの中に入っていなければ、グループ全部
@@ -716,7 +719,7 @@
       })
     );
     const warns = [];
-    const walls = M.areas.map((a) => ({ id: "a" + a.uid, x: a.x + INSET, y: a.y + INSET, w: a.w - INSET * 2, h: a.h - INSET * 2 }));
+    const walls = M.areas.filter((a) => a.kind !== "text").map((a) => ({ id: "a" + a.uid, x: a.x + INSET, y: a.y + INSET, w: a.w - INSET * 2, h: a.h - INSET * 2 }));
     const near = (a, b) => overlapX(a, b) || overlapY(a, b);
     const gapOf = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
     tiles.forEach((t, i) => {
@@ -748,6 +751,7 @@
       for (let j = i + 1; j < ids.length; j++) {
         const [p, q] = [ids[i], ids[j]];
         if (isLine(p) || isLine(q) || isImage(p) || isImage(q)) continue; // 壁・画像は売り場やブースに重ねてよい
+        if ([p, q].some((id) => isArea(id) && areaOf(id).kind === "text")) continue; // 文字だけの売り場も重ねてよい
         // 同じ説明の売り場どうし（主催展示の区画と張り出し）は、重ねて1つに見せている
         if (isArea(p) && isArea(q) && areaOf(p).spot && areaOf(p).spot === areaOf(q).spot) continue;
         if (hit(visOf(p), visOf(q))) out.push({ ids: [p, q], text: `${nameOf(p)}と${nameOf(q)}が重なっている` });
@@ -797,6 +801,7 @@
       const id = "l" + l.uid;
       let sw = `style="stroke-width:${Math.max(1.5, (l.width ?? 5) * cam.s)}px"`;
       const cls = `item k-line${l.accent ? " is-accent" : ""}${sel.has(id) ? " is-sel" : ""}`;
+      if (l.color && !sel.has(id)) sw = sw.slice(0, -1) + `;stroke:${esc(l.color)}"`; // 線の色（選んでいるあいだは青）
       if (l.closed && l.fill) sw = sw.slice(0, -1) + `;fill:${esc(l.fill)}"`; // 閉じた壁の中の色
       if (isArc(l)) {
         const d = arcPath(l.points, l.closed);
@@ -829,7 +834,7 @@
       const top = (a.labelY ?? v.y + v.h / 2) - ((lines.length - 1) * size * 1.2) / 2;
       s += `<g class="item k-${esc(a.kind)}${sel.has(id) ? " is-sel" : ""}" data-id="${id}">
         <rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${Math.min(10, v.h / 3)}"/>
-        ${lines.map((t, k) => `<text x="${v.x + v.w / 2}" y="${top + k * size * 1.2}" dy=".36em" font-size="${size}">${esc(t)}</text>`).join("")}
+        ${lines.map((t, k) => `<text x="${v.x + v.w / 2}" y="${top + k * size * 1.2}" dy=".36em" font-size="${size}"${a.color ? ` style="fill:${esc(a.color)}"` : ""}>${esc(t)}</text>`).join("")}
       </g>`;
     }
     for (const im of M.images) if (!im.under) s += imageSvg(im);
@@ -957,12 +962,14 @@
         </div>
         <div class="fields" style="margin-top:6px">${field("size", "文字", a.size, "15")}${"labelY" in a ? field("labelY", "文字y", a.labelY) : ""}</div>
         <label class="check"><input type="checkbox" data-f="hasLabelY"${"labelY" in a ? " checked" : ""}>文字の高さを指定する（labelY）</label>
+        ${color("color", "文字の色を変える（color）", a.color)}
         <div class="fields" style="margin-top:6px">${field("x", "x", a.x)}${field("y", "y", a.y)}${field("w", "幅", a.w)}${field("h", "高さ", a.h)}</div>
-        <p class="note">データの値（見た目の四角は各辺が${INSET}内側）。名前の矢印（↑→↓←）はマップを回すと向きが変わる</p>`;
+        <p class="note">データの値（見た目の四角は各辺が${INSET}内側）。種類「文字だけ」は枠も地も描かない（点線はエディタだけ）。名前の矢印（↑→↓←）はマップを回すと向きが変わる</p>`;
     } else if (list.length === 1 && isLine(list[0])) {
       const l = lineOf(list[0]);
       h = `<p class="name">${esc(nameOf(list[0]))}</p>
         <div class="fields">${field("width", "太さ", l.width, "5")}</div>
+        ${color("color", "線の色を変える（color）", l.color)}
         <label class="check"><input type="checkbox" data-f="closed"${l.closed ? " checked" : ""}>閉じる（最後の点から最初の点へも結ぶ）</label>
         ${l.closed ? color("fill", "中を塗る（fill）", l.fill) : ""}
         <label class="check"><input type="checkbox" data-f="arc"${l.arc ? " checked" : ""}>円弧（始点・通る点・終点の3点を通る）</label>
@@ -1691,6 +1698,8 @@
         if (f === "size") raw === "" ? delete a.size : (a.size = Math.max(1, v));
         if (f === "hasLabelY") raw ? (a.labelY = r2(a.y + a.h / 2)) : delete a.labelY;
         if (f === "labelY") a.labelY = v;
+        if (f === "colorOn") raw ? (a.color = INK) : delete a.color;
+        if (f === "color") a.color = raw;
         if (f === "x") moveTo(id, v, a.y);
         if (f === "y") moveTo(id, a.x, v);
         if (f === "w" || f === "h") a[f] = Math.max(1, v);
@@ -1700,6 +1709,8 @@
         if (f === "closed") raw ? (l.closed = true) : delete l.closed;
         if (f === "under") raw ? (l.under = true) : delete l.under;
         if (f === "accent") raw ? (l.accent = true) : delete l.accent;
+        if (f === "colorOn") raw ? (l.color = "#b8b4d6") : delete l.color; // 付けたときはサイトの壁の色から
+        if (f === "color") l.color = raw;
         if (f === "fillOn") raw ? (l.fill = "#ecebf7") : delete l.fill;
         if (f === "fill") l.fill = raw;
         if (f === "arc") {

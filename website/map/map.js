@@ -93,7 +93,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       })
     );
     // 広げたブースどうし・売り場・マップの端との間が狭すぎないか（通路側の辺だけ。くっついている辺は元のすき間のまま）
-    const walls = f.areas.map((a) => ({ x: a.x + INSET, y: a.y + INSET, w: a.w - INSET * 2, h: a.h - INSET * 2 }));
+    const walls = f.areas.filter((a) => a.kind !== "text").map((a) => ({ x: a.x + INSET, y: a.y + INSET, w: a.w - INSET * 2, h: a.h - INSET * 2 }));
     const near = (a, b) => overlapX(a, b) || overlapY(a, b);
     const gapOf = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
     if (DEV) for (const [no, g] of big) {
@@ -136,8 +136,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       big = big.map(([no, r]) => [no, rect(r)]);
       areas = areas.map((a) => ({ ...rect(a), lx: vx + vy + vh - a.ly, ly: vy + a.lx - vx }));
       lines = lines.map((l) => ({ ...l, points: l.points.map(([x, y]) => [vx + vy + vh - y, vy + x - vx]) }));
-      images = images.map(rect);
-      view = [vx, vy, vh, vw];
+      images = images.map(rect);      view = [vx, vy, vh, vw];
       [tw, th] = [th, tw];
     }
     const [vx, vy, vw, vh] = view;
@@ -193,7 +192,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const cx = a.labelX ?? x + w / 2;
       const cy = a.labelY ?? y + h / 2;
       const top = cy - ((lines.length - 1) * size * 1.2) / 2;
-      const text = (t, tx, ty, attr = "") => `<text x="${r1(tx)}" y="${r1(ty)}" dy=".36em" font-size="${size}"${attr}>${esc(t)}</text>`;
+      // color：文字の色（CSS の色。クラスより強い style で塗る）
+      const fill = a.color ? ` style="fill:${esc(a.color)}"` : "";
+      const text = (t, tx, ty, attr = "") => `<text x="${r1(tx)}" y="${r1(ty)}" dy=".36em" font-size="${size}"${fill}${attr}>${esc(t)}</text>`;
       // 縦書き：行を右から左へ並べ、1文字ずつ下へ置く。長音などは90度回す
       const vert = () =>
         lines.flatMap((t, i) =>
@@ -227,10 +228,11 @@ window.GM_MAP = (D, L, { onActivate }) => {
     };
     // 壁（データの lines）。points を順に結ぶ。closed なら最後の点から最初の点へも結ぶ。太さは width（マップの単位、省略時は5）。
     // arc なら、3つの点（始点・通る点・終点）を通る円弧にする。ふつうは売り場の上、under なら売り場の下に描く。accent はピンク（画像の拡大した部分を示す枠や線）。
-    // fill は閉じた壁の中の色（CSS の色。クラスの fill:none より強い style で塗る）
+    // color は線の色、fill は閉じた壁の中の色（CSS の色。クラスより強い style で塗る）
     const line = (l) => {
       const cls = `gm-line${l.accent ? " gm-line--accent" : ""}`;
-      const fill = l.closed && l.fill ? ` style="fill:${esc(l.fill)}"` : "";
+      const css = [l.color && `stroke:${esc(l.color)}`, l.closed && l.fill && `fill:${esc(l.fill)}`].filter(Boolean).join(";");
+      const fill = css ? ` style="${css}"` : "";
       if (l.arc && l.points.length === 3) return `<path class="${cls}" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}"${fill} aria-hidden="true"/>`;
       const pts = l.points.map(([x, y]) => `${r1(x)},${r1(y)}`).join(" ");
       return `<${l.closed ? "polygon" : "polyline"} class="${cls}" points="${pts}" stroke-width="${l.width ?? 5}"${fill} aria-hidden="true"/>`;
@@ -259,8 +261,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       ${(f.lines ?? []).filter((l) => l.under).map(line).join("")}
       ${f.areas.map(area).join("")}
       ${(f.images ?? []).filter((im) => !im.under).map(image).join("")}
-      ${(f.lines ?? []).filter((l) => !l.under).map(line).join("")}
-      ${Object.entries(f.booths).map(tile).join("")}
+      ${(f.lines ?? []).filter((l) => !l.under).map(line).join("")}      ${Object.entries(f.booths).map(tile).join("")}
     </svg>`;
   }
 
@@ -425,10 +426,19 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $map.scrollTo({ left, top, behavior: smooth ? behavior : "auto" });
   }
   // スマホ（1カラム）は、ブース名が出る大きさ（NAMED）まで拡大して開き、右下に寄せる（左端の売り場はあえて見切れさせる）。
-  // 枠が広くて、いちばん左のブースの列とその左の売り場の端まで入るなら、そこまで入る大きさにする（左にも売り場があるとわかるように）。2カラムと、回しているときは全体
+  // 枠が広くて、いちばん左のブースの列とその左の売り場の端まで入るなら、そこまで入る大きさにする（左にも売り場があるとわかるように）。2カラムと、回しているとき（autoRot で回したときも）は全体
+  // 開いたときの向き：見えている範囲が横長ならマップも横長、縦長なら縦長になるよう、必要なら右へ90度回しておく（利用者が回した向きは、フロアを開き直すまで保つ）
+  function autoRot() {
+    const [, , vw, vh] = floor.view;
+    const want = innerW() >= innerH() === vw >= vh ? 0 : 1;
+    if (rot === want) return;
+    rot = want;
+    renderMap();
+  }
   function initialZoom() {
     if (!$map.clientWidth) return void (inited = false); // 隠しているあいだは、見せたとき（show）にする
     readPad();
+    autoRot();
     zoom = 1;
     setZoom(1);
     if (!narrow.matches || rot) return;

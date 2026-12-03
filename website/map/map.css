@@ -345,13 +345,14 @@ body { height: 100%; overflow: hidden; }
 .gm-area--exhibit text,
 .gm-area--void text { font-weight: 900; fill: var(--col-secondary-dark); stroke: var(--col-paper); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 .gm-area--facility rect { fill: var(--col-paper-muted); stroke: #dcd7f3; }
-/* マーケット・ワークショップと、チ・カ・ホのマルシェ（オレンジ） */
-.gm-area--market rect,
+/* ワークショップと、チ・カ・ホのマルシェ（オレンジ） */
 .gm-area--workshop rect,
 .gm-area--marche rect { fill: #fff4dc; stroke: var(--col-link-light); }
-.gm-area--market text,
 .gm-area--workshop text,
 .gm-area--marche text { fill: #8f5900; }
+/* 物販（マーケット。ピンク。tools/goodsmap-editor.html の .k-market と同じ色） */
+.gm-area--market rect { fill: #fde3f3; stroke: #dd67e2; }
+.gm-area--market text { fill: #873890; }
 .gm-area--marche rect { stroke-width: 2.5; }
 .gm-area--marche text { font-weight: 900; }
 /* ガチャコーナーと、チ・カ・ホのグッズ販売・展示など（ピンク） */
@@ -369,12 +370,13 @@ body { height: 100%; overflow: hidden; }
 .gm-area--street text { font-weight: 900; letter-spacing: .3em; fill: var(--col-secondary-dark); }
 .gm-area--entrance rect { fill: var(--col-paper); stroke: var(--col-ink-primary); stroke-dasharray: 6 4; }
 .gm-area--entrance text { font-weight: 900; fill: var(--col-ink-primary); }
+/* 文字だけ（枠も地も無い。文字の色はデータの color で変えられる） */
+.gm-area--text rect { fill: none; stroke: none; }
 /* 壁（データの lines）。押せない */
 .gm-line { fill: none; stroke: #b8b4d6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .gm-line--accent { stroke: #f4a6c8; }
 /* 画像（データの images）。押せない（下の売り場を押せるように） */
-.gm-image { pointer-events: none; }
-.gm-area.is-link { cursor: pointer; }
+.gm-image { pointer-events: none; }.gm-area.is-link { cursor: pointer; }
 .gm-area.is-link:hover rect { stroke: var(--col-ink-primary); }
 .gm-area.is-picked rect { stroke: var(--col-ink-primary); stroke-width: 4; }
 /* ブース：色は種類ごと（.theme-○○ の --c 系）。選んだブースはブランドのグラデーションで塗る（配布・特典だけのブースはオレンジのグラデーション） */
