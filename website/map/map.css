@@ -83,7 +83,7 @@ body { height: 100%; overflow: hidden; }
 .gm-floors.is-dragging .gm-tab[aria-selected="true"]:not(.is-hover) { color: var(--col-ink); }
 .gm-floors .gm-tab:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
 .gm-mapbox {
-  padding: 10px 10px 12px;
+  position: relative; /* 下の帯（.gm-maptools）と出典（.gm-credit）を、マップの上に浮かべる */
   border-radius: 16px;
   background: var(--col-paper);
   box-shadow: var(--gm-shadow);
@@ -98,12 +98,11 @@ body { height: 100%; overflow: hidden; }
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 8px;
 }
 .gm-zoom { display: flex; flex: none; gap: 4px; margin-left: auto; }
 @media (min-width: 641px) {
-  /* 2カラム以上は凡例・ズームボタン・フロアタブを横1列にまとめる（フロアを切り替えてもボタンとタブの位置を動かさない） */
-  /* 幅はタブの数（--n。util.js の glassBar が入れる）に合わせ、1つ140px（「ウイングベイ」が1行に収まる）。狭い画面では凡例が先に縮む */
+  /* 2カラム以上はズームボタン・フロアタブを横1列にまとめる（フロアを切り替えてもボタンとタブの位置を動かさない） */
+  /* 幅はタブの数（--n。util.js の glassBar が入れる）に合わせ、1つ140px（「ウイングベイ」が1行に収まる） */
   .gm-floors { width: min(calc(var(--n, 2) * 140px), 100%); margin: 0; }
 }
 :is(.gm-zoom, .gm-osmtools) button {
@@ -137,15 +136,16 @@ body { height: 100%; overflow: hidden; }
   overflow: auto;
   touch-action: none;
   border-radius: 12px;
+  background: var(--gm-bg); /* フロアの地の色（データの bg。map.js が入れる。無ければ透明） */
   scrollbar-width: none; /* 動かすのはドラッグ・タッチ・ホイールなので、スクロールバーは出さない */
   -webkit-overflow-scrolling: touch;
 }
 .gm-map::-webkit-scrollbar { display: none; }
-/* 周辺の地図のタブ（map.js の setOsm・fillOsm）：会場マップ・凡例・操作のボタンの代わりに、OpenFreeMap の地図（MapLibre GL）を同じ枠に出す。
+/* 周辺の地図のタブ（map.js の setOsm・fillOsm）：会場マップ・操作のボタンの代わりに、OpenFreeMap の地図（MapLibre GL）を同じ枠に出す。
    地図の重なり（z-index）が枠の外のタブに重ならないよう、枠の中で閉じる（isolation） */
 .gm-osm { display: none; flex: 1; min-height: 0; overflow: hidden; isolation: isolate; border-radius: 12px; font-family: var(--font-base); background: var(--col-paper-muted); }
 .gm-mapbox.is-osm .gm-osm { display: flex; }
-.gm-mapbox.is-osm :is(.gm-map, .gm-legend, .gm-zoom) { display: none; }
+.gm-mapbox.is-osm :is(.gm-map, .gm-zoom) { display: none; }
 .gm-osm__off { margin: auto; padding: 0 16px; font-size: .85rem; font-weight: 700; text-align: center; }
 /* ピン：カレンダーの会場の記号を、ブランドのグラデーションのしずく形に白抜きで。名前は右に吹き出し */
 .gm-pin { display: grid; place-items: center; width: 28px; height: 28px; }
@@ -283,19 +283,25 @@ body { height: 100%; overflow: hidden; }
   .gm-mapset__actions button { padding: 0 12px; font-size: .86rem; }
 }
 @media (min-width: 641px) {
-  .gm-mapbox.is-osm .gm-floors { margin-left: auto; } /* 凡例・ボタンが無くても、タブは右端のまま */
+  .gm-mapbox.is-osm .gm-floors { margin-left: auto; } /* ボタンが無くても、タブは右端のまま */
 }
-/* 周辺の地図は枠いっぱい（PC・タブレットは白い枠の端まで、スマホは画面の上の端からカレンダーの下のバーの裏まで）に広げ、
-   下の帯（ボタンとタブ）は地図の上に浮かべる。帯の位置は会場マップと同じ（枠の内側の余白の上。スマホは下のバー・ホームバーの上）。
-   帯のすき間は地図を動かせるよう、押せるのはボタンとタブだけ。角は枠（.gm-sec--map）が丸めて切る */
-.gm-mapbox.is-osm,
-.is-embed .gm-mapbox.is-osm { position: relative; padding: 0; } /* カレンダーの中（下のバーの分を空ける .is-embed .gm-mapbox）でも空けない */
-.gm-mapbox.is-osm .gm-osm { border-radius: 0; }
-.gm-mapbox.is-osm .gm-maptools { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 12px; margin: 0; pointer-events: none; }
-.gm-mapbox.is-osm .gm-maptools > * { pointer-events: auto; }
+/* 周辺の地図も会場マップも枠いっぱい（PC・タブレットは白い枠の端まで、スマホは画面の上の端からカレンダーの下のバーの裏まで）に広げ、
+   下の帯（ボタンとタブ）はその上に浮かべる（帯の位置は枠の内側の余白の上。スマホは下のバー・ホームバーの上）。
+   帯のすき間は地図・マップを動かせるよう、押せるのはボタンとタブだけ。角は枠（.gm-sec--map）が丸めて切る。
+   会場マップは、帯・下のバー・安全域で隠れる分を .gm-map の padding にとり、1倍（全体）はその内側に収める（map.js の readPad。
+   帯の高さ --gm-tools-h は map.js が測って入れる） */
+.gm-mapbox,
+.is-embed .gm-mapbox { --tools-b: 12px; padding: 0; } /* --tools-b：帯の下の端の高さ */
+.gm-mapbox .gm-osm,
+.gm-mapbox .gm-map { border-radius: 0; }
+.gm-maptools { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: var(--tools-b); margin: 0; pointer-events: none; }
+.gm-maptools > * { pointer-events: auto; }
+.gm-map { padding: 10px 10px calc(var(--tools-b) + var(--gm-tools-h, 0px) + 10px); }
 @media (max-width: 640px) {
-  .gm-mapbox.is-osm .gm-maptools { left: var(--safe-l); right: var(--safe-r); bottom: calc(10px + var(--safe-b)); }
-  .is-embed .gm-mapbox.is-osm .gm-maptools { bottom: max(10px, var(--embed-nav-h, 0px)); }
+  .gm-mapbox { --tools-b: calc(10px + var(--safe-b)); }
+  .is-embed .gm-mapbox { --tools-b: max(10px, var(--embed-nav-h, 0px)); }
+  .gm-maptools { left: var(--safe-l); right: var(--safe-r); bottom: var(--tools-b); }
+  .gm-map { padding: var(--safe-t) var(--safe-r) calc(var(--tools-b) + var(--gm-tools-h, 0px) + 10px) var(--safe-l); }
 }
 /* マウスでは押したまま動かして移動できるので、手の形にする（ブースや売り場の上は指の形のまま） */
 @media (hover: hover) and (pointer: fine) {
@@ -313,19 +319,17 @@ body { height: 100%; overflow: hidden; }
   -webkit-tap-highlight-color: transparent;
 }
 @media (max-width: 640px) {
-  /* スマホは画面端までマップを広げ、安全域とカレンダーの下のバー（../assets/js/embed.jsの--embed-nav-h）は.gm-mapboxで避ける */
+  /* スマホは画面端までマップを広げる。安全域とカレンダーの下のバー（../assets/js/embed.jsの--embed-nav-h）は、帯の位置と .gm-map の padding で避ける（上の「枠いっぱい」） */
   .is-embed body { padding-bottom: 0; }
   .gm { padding: 0; }
   .gm-sec--map { margin: 0; border-radius: 0; box-shadow: none; }
-  .gm-mapbox { padding: max(10px, var(--safe-t)) var(--safe-r) calc(10px + var(--safe-b)) var(--safe-l); border-radius: 0; }
-  .is-embed .gm-mapbox { padding-bottom: max(10px, var(--embed-nav-h, 0px)); }
+  .gm-mapbox { border-radius: 0; }
   .gm-maptools { gap: 6px 8px; padding: 0 var(--gap); }
-  .gm-map { border-radius: 0; }
 }
 
 /* マップの中身（色はカレンダーの配色。床や壁は描かず、淡い下地に売り場とブースを置く） */
 .gm-svg { font-family: var(--font-base); }
-.gm-svg__base { fill: #f9f8ff; } /* 床や壁の線は描かない（売り場とブースの位置関係だけを見せる） */
+.gm-svg__base { fill: #f9f8ff; } /* マップの地の色。フロアのデータの bg があればそれ（map.js） */
 .gm-svg__stripe-bg { fill: var(--col-secondary-lighter); }
 .gm-svg__stripe { fill: #ddd6ff; }
 .gm-svg__hatch-bg { fill: #f6f4ff; }
@@ -515,34 +519,34 @@ body { height: 100%; overflow: hidden; }
 .gm-map.is-filtering .gm-tile:not(.is-hit),
 .gm-map.is-filtering .gm-area.is-link:not(.is-hit) { opacity: .28; }
 
-/* 凡例 */
-.gm-legend {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 4px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* 画像の出典（images の credit）：マップの左上に「i」だけに畳んで置き、押すと開く（周辺の地図の MapLibre の出典と同じ形・場所） */
+.gm-credit {
+  position: absolute;
+  z-index: 2;
+  top: 20px;
+  left: 20px;
+  max-width: calc(100% - 40px);
+  border-radius: 12px;
+  background: rgb(255 255 255 / .85);
   font-size: .72rem;
-  font-weight: 700;
+  line-height: 1.4;
 }
-.gm-legend:empty { display: none; }
-.gm-legend li { display: flex; align-items: center; gap: 5px; }
-.gm-legend i {
-  flex: none;
-  width: 18px;
-  height: 12px;
-  border: 2px solid var(--c);
-  border-radius: 4px;
-  background: var(--c-tint);
+.gm-credit[hidden],
+.gm-mapbox.is-osm .gm-credit { display: none; }
+.gm-credit summary {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font: italic 700 .85rem/1 Georgia, serif;
+  list-style: none;
+  cursor: pointer;
 }
-.gm-legend .gm-legend__show {
-  border-color: var(--col-secondary-light);
-  background: repeating-linear-gradient(45deg, #ddd6ff 0 3px, var(--col-secondary-lighter) 3px 6px);
+.gm-credit summary::-webkit-details-marker { display: none; }
+.gm-credit[open] { display: flex; align-items: center; padding-right: 10px; }
+.gm-credit p { margin: 0; }
+.gm-credit a { color: inherit; }
+@media (max-width: 640px) {
+  .gm-credit { top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 10px); max-width: calc(100% - 20px - var(--safe-l) - var(--safe-r)); }
 }
-/* 画像の出典（images の credit）。凡例の後ろに小さく */
-.gm-legend .gm-legend__credit { font-weight: 400; opacity: .75; }
-.gm-legend__credit a { color: inherit; }

@@ -15,7 +15,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 画面の文言（年に関係しないもの）。日付・会場・注意書きなど、年ごとに変わるものはデータ側
   const TEXT = {
     floors: "会場",
-    legend: { sale: "販売あり", exhibit: "展示・体験だけ", gift: "配布・特典だけ", official: "公式物販", show: "主催展示", goods: "グッズ販売・展示など", marche: "マルシェ" },
+    credit: "出典",
     zoom: { out: ["－", "縮小"], fit: ["全体", "全体を表示"], in: ["＋", "拡大"] },
     turn: ["回転", "マップを右へ90度回す"],
     osmOffline: "オフラインのため、地図は表示できません。",
@@ -33,8 +33,6 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const booths = D.booths;
   // 中にブースがある売り場（ガチャコーナー）。ブース → 売り場
   const spotOf = new Map(Object.entries(D.spots).flatMap(([id, s]) => (s.booths ?? []).map((no) => [no, id])));
-  // 凡例の色（goodslist.js のブースの種類の色と同じ）
-  const theme = (kind) => `theme-${{ sale: "pink", exhibit: "violet", gift: "orange" }[kind]}`;
 
   // 書き写しの確認（27年のデータを作るときに、ブースの割り当て漏れ・重複・マップとのずれに気づけるように）。画面には出さない
   if (DEV) {
@@ -228,12 +226,14 @@ window.GM_MAP = (D, L, { onActivate }) => {
       </g>`;
     };
     // 壁（データの lines）。points を順に結ぶ。closed なら最後の点から最初の点へも結ぶ。太さは width（マップの単位、省略時は5）。
-    // arc なら、3つの点（始点・通る点・終点）を通る円弧にする。ふつうは売り場の上、under なら売り場の下に描く。accent はピンク（画像の拡大した部分を示す枠や線）
+    // arc なら、3つの点（始点・通る点・終点）を通る円弧にする。ふつうは売り場の上、under なら売り場の下に描く。accent はピンク（画像の拡大した部分を示す枠や線）。
+    // fill は閉じた壁の中の色（CSS の色。クラスの fill:none より強い style で塗る）
     const line = (l) => {
       const cls = `gm-line${l.accent ? " gm-line--accent" : ""}`;
-      if (l.arc && l.points.length === 3) return `<path class="${cls}" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
+      const fill = l.closed && l.fill ? ` style="fill:${esc(l.fill)}"` : "";
+      if (l.arc && l.points.length === 3) return `<path class="${cls}" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}"${fill} aria-hidden="true"/>`;
       const pts = l.points.map(([x, y]) => `${r1(x)},${r1(y)}`).join(" ");
-      return `<${l.closed ? "polygon" : "polyline"} class="${cls}" points="${pts}" stroke-width="${l.width ?? 5}" aria-hidden="true"/>`;
+      return `<${l.closed ? "polygon" : "polyline"} class="${cls}" points="${pts}" stroke-width="${l.width ?? 5}"${fill} aria-hidden="true"/>`;
     };
     // 画像（データの images）。src は website/ からのパス。四角（x・y・w・h）いっぱいに描き、押せない。alt があれば読み上げる。
     // ふつうは売り場の上・壁の下、under なら売り場の下に描く。turn・iw・ih はマップを回したとき（turned）
@@ -254,7 +254,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
         <linearGradient id="gmPicked" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-a"/><stop offset="1" class="gm-svg__picked-b"/></linearGradient>
         <linearGradient id="gmPickedOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-orange-a"/><stop offset="1" class="gm-svg__picked-orange-b"/></linearGradient>
       </defs>
-      <rect class="gm-svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>
+      <rect class="gm-svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"${f.bg ? ` style="fill:${esc(f.bg)}"` : ""}/>
       ${(f.images ?? []).filter((im) => im.under).map(image).join("")}
       ${(f.lines ?? []).filter((l) => l.under).map(line).join("")}
       ${f.areas.map(area).join("")}
@@ -332,21 +332,19 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // マップの絵（SVG）と、拡大したときにブースの上に出す中身（HTML）を、同じ大きさの台に重ねる
     // ブースの配置が未発表のフロア（データの pending）は、絵をぼかして前にその文言（「準備中」）を出す（map.css の .is-pending）
     const pending = floor.pending ? `<p class="gm-pending">${esc(floor.pending)}</p>` : "";
+    // フロアの地の色（bg）は、マップの台（.gm-map）の地にも使う（map.css）
+    if (floor.bg) $map.style.setProperty("--gm-bg", floor.bg);
+    else $map.style.removeProperty("--gm-bg");
     $map.innerHTML = `<div class="gm-canvas${pending ? " is-pending" : ""}">${mapSvg(shown)}<div class="gm-minis" aria-hidden="true">${labelsHtml(shown)}${minisHtml(shown)}</div>${pending}</div>`;
     sizeMap();
-    // 凡例は、このフロアにあるものだけ
-    const kinds = new Set(Object.keys(floor.booths).map((no) => info.get(no)?.kinds[0] ?? "sale"));
-    const areas = new Set(floor.areas.map((a) => a.kind));
-    // 画像の出典（images の credit・source）は凡例の後ろにリンクで出す
+    // 画像の出典（images の credit・source）：左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。無いフロアでは出さない
     const credits = (floor.images ?? []).filter((im) => im.credit);
-    $("gmLegend").innerHTML = [
-      ...["sale", "exhibit", "gift"].filter((k) => kinds.has(k)).map((k) => `<li><i class="${theme(k)}"></i>${TEXT.legend[k]}</li>`),
-      areas.has("official") ? `<li><i class="theme-gold"></i>${TEXT.legend.official}</li>` : "",
-      areas.has("exhibit") ? `<li><i class="gm-legend__show"></i>${TEXT.legend.show}</li>` : "",
-      areas.has("goods") ? `<li><i class="theme-pink"></i>${TEXT.legend.goods}</li>` : "",
-      areas.has("marche") ? `<li><i class="theme-orange"></i>${TEXT.legend.marche}</li>` : "",
-      ...credits.map((im) => `<li class="gm-legend__credit">${im.source ? `<a href="${esc(im.source)}" target="_blank" rel="noopener">${esc(im.credit)}</a>` : esc(im.credit)}</li>`),
-    ].join("");
+    const $credit = $("gmCredit");
+    $credit.hidden = !credits.length;
+    $credit.open = false;
+    $credit.innerHTML = credits.length
+      ? `<summary aria-label="${esc(TEXT.credit)}">i</summary><p>${credits.map((im) => (im.source ? `<a href="${esc(im.source)}" target="_blank" rel="noopener">${esc(im.credit)}</a>` : esc(im.credit))).join(" / ")}</p>`
+      : "";
     markPicked();
     markHits();
   }
@@ -361,7 +359,25 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const DETAIL = 140;
   let zoom = 1;
   const clampZoom = (z) => Math.min(ZOOM.max, Math.max(ZOOM.min, z));
-  function sizeMap(w = $map.clientWidth, hh = $map.clientHeight) {
+  // マップの台（.gm-map）は枠いっぱい（スマホは下のバーの裏まで）に広げ、下の帯（ボタンとタブ）はその上に浮かべる（周辺の地図と同じ）。
+  // 帯などで隠れる分は .gm-map の padding にとってあり（map.css）、1倍の大きさ・まん中・右下寄せは、padding の内側（見えている範囲）で決める。
+  // padding は大きさが変わったときだけ読む（ピンチのたびに getComputedStyle を呼ばない）
+  const pad = { l: 0, t: 0, r: 0, b: 0 };
+  const readPad = () => {
+    const s = getComputedStyle($map);
+    Object.assign(pad, { l: parseFloat(s.paddingLeft) || 0, t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0 });
+  };
+  const innerW = () => $map.clientWidth - pad.l - pad.r;
+  const innerH = () => $map.clientHeight - pad.t - pad.b;
+  // 見えている範囲（画面の座標）
+  const seenRect = () => {
+    const m = $map.getBoundingClientRect();
+    return { left: m.left + pad.l, top: m.top + pad.t, width: innerW(), height: innerH() };
+  };
+  // 帯の高さを .gm-mapbox の --gm-tools-h に入れる（.gm-map の padding-bottom に使う）
+  const $tools = document.querySelector(".gm-maptools");
+  new ResizeObserver(() => $("gmMapbox").style.setProperty("--gm-tools-h", `${$tools.offsetHeight}px`)).observe($tools);
+  function sizeMap(w = innerW(), hh = innerH()) {
     const $canvas = $map.firstElementChild;
     if (!$canvas) return;
     const [, , vw, vh] = shown.view;
@@ -378,8 +394,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // マップが枠より小さいあいだは枠のまん中に置いているので、その余白（マップの左上の位置）も含めて合わせる
   function setZoom(z, ax, ay) {
     anchored = false;
-    ax ??= $map.clientWidth / 2;
-    ay ??= $map.clientHeight / 2;
+    ax ??= pad.l + innerW() / 2;
+    ay ??= pad.t + innerH() / 2;
     const k = clampZoom(z) / zoom;
     zoom = clampZoom(z);
     const at = () => {
@@ -402,7 +418,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   function centerOn([x, y], smooth = false) {
     const [vx, vy, vw, vh] = shown.view;
     const r = $map.firstElementChild.getBoundingClientRect();
-    const m = $map.getBoundingClientRect();
+    const m = seenRect();
     const left = $map.scrollLeft + r.left - m.left + ((x - vx) / vw) * r.width - m.width / 2;
     const top = $map.scrollTop + r.top - m.top + ((y - vy) / vh) * r.height - m.height / 2;
     anchored = false;
@@ -412,14 +428,15 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 枠が広くて、いちばん左のブースの列とその左の売り場の端まで入るなら、そこまで入る大きさにする（左にも売り場があるとわかるように）。2カラムと、回しているときは全体
   function initialZoom() {
     if (!$map.clientWidth) return void (inited = false); // 隠しているあいだは、見せたとき（show）にする
+    readPad();
     zoom = 1;
     setZoom(1);
     if (!narrow.matches || rot) return;
     const [vx, , vw, vh] = floor.view;
-    const fit = Math.min($map.clientWidth / vw, $map.clientHeight / vh);
+    const fit = Math.min(innerW() / vw, innerH() / vh);
     if (!Object.keys(floor.booths).length) return; // ブースがまだ無いフロアは全体のまま
     const left = Math.min(...Object.values(floor.booths).map(([x]) => x)) - 120; // いちばん左のブースの列に、その左の売り場が少し見える分を足す
-    const u = Math.max((NAMED + 0.5) / tileOf(floor)[0], $map.clientWidth / (vx + vw - left));
+    const u = Math.max((NAMED + 0.5) / tileOf(floor)[0], innerW() / (vx + vw - left));
     setZoom(u / fit);
     anchored = true;
     toCorner();
@@ -433,6 +450,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 画面の大きさが変わったら（端末を回したときなど）、枠に合わせて描き直す
   new ResizeObserver(() => {
     if (!$map.clientWidth) return; // 大きさが0のあいだは測らない
+    readPad();
     if (!inited) return show(); // 大きさが0で読み込まれたときは、大きさが決まってから初めの拡大をする
     sizeMap();
     if (anchored) toCorner();
@@ -685,7 +703,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       .forEach((b) => b.setAttribute("aria-selected", b.dataset.floor === cur));
     setFloorIndex(Math.max(0, TABS.findIndex((t) => t.floor === cur)));
   }
-  // 周辺の地図（OpenFreeMap のベクタ地図を MapLibre GL で出し、会場にピンを立てる。拡大縮小・移動は地図の中でできる）。会場マップ・凡例・操作のボタンの代わりに出す（map.css の .is-osm）。
+  // 周辺の地図（OpenFreeMap のベクタ地図を MapLibre GL で出し、会場にピンを立てる。拡大縮小・移動は地図の中でできる）。会場マップ・操作のボタンの代わりに出す（map.css の .is-osm）。
   // 地図のスタイル・タイル・フォントは Service Worker が見たぶんだけ保存する（sm27-map）ので、一度見た範囲はオフラインでも出る。MapLibre はタブを開いたときに読み込んで地図を作り、読めなければ（保存もなければ）その旨を出す（オンラインに戻ったら作る）。
   // ベクタなので、描く地名を選べる（丁目・条の細かい地名を出さず、Positron の淡い配色で、道路名は日本語だけ・大きな道路だけ）。キー不要・無料（出典の表示が条件）
   const MAPLIBRE = {
@@ -983,7 +1001,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   function turnMap() {
     if (turning) return; // 回している途中は、絵に変形がかかっていて位置を測れない
     const r0 = $map.firstElementChild.getBoundingClientRect();
-    const m = $map.getBoundingClientRect();
+    const m = seenRect();
     const cx = Math.min(1, Math.max(0, (m.left + m.width / 2 - r0.left) / r0.width));
     const cy = Math.min(1, Math.max(0, (m.top + m.height / 2 - r0.top) / r0.height));
     const [vx, vy, vw, vh] = shown.view;
@@ -1020,6 +1038,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   function show() {
     window.GM_SYNC?.(); // カレンダーの中なら、下のバーに重なる高さを測り直す
     if (!$map.clientWidth) return;
+    readPad();
     if (!inited) {
       inited = true;
       initialZoom();

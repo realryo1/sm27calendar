@@ -51,11 +51,12 @@
         <div class="gm-mapbox" id="gmMapbox">
           <!-- 会場マップ（map.js が SVG で描く） -->
           <div class="gm-map" id="gmMap"></div>
+          <!-- 会場マップの画像の出典（データの images の credit）。周辺の地図の出典と同じく、左上に「i」だけに畳んで置く（map.js） -->
+          <details class="gm-credit" id="gmCredit" hidden></details>
           <!-- 周辺の地図のタブ（OpenFreeMap の地図を MapLibre GL で。map.js がオンラインのときだけ作る） -->
           <div class="gm-osm" id="gmOsm" role="region" aria-label="会場の周辺の地図"></div>
-          <!-- マップの下の帯（PCは横1列、スマホは凡例・操作とフロアタブの2段） -->
+          <!-- マップの下の帯（PCは横1列、スマホは操作とフロアタブの2段） -->
           <div class="gm-maptools">
-            <ul class="gm-legend" id="gmLegend"></ul>
             <div class="gm-zoom" id="gmZoom"></div>
             <!-- 周辺の地図のタブのときだけ：地図の保存（offline.js） -->
             <div class="gm-osmtools" id="gmOsmTools" hidden></div>
