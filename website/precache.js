@@ -38,7 +38,7 @@ self.PRECACHE_IMAGES = {
   "favicon.ico": 1,
   "assets/img/favicon-32.png": 1,
   "assets/img/icon-maskable-512.png": 1,
-  "assets/img/souchou.png": 1,
+  "assets/img/souchou.png": 2,
   "assets/img/yukimiku_h_2027.png": 1,
   "assets/img/yukimiku_y_2027.png": 1,
 };
