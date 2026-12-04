@@ -880,6 +880,18 @@ window.GM_MAP = (D, L, { onActivate }) => {
         if (kind === "jr") map.addLayer({ id: `${src}-dash`, type: "line", source: src, minzoom: 13, paint: { "line-color": "#fff", "line-width": width(0.45), "line-dasharray": [2, 2] } }, under);
       }
     }
+    // 駅：白い丸に路線の色のふち。駅名は寄ったときだけ
+    const stations = rails.flatMap((r) => (r.stations ?? []).map((s) => ({ type: "Feature", properties: { name: s.name, color: r.color }, geometry: { type: "Point", coordinates: s.at } })));
+    map.addSource("rail-stations", { type: "geojson", data: { type: "FeatureCollection", features: stations } });
+    map.addLayer({ id: "rail-stations-dot", type: "circle", source: "rail-stations", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 14, 4, 18, 7], "circle-color": "#fff", "circle-stroke-color": ["get", "color"], "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 14, 2, 18, 3] } }, under);
+    map.addLayer({
+      id: "rail-stations-name",
+      type: "symbol",
+      source: "rail-stations",
+      minzoom: 13,
+      layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-anchor": "left", "text-offset": [0.7, 0], "text-optional": true },
+      paint: { "text-color": "#333", "text-halo-color": "#fff", "text-halo-width": 2 },
+    });
     for (const r of rails) {
       map.addLayer({
         id: `rail-${r.id}-name`,
