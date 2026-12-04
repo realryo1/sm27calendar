@@ -6,7 +6,7 @@
 //   - 最終更新日時（calendar/data.js の updatedAt）を作った時刻にする（デプロイと同じ）
 //   - ネットのライブラリ（cdnjs）を assets/vendor/ に入れる（SRI で中身を確かめる。読むのは util.js の loadLib）
 //   - フォント（Google Fonts の Dela Gothic One）を assets/vendor/fonts/ に入れ、各ページの読み込みをそちらに替える
-//   - ライブラリとフォントのライセンスを assets/vendor/LICENSES.txt に、README.md（ライセンス・出典）を一番上に入れる
+//   - ライブラリとフォントのライセンスを assets/vendor/LICENSES.txt に、README.md（ライセンス・出典）とLICENSEを一番上に入れる
 // 地図の背景（OpenFreeMap のタイル）は file:// から読めないので入れない（ネットに繋がっていれば出る）
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -53,6 +53,7 @@ cpSync(join(ROOT, "website"), DIR, {
   },
 });
 cpSync(join(ROOT, "README.md"), join(DIR, "README.md"));
+cpSync(join(ROOT, "LICENSE"), join(DIR, "LICENSE"));
 
 edit(join(DIR, "index.html"), (s) => s.replace(/\s*<!-- PWA:start -->[\s\S]*?<!-- PWA:end -->/, ""));
 edit(join(DIR, "calendar/data.js"), (s) => s.replace(/^( {2}updatedAt: ")[^"]*(",)/m, `$1${now.slice(0, 16)}$2`));

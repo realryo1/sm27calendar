@@ -271,7 +271,7 @@ im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save
 
 zipを展開して`index.html`をダブルクリック（`file://`）するだけで、運行情報以外（カレンダー・マップ・グッズ・ほしいものリスト）を手元で使える版。`node tools/build-package.mjs`で`dist/`（gitに入れない）に`sm27app-YYYYMMDD/`と`.zip`を作る（`--out`で出力先、`--no-zip`でフォルダだけ）。
 
-- **道具がすること**：`website/`を写す（`sw.js`・マニフェスト・`test_`は入れず、`index.html`の`PWA:start`〜`end`を消す）。`calendar/data.js`の`updatedAt`を作った時刻にする。cdnjsのライブラリ（ソースのURLの直後のSRIで中身を確かめる）を`assets/vendor/`に、Google FontsのDela Gothic One（woff2を全部）を`assets/vendor/fonts/`に入れ、各ページのフォントの読み込みを同梱のCSSに替える。ライセンスを`assets/vendor/LICENSES.txt`に、`README.md`を一番上に入れる。新しいcdnjsのライブラリを使うときは、道具の`LICENSES`の表にも足す（無いと中断）。
+- **道具がすること**：`website/`を写す（`sw.js`・マニフェスト・`test_`は入れず、`index.html`の`PWA:start`〜`end`を消す）。`calendar/data.js`の`updatedAt`を作った時刻にする。cdnjsのライブラリ（ソースのURLの直後のSRIで中身を確かめる）を`assets/vendor/`に、Google FontsのDela Gothic One（woff2を全部）を`assets/vendor/fonts/`に入れ、各ページのフォントの読み込みを同梱のCSSに替える。ライセンスを`assets/vendor/LICENSES.txt`に、`README.md`と`LICENSE`を一番上に入れる。新しいcdnjsのライブラリを使うときは、道具の`LICENSES`の表にも足す（無いと中断）。
 - **`website/`側の違い**（`util.js`の`TT_UTIL.file`。`file://`のときだけ）：
   - フォルダのURLは開けないので`index.html`まで書く（`TT_UTIL.pageUrl`。インラインの`index.html`のiframeと`calendar/index.html`の枠への移動は直接書く）。
   - オリジンが`"null"`になるので、`postMessage`の宛先は`"*"`（`TT_UTIL.msgOrigin`）、受けるときは`ev.source`だけで相手を確かめる（`TT_UTIL.sameOrigin`）。
@@ -288,6 +288,7 @@ zipを展開して`index.html`をダブルクリック（`file://`）するだ�
 ### 10.1 制作・データ作成時の注意
 
 - **著作権・引用**：`official/`はコミット禁止。公式の文章は書き写さず、事実とカラーパレットのみ使用する。公式画像はイラストを使わず、文字・図柄中心のものや一部分・引用の範囲に留め出典を示す。
+- **ライセンス**：リポジトリはMIT（`LICENSE`）。他者の画像はMITの対象外で、`LICENSE`の末尾に一覧する。他者の画像を足したり消したりしたら、その一覧も直す。
 - **グッズデータ整理**：1つのグッズは1行・1ブースにのみ入れ、公式グッズ一覧を正として企業のお品書きは`src`に追加する。品名・価格が不明な紹介品のみ`more`へ書く。26年と27年のデータは混ぜない。`floors.areas`の並びを変えたら`groups`の`"a"`番号も直す。チ・カ・ホ広場マップの面積・使用料は入れない。
 - **表記補正例**：2026年データで公式一覧に「ぬいくるみバッジ」とあったものは、ブース紹介・商品名に合わせて「ぬいぐるみバッジ」に統一している。
 

@@ -36,6 +36,8 @@
 
 ## ライセンス・出典
 
+本アプリのコードとデータは[MITライセンス](LICENSE)です。ただし、公式の案内図・運行ダイヤ・フロアマップの画像は対象外です（[LICENSE](LICENSE)の末尾に一覧）。
+
 本アプリでは以下の外部データ・ライブラリ・フォントを使用しています。
 
 - **地図データ**：[OpenStreetMap](https://www.openstreetmap.org/copyright)（ODbL）／[OpenFreeMap](https://openfreemap.org/)・[OpenMapTiles](https://openmaptiles.org/)
