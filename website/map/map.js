@@ -841,7 +841,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }
   // 周辺の地図（OpenFreeMap のベクタ地図を MapLibre GL で出し、会場にピンを立てる。拡大縮小・移動は地図の中でできる）。会場マップ・操作のボタンの代わりに出す（map.css の .is-osm）。
   // 地図のスタイル・タイル・フォントは Service Worker が見たぶんだけ保存する（sm27-map）ので、一度見た範囲はオフラインでも出る。MapLibre はタブを開いたときに読み込んで地図を作り、読めなければ（保存もなければ）その旨を出す（オンラインに戻ったら作る）。
-  // ベクタなので、描く地名を選べる（丁目・条の細かい地名を出さず、Positron の淡い配色で、道路名は日本語だけ・大きな道路だけ）。キー不要・無料（出典の表示が条件）
+  // ベクタなので、描く地名を選べる（丁目・条の細かい地名を出さず、Positron を Apple マップ風の配色に変えて、道路名は日本語だけ・大きな道路だけ）。キー不要・無料（出典の表示が条件）
   const MAPLIBRE = {
     js: ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js", "sha512-x8Bt/82VRs91xVTqHDpQ1t8c4qit3QCRbo9BVqnUsyw5yKqzvL4BAgcz7R34BDCiCwx9ypXPTnxPaNnazQz1ag=="],
     css: ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css", "sha512-6AYkNPc8EvA9WwC0CvbRQHWpK1zV1+QeW+lVBfYqN2zTfG9IfWMRMyUDOw6GdF5US0poI/C/pz8tkiL+nfmYHg=="],
@@ -864,33 +864,79 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const other = style.layers.find((l) => l.id === "label_other");
     if (other) other.filter = ["match", ["get", "class"], ["suburb", "island"], true, false];
     for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name:nonlatin")) l.layout["text-field"] = ["coalesce", ["get", "name:ja"], ["get", "name"]];
+    // 配色：Positron の灰色を、Apple マップ風に（クリーム色の地面・緑の公園・水色の水・白い道・黄色い高速道路・紺がかった灰色の文字）
+    for (const l of style.layers) {
+      const paint = APPLE_PAINT[l.id];
+      if (paint) l.paint = { ...l.paint, ...paint };
+      if (/^label_(city|town|village)/.test(l.id)) l.layout["text-font"] = ["Noto Sans Bold"];
+    }
     return style;
   };
-  // 路線図：JR・札幌市営地下鉄・札幌市電を、路線の色で地図の道路の上・地名の下に重ねる（座標と色は rail.js）。JR は白い破線の入った線、地下鉄は太め、市電は細め。路線名は線に沿って出す
+  const MOTORWAY = { "line-color": "#f9d27a" };
+  const MOTORWAY_CASING = { "line-color": "#e6b450" };
+  const APPLE_PAINT = {
+    background: { "background-color": "#f7f4ee" },
+    landuse_residential: { "fill-color": "#f5f1ea" },
+    park: { "fill-color": "#d5eac6" },
+    landcover_wood: { "fill-color": "#cde4bd" },
+    water: { "fill-color": "#a6d1f2" },
+    waterway: { "line-color": "#a6d1f2" },
+    building: { "fill-color": "#efeae1", "fill-outline-color": "#e3dccf" },
+    road_area_pier: { "fill-color": "#f7f4ee" },
+    road_pier: { "line-color": "#f7f4ee" },
+    highway_path: { "line-color": "#fff" },
+    highway_minor: { "line-color": "#fff" },
+    highway_major_casing: { "line-color": "#e2dbcc" },
+    highway_major_inner: { "line-color": "#fff" },
+    highway_major_subtle: { "line-color": "#fff" },
+    highway_motorway_casing: MOTORWAY_CASING,
+    highway_motorway_inner: MOTORWAY,
+    highway_motorway_subtle: MOTORWAY,
+    highway_motorway_bridge_casing: MOTORWAY_CASING,
+    highway_motorway_bridge_inner: MOTORWAY,
+    tunnel_motorway_casing: { "line-color": "#eedcb0" },
+    tunnel_motorway_inner: { "line-color": "#fbecc6" },
+    railway_transit: { "line-color": "#d9d3c7" },
+    railway_service: { "line-color": "#d9d3c7" },
+    railway: { "line-color": "#d9d3c7" },
+    boundary_3: { "line-color": "#c9c1d6" },
+    boundary_2: { "line-color": "#c9c1d6" },
+    waterway_line_label: { "text-color": "#4a86c5" },
+    water_name_point_label: { "text-color": "#4a86c5" },
+    water_name_line_label: { "text-color": "#4a86c5" },
+    "highway-name-major": { "text-color": "#7b8088" },
+    airport: { "text-color": "#5b6573" },
+    label_other: { "text-color": "#8d929b" },
+    label_village: { "text-color": "#3b4656" },
+    label_town: { "text-color": "#3b4656" },
+    label_city: { "text-color": "#3b4656" },
+    label_city_capital: { "text-color": "#3b4656" },
+  };
+  // 路線図：JR・札幌市営地下鉄・札幌市電を、路線の色で地図の道路の上・地名の下に重ねる（座標と色は rail.js）。JR は白い破線の入った線、市電は細め。路線名は線に沿って出す
   function addRail(map) {
     const rails = window.GM_RAIL ?? [];
     const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id; // 地名より下
-    const width = (k) => ["interpolate", ["linear"], ["zoom"], 10, 1.2 * k, 14, 3.5 * k, 18, 8 * k];
-    const K = { jr: 1, subway: 1.15, tram: 0.8 };
+    const width = (k) => ["interpolate", ["linear"], ["zoom"], 10, 1 * k, 14, 2.6 * k, 18, 5.5 * k];
+    const K = { jr: 1.1, subway: 1, tram: 0.8 };
     for (const kind of ["jr", "subway", "tram"]) {
       for (const r of rails.filter((x) => x.kind === kind)) {
         const src = `rail-${r.id}`;
         map.addSource(src, { type: "geojson", data: { type: "Feature", properties: { name: r.name }, geometry: { type: "MultiLineString", coordinates: r.lines } } });
-        map.addLayer({ id: `${src}-line`, type: "line", source: src, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": r.color, "line-width": width(K[kind]), "line-opacity": kind === "subway" ? 0.8 : 1 } }, under);
+        map.addLayer({ id: `${src}-line`, type: "line", source: src, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": r.color, "line-width": width(K[kind]), "line-opacity": 1 } }, under);
         if (kind === "jr") map.addLayer({ id: `${src}-dash`, type: "line", source: src, minzoom: 13, paint: { "line-color": "#fff", "line-width": width(0.45), "line-dasharray": [2, 2] } }, under);
       }
     }
-    // 駅：白い丸に路線の色のふち。駅名は寄ったときだけ
+    // 駅：路線の色の点に白いふち。駅名は寄ったときだけ、太字で横に
     const stations = rails.flatMap((r) => (r.stations ?? []).map((s) => ({ type: "Feature", properties: { name: s.name, color: r.color }, geometry: { type: "Point", coordinates: s.at } })));
     map.addSource("rail-stations", { type: "geojson", data: { type: "FeatureCollection", features: stations } });
-    map.addLayer({ id: "rail-stations-dot", type: "circle", source: "rail-stations", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 14, 4, 18, 7], "circle-color": "#fff", "circle-stroke-color": ["get", "color"], "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 14, 2, 18, 3] } }, under);
+    map.addLayer({ id: "rail-stations-dot", type: "circle", source: "rail-stations", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.8, 14, 3.5, 18, 5.5], "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 14, 0.9, 18, 1.3] } }, under);
     map.addLayer({
       id: "rail-stations-name",
       type: "symbol",
       source: "rail-stations",
       minzoom: 13,
-      layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-anchor": "left", "text-offset": [0.7, 0], "text-optional": true },
-      paint: { "text-color": "#333", "text-halo-color": "#fff", "text-halo-width": 2 },
+      layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 16, 15], "text-anchor": "left", "text-offset": [0.6, 0], "text-optional": true },
+      paint: { "text-color": "#3b4656", "text-halo-color": "rgba(255,255,255,.9)", "text-halo-width": 1.5 },
     });
     for (const r of rails) {
       map.addLayer({
