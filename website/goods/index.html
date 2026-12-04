@@ -7,8 +7,7 @@
   <script>
     if (/\/[^/.]+$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   </script>
-  <!-- 正式公開までは検索に載せない。カレンダーからはサイドバー（nav.js。github.io では出さない）から ?embed=1 の iframe で開く。オフライン保存は新しいドメインと手元だけ（precache.js の PRECACHE_GOODS） -->
-  <meta name="robots" content="noindex">
+  <!-- カレンダーからはサイドバー（nav.js。github.io では出さない）から ?embed=1 の iframe で開く。オフライン保存は新しいドメインと手元だけ（precache.js の PRECACHE_GOODS） -->
   <!-- グッズの一覧とほしいものリスト（goods.js）。会場マップは別のページ（../map/） -->
   <title>グッズ</title>
   <meta name="description" content="ウイングベイ小樽の出展ブース・チ・カ・ホで売っているものを、売り場ごと・出展企業ごとにまとめた非公式ページ。ほしいものリストも作れます。">
