@@ -82,11 +82,9 @@
 @media (max-width: 1023px) {
   .has-nav {
     --nav-w: 0px;
-    /* ガラスのバーの高さと、バーどうし・画面の下端との間隔。ここを変えれば、下のバーの高さ・日付のバーの位置・
-       市電いまどこの大きさ・時間割の最後の余白なども合わせて変わる */
-    --glass-h: 50px;
-    --glass-gap: var(--gap); /* バーどうし・画面の下端・時間割との間 */
-    --glass-radius: 999px;
+    /* バーどうし・画面の下端・時間割との間隔。バーの高さ（--glass-h）と角丸（--glass-radius）は base.css で決め、
+       枠・カレンダー・マップ・グッズでそろえる */
+    --glass-gap: var(--gap);
     --nav-h: calc(var(--glass-h) + var(--glass-gap) * 2 + var(--safe-b));
   }
   .glass-bar { flex: 1; min-width: 0; height: var(--glass-h); }
@@ -105,6 +103,12 @@
     padding: 0 calc(var(--glass-h) * .28); /* 高さに合わせて左右の余白も変える */
   }
   .has-nav .day-chip--train .day-chip__label { overflow: visible; text-overflow: clip; }
+}
+/* 縦・横に余裕のあるスマホ（base.css と同じ条件）：高くなったバーに合わせて日付文字と市電ボタンの余白を整える */
+@media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
+  .has-nav .day-nav .day-chip--train { padding: 0 14px; }
+  .has-nav .day-chip__date { font-size: 1.15rem; }
+  .has-nav .day-chip__week { font-size: .62rem; }
 }
 /* 2カラムの下の帯（Fold系・横向きスマホ・縦タブレット）は、上下の隙間を等幅（--glass-gap）にする（--safe-b を足すと下が開きすぎる） */
 @media (min-width: 641px) and (max-width: 1023px) {

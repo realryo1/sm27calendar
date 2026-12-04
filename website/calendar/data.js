@@ -15,8 +15,6 @@ window.TT_DATA = {
     name: "SNOW MIKU 2027",
     subtitle: "非公式アプリ",
     boardHint: "二本指で拡大縮小、予定タップで詳細表示",
-    // 1日目の先頭で予定のない会場の列（A〜C）に置くチュートリアル
-    scrollHint: "スクロールしてみよう！\n下に予定が続きます",
     venuesTitle: "公式イベント",
     // 非公式の会場カードの前に置く表題
     fanTitle: "非公式イベント",
@@ -105,6 +103,8 @@ window.TT_DATA = {
 
   // 表示する日（"YYYY-MM-DD"）。日付・曜日の表記は app.js が作る
   days: ["2027-02-04", "2027-02-05", "2027-02-06", "2027-02-07"],
+  // URLの#日付やイベント当日でないとき（開催前など）に最初に表示する日
+  defaultDay: "2027-02-06",
 
   // 会場情報（letter / name / short / area / address / station / theme / fan）も各予定に直接書く。
   // letter は会場の識別・並び順・記号で、同じ会場の予定は letter を揃える。short は会場見出しに出す名前（省略時は name）、area は見出しの補足

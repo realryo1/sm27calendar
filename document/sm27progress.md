@@ -2,7 +2,7 @@
 
 プロジェクト全体のタスクと進み具合だけを書く。一般向け概要はREADME.md、アプリ全体の構成・技術仕様・注意は`technicalSpec.md`、作業のルールはAGENTS.md。運行情報は別リポジトリ（`hokkaido_delay/`）なのでここには書かない。
 
-最終更新：2026-12-04（新しい内容の知らせ）
+最終更新：2026-12-05（開催前の初期表示を2/6に）
 
 ## これから
 
@@ -53,6 +53,10 @@
 どれかに寄せずに挙げ、判断を待つ（AGENTS.md）。決まったら「解決」へ移す。
 
 ## 解決
+
+- [x] 縦・横に余裕のあるスマホ（幅390〜640px・高さ640px以上、iPhone 16やPixelなど。SEの375×667は従来のまま）で、`base.css`の`--glass-h: 64px`・`--glass-radius: 22px`により下部バー・カレンダーの日付バー・マップのフロアタブ・グッズのほしいものリストボタンをまとめてPCサイドバー寄りの角丸の四角に近い大きさに連動させた（`assets/css/base.css`・`assets/css/nav.css`・`assets/css/app.css`・`goods/list.css`）
+
+- [x] カレンダーの期間外（開催前など）の初期表示を2/6（`data.js`の`defaultDay`）に変更し、1日目の「スクロールしてみよう！」案内（`scrollHint`・`.tt-hint`）を削除した（`calendar/data.js`・`calendar/app.js`・`calendar/style.css`・`tools/test-sites.mjs`）
 
 - [x] 初音銀華祭2027：昼・夜公演とも前売りチケット完売を反映（`note`に書き、2公演の`lead`の受付状況は消した）。Digital Starsの料金にワンドリンク代600円（現金）を追加
 

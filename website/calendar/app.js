@@ -1,6 +1,6 @@
 // カレンダー（枠の index.html の中の iframe）。サイドバー・更新の処理は枠（../assets/js/nav.js・refresh.js）が受け持ち、ここは postMessage でやりとりする（下の「枠とのやりとり」）
 (() => {
-  const { site, range, updatedAt } = window.TT_DATA;
+  const { site, range, defaultDay, updatedAt } = window.TT_DATA;
   const { esc, nl, toMin, nowJST, dayInfo } = window.TT_UTIL;
   // data.js の画像などのパスはサイトの一番上から書いているので、ここ（calendar/）から見た場所に直す
   const asset = (p) => new URL(p, new URL("../", location.href)).href;
@@ -203,20 +203,13 @@
     const sections = days
       .map((d, i) => {
         const dayEvents = events.filter((e) => e.days.includes(d.id));
-        // 1日目の左端から予定のない列が2つ以上続くとき、その列をまたいで「下へスクロール」の案内を置く
-        const empty = shown.findIndex((v) => dayEvents.some((e) => e.letter === v.letter));
-        const hintSpan = i === 0 && site.scrollHint && !sorting ? (empty < 0 ? shown.length : empty) : 0;
-        const hint =
-          hintSpan >= 2
-            ? `<div class="tt-hint" style="--span:${hintSpan}"><button type="button" class="tt-hint__card" data-goto-day="2027-02-06">${br(site.scrollHint)}<span class="tt-hint__arrow" aria-hidden="true">↓</span></button></div>`
-            : "";
         const cols = shown
-          .map((v, vi) => {
+          .map((v) => {
             const blocks = dayEvents
               .filter((e) => e.letter === v.letter)
               .map((e) => renderEvent(e))
               .join("");
-            return `<div class="tt-col theme-${v.theme}${v.fan ? " tt-fan" : ""}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" style="grid-row:${bodyRow(i)}">${vi === 0 ? hint : ""}${blocks}</div>`;
+            return `<div class="tt-col theme-${v.theme}${v.fan ? " tt-fan" : ""}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
           })
           .join("");
         // 日付帯は日ごとに上へ貼り付く。次の日の帯が下から来て、前の日の帯を押し上げて入れ替わる（updateActiveChip）
@@ -674,7 +667,7 @@
     paintLabels();
   }
 
-  // 日付ボタン（このページの日付のバー・枠のサイドバー）・「下へスクロール」の案内で、その日へ移る
+  // 日付ボタン（このページの日付のバー・枠のサイドバー）で、その日へ移る
   function goDay(id) {
     if (dayIndex(id) < 0) return;
     pinnedDay = dayIndex(id);
@@ -708,8 +701,6 @@
   $tt.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-refresh]")) return tell({ type: "refresh" }); // 更新は枠（../assets/js/refresh.js）が行う
     if (ev.target.closest("[data-sort]")) return toggleSort();
-    const goto = ev.target.closest("[data-goto-day]");
-    if (goto) return goDay(goto.dataset.gotoDay);
     const mv = ev.target.closest("[data-move]");
     if (mv) return moveVenue(...mv.dataset.move.split(":").map((x, i) => (i ? Number(x) : x)).slice(0, 2));
     const vis = ev.target.closest("[data-vis]");
@@ -1085,11 +1076,12 @@
   document.fonts?.ready.then(refit);
   document.fonts?.addEventListener?.("loadingdone", refit);
 
-  // URL の #日付、またはイベント当日なら現在時刻付近を初期表示
+  // URL の #日付、イベント当日なら現在時刻付近、それ以外（開催前など）は defaultDay を初期表示
   const hashId = location.hash.slice(1);
   const { dateId, min } = nowJST();
   if (dayIndex(hashId) >= 0) scrollToDay(hashId, null, "instant");
   else if (dayIndex(dateId) >= 0) scrollToDay(dateId, Math.max(range.start, min / 60 - 1), "instant");
+  else if (dayIndex(defaultDay) >= 0) scrollToDay(defaultDay, null, "instant");
   setDayIndex = TT_UTIL.glassBar($dayNav, ".day-chip", (el) => el.click());
   updateActiveChip();
   setDayIndex(shownChip);

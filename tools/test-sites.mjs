@@ -213,8 +213,9 @@ async function testApp(cdp) {
   check("サイドバーを出す（has-nav）", await p.eval("document.documentElement.classList.contains('has-nav')"));
   check("カレンダーを iframe（calendar/）で出し、サイドバーの分を空ける", await p.waitFor(`${CAL_READY} && ${CAL}.documentElement.classList.contains('has-nav')`));
   check("2カラムの日付のバーがサイドバーにある", await p.eval(`document.querySelectorAll('.app-nav .day-nav [data-day]').length > 0`));
-  await p.eval(`document.querySelector('.app-nav [data-day="2027-02-06"]').click()`);
-  check("サイドバーの日付ボタンでカレンダーがその日へ移り、板も合う", await p.waitFor(`${CAL}.querySelector('#dayNav [data-day="2027-02-06"]').classList.contains('is-active') && document.querySelector('.app-nav [data-day="2027-02-06"]').classList.contains('is-active')`));
+  check("期間外の初期表示が 2/6 になっている", await p.waitFor(`${CAL}.querySelector('#dayNav [data-day="2027-02-06"]').classList.contains('is-active') && document.querySelector('.app-nav [data-day="2027-02-06"]').classList.contains('is-active')`));
+  await p.eval(`document.querySelector('.app-nav [data-day="2027-02-05"]').click()`);
+  check("サイドバーの日付ボタンでカレンダーがその日へ移り、板も合う", await p.waitFor(`${CAL}.querySelector('#dayNav [data-day="2027-02-05"]').classList.contains('is-active') && document.querySelector('.app-nav [data-day="2027-02-05"]').classList.contains('is-active')`));
   const cg = await Page.open(cdp, base + "calendar/?at=2027-02-06T12:00#2027-02-06", browserContextId);
   check("calendar/ を直接開くと、引数と #日付 を持ったまま枠へ移る", await cg.waitFor(`location.pathname === "/" && location.search === "?at=2027-02-06T12%3A00" && location.hash === "#2027-02-06" && ${CAL_READY}`));
   check("枠の引数と #日付 がカレンダーに渡る", await cg.eval(`(() => { const u = new URL(document.querySelector('.app-home').src); return u.searchParams.get('at') === "2027-02-06T12:00" && u.hash === "#2027-02-06"; })()`));
@@ -343,8 +344,8 @@ async function testPackage(cdp) {
   check("カレンダーが表示される（サイドバーの分を空ける）", await p.waitIn("/calendar/", "document.documentElement.classList.contains('is-ready') && document.documentElement.classList.contains('has-nav')"));
   check("更新ボタンを出さない", await p.evalIn("/calendar/", "!document.querySelector('[data-refresh]') && !!document.querySelector('[data-sort]')"));
   check("フォントは同梱のものを読む", await p.waitIn("/calendar/", `[...document.styleSheets].some((s) => s.href?.endsWith("assets/vendor/fonts/dela-gothic-one.css")) && document.fonts.check('16px "Dela Gothic One"')`));
-  await p.eval(`document.querySelector('.app-nav [data-day="2027-02-06"]').click()`);
-  check("サイドバーの日付ボタンでカレンダーがその日へ移り、板も合う（postMessage）", await p.waitFor(`document.querySelector('.app-nav [data-day="2027-02-06"]').classList.contains('is-active')`) && (await p.evalIn("/calendar/", `document.querySelector('#dayNav [data-day="2027-02-06"]').classList.contains('is-active')`)));
+  await p.eval(`document.querySelector('.app-nav [data-day="2027-02-05"]').click()`);
+  check("サイドバーの日付ボタンでカレンダーがその日へ移り、板も合う（postMessage）", await p.waitFor(`document.querySelector('.app-nav [data-day="2027-02-05"]').classList.contains('is-active')`) && (await p.evalIn("/calendar/", `document.querySelector('#dayNav [data-day="2027-02-05"]').classList.contains('is-active')`)));
 
   await p.eval(`document.querySelector('.app-nav [data-view="goods"]').click()`);
   check("グッズを goods/index.html で開く", await p.waitIn("/goods/index.html", "!!document.querySelector('#gdFooter')?.textContent && !!document.querySelector('[data-map]')"));

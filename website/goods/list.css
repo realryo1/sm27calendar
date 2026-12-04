@@ -374,13 +374,14 @@ button.gm-no:hover { filter: brightness(1.06); }
 .gm-wishfab:not(.is-empty) .gm-wishfab__label { visibility: hidden; }
 .gm-wishfab__nums { display: flex; flex-direction: column; align-items: center; } /* 件数と合計は、上下に重ねてまん中にそろえる */
 @media (max-width: 640px) {
-  /* スマホはカレンダーの「市電いまどこ」（#trainChip）と同じ位置・大きさ：右下、高さ50px（--glass-h） */
+  /* スマホはカレンダーの「市電いまどこ」（#trainChip）と同じ位置・大きさ：右下、高さと角丸は base.css の --glass-h・--glass-radius */
   .gm-wishfab {
     right: calc(var(--gap) + var(--safe-r));
     bottom: calc(var(--gap) + var(--safe-b));
     gap: 6px;
-    height: 50px;
-    padding: 0 calc(50px * .28); /* 「市電いまどこ」と同じ（高さに合わせて左右の余白も変える） */
+    height: var(--glass-h);
+    padding: 0 calc(var(--glass-h) * .28); /* 「市電いまどこ」と同じ（高さに合わせて左右の余白も変える） */
+    border-radius: var(--glass-radius);
     white-space: nowrap;
   }
   .gm-wishfab__icon { width: 18px; height: 18px; }
@@ -394,12 +395,17 @@ button.gm-no:hover { filter: brightness(1.06); }
   right: calc(var(--gap) + var(--safe-r));
   bottom: var(--embed-nav-h, 0px);
   gap: 6px;
-  height: 50px;
-  padding: 0 calc(50px * .28);
+  height: var(--glass-h);
+  padding: 0 calc(var(--glass-h) * .28);
+  border-radius: var(--glass-radius);
   white-space: nowrap;
 }
 .is-embed-bar .gm-wishfab__icon { width: 18px; height: 18px; }
 .is-embed-bar .gm-wishfab__body { font-size: .78rem; }
+@media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
+  .gm-wishfab,
+  .is-embed-bar .gm-wishfab { padding: 0 14px; }
+}
 
 /* リスト（dialog）。画面のまん中に出す（カレンダーの中のスマホは、下のバーより上の部分のまん中） */
 .gm-wishlist {
