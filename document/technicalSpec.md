@@ -250,7 +250,7 @@ im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save
 
 ### 9.4 デプロイと公開先の作り分け
 
-- **実行方法**：VSCodeでF5（「Deploy:カレンダー（sm27calendar）」または姉妹プロジェクト同時の「Deploy:一括（カレンダー＋運行情報）」）を実行すると、`tools/deploy-pages.mjs`が未コミット変更を確認したうえで`main`をpushし、GitHub Actionsの`.github/workflows/deploy-pages.yml`を起動して両公開先のCDN反映（`calendar/data.js`の`updatedAt`・`Last-Modified`変化）まで待機する。`--dry-run`で確認のみ実行可能。
+- **実行方法**：VSCodeでF5（「Deploy:カレンダー（sm27calendar）」または姉妹プロジェクト同時の「Deploy:一括（カレンダー＋運行情報）」）を実行すると、`tools/deploy-pages.mjs`が未コミット変更を確認したうえで`main`をpushし、GitHub Actionsの`.github/workflows/deploy-pages.yml`を起動して両公開先のCDN反映（`calendar/data.js`の`updatedAt`・`Last-Modified`変化）まで待機する。`--dry-run`で確認のみ実行可能。アップロード直後の成果物がGitHub側でまだ見えず「Deploy to GitHub Pages」だけが失敗したとき（`No artifacts named "github-pages"`）は、失敗したジョブを最大2回まで自動で再実行する。
 - **ワークフロー処理**：`updatedAt`書き換え→`tools/split-sites.sh`で新ドメイン用（`website/`）とgithub.io用（`_pages/`）に分離→esbuildでJS/CSS圧縮→GitHub PagesとVercel CLI（Secrets：`VERCEL_TOKEN`・`VERCEL_ORG_ID`・`VERCEL_PROJECT_ID`、Vercel側はRoot Directoryを`website`・Git連携オフ）へ公開。
 - **新ドメインURLの管理**：サイトのJSでは`assets/js/util.js`の`TT_UTIL.appUrl`だけに書く（引っ越し案内の行き先・パッケージ版の共有リンク）。ほかに`website/index.html`（canonical・OGP。静的に置く必要がある）と、`deploy-pages.yml`の`APP_URL`（F5の反映待ちと自動テストが読む）にある。github.ioのURLは画面やドキュメントに出さない。
 

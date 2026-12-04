@@ -134,16 +134,43 @@ log(`  実行: ${run.html_url}`);
 
 // 7. 完了まで待つ（状態が変わったときだけ表示）
 const deadline = Date.now() + TIMEOUT_MS;
-let current = run;
-let lastStatus = "";
-while (current.status !== "completed") {
-  if (current.status !== lastStatus) {
-    log(`  状態: ${current.status}`);
-    lastStatus = current.status;
+async function waitForCompletion(current) {
+  let lastStatus = "";
+  while (current.status !== "completed") {
+    if (current.status !== lastStatus) {
+      log(`  状態: ${current.status}`);
+      lastStatus = current.status;
+    }
+    if (Date.now() > deadline) die(`30分待っても完了しませんでした: ${run.html_url}`);
+    await sleep(POLL_MS);
+    current = await api("GET", `/actions/runs/${run.id}`);
   }
-  if (Date.now() > deadline) die(`30分待っても完了しませんでした: ${run.html_url}`);
-  await sleep(POLL_MS);
-  current = await api("GET", `/actions/runs/${run.id}`);
+  return current;
+}
+
+// アップロード直後の成果物が GitHub 側でまだ見えず「Deploy to GitHub Pages」が落ちることがある（No artifacts named "github-pages"）。
+// その失敗のときだけ、失敗したジョブを再実行する
+const RETRY_STEP = "Deploy to GitHub Pages";
+const MAX_RERUNS = 2;
+async function failedSteps() {
+  const { jobs } = await api("GET", `/actions/runs/${run.id}/jobs`);
+  return jobs.flatMap((job) => job.steps ?? []).filter((step) => step.conclusion === "failure").map((step) => step.name);
+}
+
+let current = await waitForCompletion(run);
+for (let reruns = 0; current.conclusion !== "success" && reruns < MAX_RERUNS; reruns++) {
+  const failed = await failedSteps();
+  if (failed.length !== 1 || failed[0] !== RETRY_STEP) break;
+  log(`  「${RETRY_STEP}」で失敗したので再実行します（${reruns + 1}/${MAX_RERUNS}）`);
+  const attempt = current.run_attempt;
+  await api("POST", `/actions/runs/${run.id}/rerun-failed-jobs`);
+  // 再実行が受け付けられて run_attempt が増えるまで待つ
+  for (let waited = 0; current.run_attempt === attempt; waited += 3_000) {
+    if (waited >= 60_000) die(`再実行が始まりませんでした: ${current.html_url}`);
+    await sleep(3_000);
+    current = await api("GET", `/actions/runs/${run.id}`);
+  }
+  current = await waitForCompletion(current);
 }
 
 if (current.conclusion !== "success") {
