@@ -232,6 +232,14 @@ async function testApp(cdp) {
   check("オフラインで読み込み直しても表示できる", await p.waitFor(`${CAL_READY} && ${CAL}.querySelector('#tt').children.length > 0`));
   await p.goto(base + "?view=goods").catch(() => {});
   check("オフラインでグッズ（?view=goods）も表示できる", await p.waitFor(`(() => { const f = [...document.querySelectorAll('iframe')].find((x) => x.src.includes('goods/')); return !!f?.contentDocument?.querySelector('#gdFooter')?.textContent; })()`));
+  // 運行情報（外部URL）は、オフライン（navigator.onLine が false）だと iframe を入れず文言を出し、オンラインに戻ると入れる（nav.js の fillExt）
+  const net = (offline) => p.cdp.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, p.sessionId);
+  await p.cdp.send("Network.enable", {}, p.sessionId);
+  await net(true);
+  await p.goto(base + "?view=delay").catch(() => {});
+  check("オフラインで運行情報を開くと「オフラインのため…」と出し、iframe を入れない", await p.waitFor(`(() => { const v = document.querySelector('.app-view--ext'); return !!v && !v.querySelector('iframe') && v.textContent === "オフラインのため、運行情報は表示できません。"; })()`));
+  await net(false);
+  check("オンラインに戻ると運行情報の iframe が入る", await p.waitFor(`!!document.querySelector('.app-view--ext iframe')`));
   state.appDown = false;
 
   await p.goto(base);
