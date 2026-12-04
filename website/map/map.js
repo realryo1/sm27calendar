@@ -954,6 +954,16 @@ window.GM_MAP = (D, L, { onActivate }) => {
       });
     }
   }
+  // 地下街・地下通路（chika.js）：寄ったときだけ、薄い赤で。PLATEAU の床の形と OSM のモールは面、OSM の通路は幅のある帯（拡大率に合わせて実際の幅くらいに）。路線・地名より下
+  function addChika(map) {
+    const C = window.GM_CHIKA;
+    if (!C) return;
+    const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
+    // 透かすと帯どうし・面と重なったところが濃くなるので、不透明な薄い赤で塗る
+    map.addSource("chika", { type: "geojson", data: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: C.lines } }, { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: [...C.areas.map((a) => [a]), ...(C.plateau ?? [])] } }] } });
+    map.addLayer({ id: "chika-area", type: "fill", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#f9cdc8" } }, under);
+    map.addLayer({ id: "chika-line", type: "line", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f9cdc8", "line-width": ["interpolate", ["exponential", 2], ["zoom"], 14, 3, 18, 36] } }, under);
+  }
   // 地図を保存する範囲（sw.js が保存する、tiles.js の MAP_TILES。拡大率14のタイル）の外周を、薄い灰色の線で描く。
   // タイルの4辺のうち、となりのタイルを選んでいない辺だけを線にする
   function addCacheRange(map) {
@@ -1064,7 +1074,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。左上の出典のリンクは MapLibre の既定で新しいタブ
     lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false });
     // 出典（OpenStreetMap などの表示が条件）：左上に、初めから「i」だけに畳んで置く（押すと開く）。下は帯に、右上はほかと重なるため
-    const attrib = new ML.AttributionControl({ compact: true });
+    const attrib = new ML.AttributionControl({ compact: true, customAttribution: '地下街：<a href="https://www.geospatial.jp/ckan/dataset/plateau-01100-sapporo-shi-2020" target="_blank" rel="noopener">国土交通省 PLATEAU 札幌市（2020年度）</a>を加工' });
     lmap.addControl(attrib, "top-left");
     lmap.once("load", () => attrib._container?.classList.remove("maplibregl-compact-show"));
     lmap.keyboard.disableRotation();
@@ -1083,6 +1093,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     coverOsm();
     lmap.once("load", () => {
       addCacheRange(lmap);
+      addChika(lmap);
       addRail(lmap);
     });
     // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所

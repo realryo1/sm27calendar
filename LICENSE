@@ -34,6 +34,15 @@ respective rights holders and are used here with attribution.
   （一般財団法人札幌市交通事業振興公社）
 - website/assets/img/wingbay2F.svg
   Based on the floor map of Wing Bay Otaru (https://wingbay-otaru.co.jp/floor/)
+- website/map/rail.js
+  Contains data from OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0,
+  https://www.openstreetmap.org/copyright)
+- website/map/chika.js
+  Contains data from OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0)
+  and data derived from the 3D city model (Project PLATEAU) of Sapporo City
+  (FY2020) by the Ministry of Land, Infrastructure, Transport and Tourism
+  （国土交通省 Project PLATEAU 札幌市（2020年度）3D都市モデルを加工、
+  https://www.mlit.go.jp/plateau/site-policy/）
 
 Names, characters and other official content related to SNOW MIKU and
 Hatsune Miku are not covered either.

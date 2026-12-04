@@ -65,6 +65,7 @@ self.PRECACHE_GOODS = [
   "map/map.css",
   "map/map.js",
   "map/rail.js",
+  "map/chika.js",
   "map/tiles.js",
   "map/offline.js",
 ];
