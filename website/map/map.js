@@ -864,16 +864,20 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const other = style.layers.find((l) => l.id === "label_other");
     if (other) other.filter = ["match", ["get", "class"], ["suburb", "island"], true, false];
     for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name:nonlatin")) l.layout["text-field"] = ["coalesce", ["get", "name:ja"], ["get", "name"]];
-    // 配色：Positron の灰色を、Apple マップ風に（クリーム色の地面・緑の公園・水色の水・白い道・黄色い高速道路・紺がかった灰色の文字）
+    // 配色：Positron の灰色を、Apple マップ風に（クリーム色の地面・緑の公園・水色の水・白い道・緑の高速道路・ベージュの学校・紺がかった灰色の文字）
     for (const l of style.layers) {
       const paint = APPLE_PAINT[l.id];
       if (paint) l.paint = { ...l.paint, ...paint };
       if (/^label_(city|town|village)/.test(l.id)) l.layout["text-font"] = ["Noto Sans Bold"];
     }
+    // 学校・大学の敷地：Positron には無いので、住宅地のすぐ上にベージュの面を足す
+    const at = style.layers.findIndex((l) => l.id === "landuse_residential") + 1;
+    style.layers.splice(at, 0, { id: "landuse_school", type: "fill", source: "openmaptiles", "source-layer": "landuse", filter: ["match", ["get", "class"], ["school", "university", "college", "kindergarten", "education"], true, false], paint: { "fill-color": "#e9dcc0" } });
     return style;
   };
-  const MOTORWAY = { "line-color": "#f9d27a" };
-  const MOTORWAY_CASING = { "line-color": "#e6b450" };
+  // 高速道路：緑の細い線（Positron の幅は寄ると太すぎるので、拡大率に合わせて細めに）
+  const MOTORWAY = { "line-color": "#7cc576", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1, 10, 2, 14, 3.5, 18, 7] };
+  const MOTORWAY_CASING = { "line-color": "#62ad5e", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.6, 10, 3, 14, 5, 18, 9.5] };
   const APPLE_PAINT = {
     background: { "background-color": "#f7f4ee" },
     landuse_residential: { "fill-color": "#f5f1ea" },
@@ -894,8 +898,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     highway_motorway_subtle: MOTORWAY,
     highway_motorway_bridge_casing: MOTORWAY_CASING,
     highway_motorway_bridge_inner: MOTORWAY,
-    tunnel_motorway_casing: { "line-color": "#eedcb0" },
-    tunnel_motorway_inner: { "line-color": "#fbecc6" },
+    tunnel_motorway_casing: { ...MOTORWAY_CASING, "line-color": "#c3e2bf" },
+    tunnel_motorway_inner: { ...MOTORWAY, "line-color": "#e2f1df" },
     railway_transit: { "line-color": "#d9d3c7" },
     railway_service: { "line-color": "#d9d3c7" },
     railway: { "line-color": "#d9d3c7" },
