@@ -47,7 +47,7 @@
 本アプリでは以下の外部データ・ライブラリ・フォントを使用しています。
 
 - **地図データ**：[OpenStreetMap](https://www.openstreetmap.org/copyright)（ODbL）／[OpenFreeMap](https://openfreemap.org/)・[OpenMapTiles](https://openmaptiles.org/)
-- **地下街の形**：国土交通省「[3D都市モデル（Project PLATEAU）札幌市（2020年度）](https://www.geospatial.jp/ckan/dataset/plateau-01100-sapporo-shi-2020)」の地下街モデルを加工して作成（[PLATEAU Site Policy](https://www.mlit.go.jp/plateau/site-policy/)）
+- **地下街の形**：国土交通省「[3D都市モデル（Project PLATEAU）札幌市（2020年度）](https://www.geospatial.jp/ckan/dataset/plateau-01100-sapporo-shi-2020)」の地下街モデルと、OpenStreetMapの地下通路をもとに、目視で手直し・簡略化して作成（[PLATEAU Site Policy](https://www.mlit.go.jp/plateau/site-policy/)）。実際の地下街と細部は異なります
 - **ライブラリ**：[MapLibre GL JS](https://maplibre.org/)（BSD-3-Clause）、[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）、[html2canvas](https://html2canvas.hertzen.com/)（MIT）
 - **フォント**：[Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)（SIL Open Font License 1.1）
 

@@ -3,6 +3,7 @@
      手元専用（tools/ はデプロイしない）。Chrome・Edge で開く（file:// でも LiveServer でも可）。地図はサイトと同じ OpenFreeMap（MapLibre GL）。
      使い方：線（通路）か面のふちを押して選ぶ（面の中を押すと外周を選ぶ。穴はふちを押す）→ 頂点（白い丸）をドラッグで動かす、選んだ線・ふちを押すとそこに頂点を足す、頂点をダブルクリック（または右クリック）で消す。
      「新しい通路」「新しい面」で地図を押して点を打つ。通路を選んでから「通路を延ばす」で、押した場所に近い方の端に点を足す。Enter・Escで終わり、Backspaceで最後の点を消す。Ctrl＋Zで戻す。
+     Delete：押した頂点（青い丸）を消す。頂点を押していなければ、選んでいる通路・面を消す。「線を閉じる」：選んでいる通路（3点以上）の終点に始点を足して、輪の通路にする（始点を動かすと終点もついてくる）。「線を閉じて面にする」：選んでいる通路の端と端をつないで、OSMの面にする。どちらも描いている途中でも使える。
      「保存」で chika.js に書き戻す（sw.js の VERSION を上げるのは別）。tools/plateau-chika.py で PLATEAU の面を作り直すと、ここで直した plateau は上書きされる -->
 <html lang="ja">
 <head>
@@ -33,6 +34,8 @@
   <button id="drawLine">新しい通路</button>
   <button id="drawArea">新しい面</button>
   <button id="extend" disabled>通路を延ばす</button>
+  <button id="loopLine" disabled>線を閉じる</button>
+  <button id="closeLine" disabled>線を閉じて面にする</button>
   <button id="del" disabled>選んだものを削除</button>
   <button id="undo" disabled>元に戻す</button>
   <span class="sp"></span>
@@ -53,6 +56,7 @@
   // 中では面の輪を閉じない（最後に始点を繰り返さない）で持ち、保存のときに閉じる
   const open = (r) => (r.length > 1 && r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1] ? r.slice(0, -1) : r.slice());
   const close = (r) => [...r, r[0]];
+  const isLoop = (l) => l.length > 2 && l[0][0] === l.at(-1)[0] && l[0][1] === l.at(-1)[1]; // 閉じた通路（終点が始点と同じ）
   const load = (c) => ({ plateau: (c.plateau ?? []).map((p) => p.map(open)), lines: structuredClone(c.lines ?? []), areas: (c.areas ?? []).map(open) });
   let data = load(window.GM_CHIKA ?? {});
   // 保存するときの見出しのコメント（chika.js を開いたら、そのファイルのものに置き換える）
@@ -65,6 +69,7 @@
   ].join("\n") + "\n";
   // 選んでいるもの：通路 { t: "line", i } ／ 面の輪 { t: "ring", src: "plateau" | "areas", p, r }（areas は r = 0 だけ）
   let sel = null;
+  let vSel = null; // 押した頂点の番号（Delete で消す）
   let mode = "edit"; // edit | line | area
   let dirty = false;
   let handle = null;
@@ -122,7 +127,7 @@
   map.addLayer({ id: "fill-hit", type: "fill", source: "fill", filter: ["get", "show"], paint: { "fill-opacity": 0 } });
   map.addLayer({ id: "rg-hit", type: "line", source: "rg", filter: ["get", "show"], paint: { "line-width": 12, "line-opacity": 0 } });
   map.addLayer({ id: "ln-hit", type: "line", source: "ln", filter: ["get", "show"], paint: { "line-width": 14, "line-opacity": 0 } });
-  map.addLayer({ id: "vt", type: "circle", source: "vt", paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#1a73e8", "circle-stroke-width": 2 } });
+  map.addLayer({ id: "vt", type: "circle", source: "vt", paint: { "circle-radius": ["case", ["get", "on"], 6, 5], "circle-color": ["case", ["get", "on"], "#1a73e8", "#fff"], "circle-stroke-color": "#1a73e8", "circle-stroke-width": 2 } });
 
   function refresh() {
     const sP = $("showPlateau").checked;
@@ -140,9 +145,12 @@
     map.getSource("rg").setData({ type: "FeatureCollection", features: rings });
     map.getSource("ln").setData({ type: "FeatureCollection", features: data.lines.map((coordinates, i) => F({ type: "LineString", coordinates }, { i, show: sO })) });
     const c = cur();
+    if (!c || vSel >= c.length) vSel = null;
     map.getSource("selg").setData(c && c.length > 1 ? F({ type: "LineString", coordinates: isRing() ? close(c) : c }, {}) : EMPTY);
-    map.getSource("vt").setData({ type: "FeatureCollection", features: (c ?? []).map((xy, i) => F({ type: "Point", coordinates: xy }, { i })) });
+    map.getSource("vt").setData({ type: "FeatureCollection", features: (c ?? []).map((xy, i) => F({ type: "Point", coordinates: xy }, { i, on: i === vSel })) });
     $("del").disabled = !c;
+    $("closeLine").disabled = sel?.t !== "line" || !c || open(c).length < 3;
+    $("loopLine").disabled = sel?.t !== "line" || !c || c.length < 3 || isLoop(c);
     $("undo").disabled = !undoStack.length;
     $("drawLine").classList.toggle("on", mode === "line");
     $("drawArea").classList.toggle("on", mode === "area");
@@ -158,15 +166,25 @@
   map.on("mousedown", "vt", (ev) => {
     ev.preventDefault();
     drag = { i: ev.features[0].properties.i, moved: false };
+    vSel = drag.i;
     map.dragPan.disable();
+    refresh();
   });
   map.on("mousemove", (ev) => {
     if (!drag) return;
+    const c = cur();
     if (!drag.moved) {
+      // 閉じた通路の始点・終点は重なっているので、どちらを動かしても両方動かす
+      drag.loop = sel.t === "line" && isLoop(c) && (drag.i === 0 || drag.i === c.length - 1);
       snap();
       drag.moved = true;
     }
-    cur()[drag.i] = [r6(ev.lngLat.lng), r6(ev.lngLat.lat)];
+    const p = [r6(ev.lngLat.lng), r6(ev.lngLat.lat)];
+    c[drag.i] = p;
+    if (drag.loop) {
+      c[0] = p;
+      c[c.length - 1] = p.slice();
+    }
     refresh();
   });
   addEventListener("mouseup", () => {
@@ -177,15 +195,26 @@
   });
   map.on("mouseenter", "vt", () => (map.getCanvas().style.cursor = "grab"));
   map.on("mouseleave", "vt", () => (map.getCanvas().style.cursor = mode === "edit" ? "" : "crosshair"));
+  const deleteVertex = (i) => {
+    const c = cur();
+    const loop = sel.t === "line" && isLoop(c);
+    if (c.length <= (isRing() ? 3 : loop ? 4 : 2)) return say(`頂点は${isRing() || loop ? 3 : 2}つ以上必要です（まるごと消すときは「選んだものを削除」）`);
+    snap();
+    if (loop && (i === 0 || i === c.length - 1)) {
+      // 閉じた通路の始点（＝終点）を消す：次の点を新しい始点・終点にして閉じたままにする
+      c.pop();
+      c.shift();
+      c.push(c[0].slice());
+    } else c.splice(i, 1);
+    vSel = null;
+    refresh();
+  };
   const removeVertex = (ev) => {
     const v = vertexAt(ev.point);
     if (!v || !cur()) return;
     ev.preventDefault?.();
     ev.originalEvent?.preventDefault();
-    if (cur().length <= (isRing() ? 3 : 2)) return say(`頂点は${isRing() ? 3 : 2}つ以上必要です（まるごと消すときは「選んだものを削除」）`);
-    snap();
-    cur().splice(v.properties.i, 1);
-    refresh();
+    deleteVertex(v.properties.i);
   };
   map.on("dblclick", removeVertex);
   map.on("contextmenu", removeVertex);
@@ -244,6 +273,7 @@
     const hit = l ? { t: "line", i: l.i } : r ? { t: "ring", src: r.src, p: r.p, r: r.r } : f ? { t: "ring", src: f.src, p: f.p, r: 0 } : null;
     if (hit && same(hit, sel) && (l || r)) insertAt(ev.point, p);
     else sel = hit;
+    vSel = null;
     refresh();
   });
 
@@ -272,6 +302,27 @@
   $("extend").onclick = () => {
     if (sel?.t !== "line") return;
     mode = "line";
+    hint();
+    refresh();
+  };
+  // 線を閉じる：終点に始点を足して、輪の通路にする
+  $("loopLine").onclick = () => {
+    if (sel?.t !== "line" || !cur() || cur().length < 3 || isLoop(cur())) return;
+    snap();
+    cur().push(cur()[0].slice());
+    mode = "edit";
+    hint();
+    refresh();
+  };
+  // 線を閉じて面にする：通路を OSM の面（areas）に移す
+  $("closeLine").onclick = () => {
+    if (sel?.t !== "line" || !cur() || open(cur()).length < 3) return;
+    const ring = open(cur());
+    snap();
+    data.lines.splice(sel.i, 1);
+    data.areas.push(ring);
+    sel = { t: "ring", src: "areas", p: data.areas.length - 1, r: 0 };
+    mode = "edit";
     hint();
     refresh();
   };
@@ -304,6 +355,10 @@
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
       ev.preventDefault();
       undo();
+    } else if (mode === "edit" && ev.key === "Delete" && cur()) {
+      ev.preventDefault();
+      if (vSel != null) deleteVertex(vSel);
+      else $("del").click();
     } else if (mode !== "edit" && (ev.key === "Enter" || ev.key === "Escape")) finish();
     else if (mode !== "edit" && ev.key === "Backspace" && cur()) {
       snap();
