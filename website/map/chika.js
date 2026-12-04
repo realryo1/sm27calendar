@@ -1,4 +1,4 @@
-// 周辺の地図（map.js）に重ねる、札幌駅〜大通〜すすきのの地下街・地下通路（チ・カ・ホ、ポールタウン、オーロラタウン、北一条地下道、札幌駅前の地下通路、アピアなど）。
+// 周辺の地図（map.js）に重ねる、札幌駅〜大通〜すすきのの地下街・地下通路（チ・カ・ホ、ポールタウン、オーロラタウン、北一条地下道、札幌駅前の地下通路、アピアなど）。tools/chika-editor.html で直せる。
 // plateau：3D都市モデル（Project PLATEAU）札幌市（2020年度）の地下街モデルの床を、真上から見て1つにした形（穴つきの多角形の並び。tools/plateau-chika.py で作る）。
 //   入っているのはチ・カ・ホの大通〜北2条あたり・ポールタウン・大通の地下（創成川の手前まで）。2020年度のままなので、そのあとの変化は lines・areas で補う
 // lines・areas：OpenStreetMap（ODbL）の、地下（layer・level が負）の歩行者の道（footway・pedestrian・corridor）を lines に、地下のショッピングモール（shop=mall）を areas に入れた。
