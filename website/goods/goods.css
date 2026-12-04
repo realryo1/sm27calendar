@@ -115,7 +115,7 @@
 .gd-at[data-at="all"][aria-pressed="true"] { background: var(--brand-gradient) border-box; }
 .gd-at__label { font-size: .86rem; font-weight: 900; white-space: nowrap; }
 .gd-at__n { font-size: .66rem; font-weight: 700; white-space: nowrap; }
-.gd-at__n b { margin-right: 1px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; }
+.gd-at__n b { display: inline-block; margin-right: 1px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; scale: var(--font-display-scale); }
 @media (max-width: 360px) {
   .gd-ats { gap: 4px; }
   .gd-at__label { font-size: .74rem; }
@@ -134,6 +134,6 @@
   font-weight: 900;
   color: var(--c-dark);
 }
-.gd-h__count { font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--c); }
+.gd-h__count { display: inline-block; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--c); scale: var(--font-display-scale); transform-origin: left center; }
 .gd-sec .gm-lead { border-left-color: var(--c-light); }
 .gd-none { margin: 10px 0 0; font-size: .82rem; font-weight: 700; color: #8b8b96; }

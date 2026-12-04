@@ -46,6 +46,7 @@
   /* 本文は端末のフォント（Webフォントは読み込みが重いので、見出し用の Dela Gothic One だけ） */
   --font-base: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "YuGothic", Meiryo, sans-serif;
   --font-display: "Dela Gothic One", var(--font-base);
+  --font-display-scale: .93 1.08; /* 公式サイト（scaleX(0.86)）と同じ縦横比（0.93÷1.08≒0.86）を保ちつつ、小さく見えないよう面積を約100%に保つ */
 }
 /* アプリとして全画面で開いたとき（manifest の display: fullscreen。Android）は、ジェスチャーのバーが下端に重なるのに
    安全な余白が 0 になり、日付のバーが画面の下端に貼り付くので、最低限の隙間を足す（iPhone はホームバーの余白のほうが大きい） */

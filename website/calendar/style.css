@@ -298,6 +298,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   font-size: 1.3rem;
   line-height: 1;
   color: var(--c);
+  scale: var(--font-display-scale);
   opacity: .7;
 }
 .tt-head__name {
@@ -505,8 +506,11 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  scale: var(--font-display-scale);
+  transform-origin: left center;
+  margin-right: -.11em;
 }
-.tt-day__week { font-family: var(--font-display); font-size: .858rem; letter-spacing: .14em; color: var(--col-secondary); }
+.tt-day__week { font-family: var(--font-display); font-size: .858rem; letter-spacing: .14em; color: var(--col-secondary); scale: var(--font-display-scale); transform-origin: left center; margin-right: -.1em; }
 .tt-day__ja { font-size: .884rem; font-weight: 700; opacity: .6; }
 @media (max-width: 640px) {
   .tt-day__date { font-size: 1.495rem; }
@@ -1018,12 +1022,13 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   font-family: var(--font-display);
   font-size: 1.1rem;
   color: var(--c);
+  scale: var(--font-display-scale);
   opacity: .5;
   cursor: pointer;
   user-select: none;
 }
 .tl-wheel__item.is-sel { font-size: 1.6rem; color: var(--c-dark); opacity: 1; }
-.tl-wheel__colon { position: relative; z-index: 1; font-family: var(--font-display); font-size: 1.6rem; color: var(--c-dark); }
+.tl-wheel__colon { position: relative; z-index: 1; font-family: var(--font-display); font-size: 1.6rem; color: var(--c-dark); scale: var(--font-display-scale); }
 
 .tl-grid {
   display: grid;
@@ -1430,16 +1435,16 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   background: var(--col-paper);
 }
 .vc-live__period { margin: 0; font-size: .88rem; font-weight: 700; color: var(--c-dark); }
-.vc-live__time { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); }
+.vc-live__time { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; }
 .vc-single__info { margin-top: 8px; align-items: baseline; }
-.vc-single__info dd.vc-time { font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; line-height: 1.3; color: var(--c-dark); } /* 公演枠の時刻（.vc-ev__times dd）と同じ */
+.vc-single__info dd.vc-time { font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; line-height: 1.3; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; } /* 公演枠の時刻（.vc-ev__times dd）と同じ */
 @keyframes vc-flash {
   0%, 30% { box-shadow: 0 0 0 3px var(--col-ink-primary); }
   100% { box-shadow: 0 0 0 3px transparent; }
 }
 .vc-ev__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.vc-days { margin: 10px 0 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); }
-.vc-ev__days { font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); }
+.vc-days { margin: 10px 0 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; }
+.vc-ev__days { font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; }
 .vc-ev__days small,
 .vc-days small { font-family: var(--font-base); font-weight: 700; font-size: .85rem; }
 /* 非公式の会場カードも予定ブロックと同じ赤の斜めストライプ枠で囲み、塗りは白にする（市松模様はやめた） */
@@ -1461,7 +1466,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 .vc-ev__times div { display: flex; gap: 6px; align-items: baseline; }
 .vc-ev__times dt { font-size: .85rem; font-weight: 700; color: var(--c); }
-.vc-ev__times dd { margin: 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); }
+.vc-ev__times dd { margin: 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; }
 /* 「（目安）」は時刻の表示フォント（Dela Gothic One）を使わず、本文のフォントで小さく */
 .vc-time__note { font-family: var(--font-base); font-weight: 400; font-size: .8rem; }
 .vc-ev__note { margin: 8px 0 0; padding-left: 10px; font-size: .78rem; border-left: 3px solid var(--col-gold); }

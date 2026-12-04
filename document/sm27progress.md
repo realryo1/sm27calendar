@@ -54,6 +54,8 @@
 
 ## 解決
 
+- [x] Dela Gothic One（`--font-display`）を使う日付・時刻・価格・件数などの文字を、公式サイト（`transform: scaleX(0.86)`）と同じ縦横比かつ元の視覚サイズを保つ`--font-display-scale: .93 1.08`に調整した（`assets/css/base.css`・`assets/css/nav.css`・`calendar/style.css`・`goods/goods.css`・`goods/list.css`）
+
 - [x] 縦・横に余裕のあるスマホ（幅390〜640px・高さ640px以上、iPhone 16やPixelなど。SEの375×667は従来のまま）で、`base.css`の`--glass-h: 64px`・`--glass-radius: 22px`により下部バー・カレンダーの日付バー・マップのフロアタブ・グッズのほしいものリストボタンをまとめてPCサイドバー寄りの角丸の四角に近い大きさに連動させた（`assets/css/base.css`・`assets/css/nav.css`・`assets/css/app.css`・`goods/list.css`）
 
 - [x] カレンダーの期間外（開催前など）の初期表示を2/6（`data.js`の`defaultDay`）に変更し、1日目の「スクロールしてみよう！」案内（`scrollHint`・`.tt-hint`）を削除した（`calendar/data.js`・`calendar/app.js`・`calendar/style.css`・`tools/test-sites.mjs`）

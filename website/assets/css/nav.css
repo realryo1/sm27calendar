@@ -25,8 +25,8 @@
 }
 .day-chip[data-day],
 .day-chip--train { flex: 1 1 0; min-width: 0; padding: 4px 2px; }
-.day-chip__date { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.2; }
-.day-chip__week { display: block; font-family: var(--font-display); font-size: .58rem; color: var(--col-ink-primary); }
+.day-chip__date { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.2; scale: var(--font-display-scale); }
+.day-chip__week { display: block; font-family: var(--font-display); font-size: .58rem; color: var(--col-ink-primary); scale: var(--font-display-scale); }
 /* ブラウザの翻訳などで極端に長い文字列になっても、枠からはみ出さず … で省略する */
 .day-chip--train {
   overflow: hidden;

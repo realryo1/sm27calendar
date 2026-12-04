@@ -202,7 +202,7 @@ button.gm-no:hover { filter: brightness(1.06); }
   text-underline-offset: -.32em;
   text-decoration-skip-ink: none;
 }
-.gm-price { font-family: var(--font-display); font-size: .98rem; white-space: nowrap; color: var(--c-dark); }
+.gm-price { display: inline-block; font-family: var(--font-display); font-size: .98rem; white-space: nowrap; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: right center; }
 .gm-price small { margin-right: 2px; font-family: var(--font-base); font-size: .7rem; font-weight: 700; }
 .gm-price--none { font-family: var(--font-base); font-size: .68rem; font-weight: 700; color: #8b8b96; }
 /* タグ（goodslist.js）。背景の色は--tag-bg（ほしいものリストの見出しの帯・PDFの見出しの行でも使う）。どれも同じ大きさで、品名の前に限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約の順 */
@@ -263,7 +263,7 @@ button.gm-no:hover { filter: brightness(1.06); }
 .gm-official:not([open]) > summary::after { transform: rotate(-45deg); }
 .gm-fold > summary:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: 8px; }
 .gm-fold[open] > summary { margin-bottom: 4px; }
-.gm-fold__n { margin-left: .5em; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; white-space: nowrap; color: var(--c); } /* 名前の行の中、すぐ右 */
+.gm-fold__n { display: inline-block; margin-left: .5em; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; white-space: nowrap; color: var(--c); scale: var(--font-display-scale); transform-origin: left center; } /* 名前の行の中、すぐ右 */
 @media (prefers-reduced-motion: reduce) {
   .gm-fold > summary::after,
   .gm-official > summary::after { transition: none; }
@@ -291,7 +291,7 @@ button.gm-no:hover { filter: brightness(1.06); }
   mask: var(--gm-star) no-repeat center / contain;
 }
 .gm-official__title { font-size: 1.05rem; font-weight: 900; letter-spacing: .08em; }
-.gm-official__count { font-family: var(--font-display); font-size: 1.15rem; opacity: .9; }
+.gm-official__count { display: inline-block; font-family: var(--font-display); font-size: 1.15rem; opacity: .9; scale: var(--font-display-scale); transform-origin: left center; }
 .gm-official__body { padding: 2px 16px 16px; background: var(--col-paper); } /* 中は白（ほかのカードと同じ） */
 .gm-official__maker { margin: 14px 0 0; font-size: .76rem; font-weight: 900; color: var(--col-gold-dark); }
 .gm-loose .gm-card__name { font-size: .92rem; }
@@ -567,12 +567,12 @@ button.gm-no:hover { filter: brightness(1.06); }
 .gm-wishitem__price { font-size: .95rem; font-weight: 900; white-space: nowrap; color: var(--col-primary-dark); }
 .gm-wishitem__price small { margin-right: 2px; font-size: .68rem; font-weight: 700; }
 .gm-wishitem__qty { display: flex; align-items: center; gap: 0; font-size: .8rem; border: 1.5px solid var(--col-secondary-light); border-radius: 999px; }
-.gm-wishitem__qty b { min-width: 1.4em; font-family: var(--font-display); font-weight: 400; text-align: center; }
+.gm-wishitem__qty b { display: inline-block; min-width: 1.4em; font-family: var(--font-display); font-weight: 400; text-align: center; scale: var(--font-display-scale); }
 .gm-wishitem__qty button { width: 24px; height: 20px; padding: 0; border: none; border-radius: 999px; font: inherit; font-weight: 900; color: var(--col-ink); background: none; cursor: pointer; }
 .gm-wishitem__qty button:hover { background: var(--col-secondary-lighter); }
 .gm-wishlist__foot { padding: 10px 16px 14px; }
 .gm-wishlist__total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 900; }
-.gm-wishlist__total b { font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--col-primary-dark); }
+.gm-wishlist__total b { display: inline-block; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--col-primary-dark); scale: var(--font-display-scale); transform-origin: right center; }
 .gm-wishlist__note { margin: 2px 0 0; font-size: .7rem; color: #8b8b96; }
 .gm-wishlist__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .gm-wishlist__actions button { height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 900; cursor: pointer; }
@@ -606,7 +606,7 @@ button.gm-no:hover { filter: brightness(1.06); }
 .gm-wishitem--preview .gm-wishitem__where { grid-area: where; }
 .gm-wishitem--preview .gm-wishitem__name { grid-area: name; line-height: 1.45; }
 .gm-wishitem--preview .gm-wishitem__buy { grid-area: buy; flex-direction: row; align-items: baseline; gap: 6px; margin: 0; }
-.gm-wishitem__n { font-family: var(--font-display); font-size: .9rem; }
+.gm-wishitem__n { display: inline-block; font-family: var(--font-display); font-size: .9rem; scale: var(--font-display-scale); transform-origin: right center; }
 .gm-wishitem__have { margin-left: .5em; font-size: .68rem; font-weight: 500; color: #a3a1b3; white-space: nowrap; } /* 今のリストに入っている数（品名のあとに薄く） */
 .gm-wishask__actions button { width: 100%; flex: none; }
 
