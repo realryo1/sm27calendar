@@ -163,10 +163,10 @@
       $m.innerHTML = `<div class="migrate__card">
           <div class="migrate__main">
             <p class="migrate__title" id="reinstallTitle">表示範囲が広がりました！</p>
-            <p class="migrate__text">ホーム画面のアイコンを一度削除し、<wbr>もう一度「ホーム画面に追加」すると<wbr>画面上端まで表示されます。</p>
+            <p class="migrate__text">ホーム画面から一度削除し、<wbr>もう一度追加すると<wbr>上端まで表示されます。</p>
             ${
               hasWish
-                ? `<p class="migrate__note">再登録によってほしいものリストが消える場合があります。スクリーンショットか、URLをコピーして保存してください。</p>
+                ? `<p class="migrate__note">ほしいものリストが消える場合が<wbr>あります。スクショかURLコピーで<wbr>保存してください。</p>
                    <div class="migrate__qr" hidden aria-label="ほしいものリストのQRコード"></div>`
                 : ""
             }

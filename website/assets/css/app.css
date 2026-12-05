@@ -327,8 +327,8 @@ html, body { height: 100%; overflow: hidden; }
   padding: 18px 12px;
 }
 .migrate--reinstall .migrate__title { margin: 0 0 8px; font-size: clamp(.82rem, 4.1vw, 1rem); white-space: nowrap; }
-.migrate--reinstall .migrate__text { margin: 0 0 10px; font-size: .78rem; line-height: 1.5; }
-.migrate--reinstall .migrate__note { margin: 0 0 10px; font-size: .72rem; line-height: 1.45; }
+.migrate--reinstall .migrate__text { margin: 0 0 10px; font-size: .78rem; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.migrate--reinstall .migrate__note { margin: 0 0 10px; font-size: .72rem; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .migrate--reinstall .migrate__qr { width: min(116px, 100%); height: auto; aspect-ratio: 1; margin: 0 auto 10px; padding: 6px; }
 .migrate--reinstall .migrate__btn { align-self: center; padding: 7px 22px; font-size: .8rem; }
 .migrate--reinstall .migrate__close { top: 10px; right: 10px; z-index: 1; color: #fff; background: rgb(20 18 36 / .72); }
