@@ -124,10 +124,9 @@
   // iOS のホーム画面アプリで旧版（status-bar-style="default"）のまま入れている人へ、入れ直しを案内する。
   // 旧版は縦向きでも safe-area-inset-top が 0px になる（入れ直すとステータスバー分の値が入るため自動で出なくなる）。
   // カスタムプロパティ --safe-t を直接読むと未解決の env(...) 文字列になる場合があるため、実要素の padding-top で load 後に測る。
-  // ×で閉じたときは今の updatedAt を覚えておき、次にアプリが更新されたらリセットして再表示する
+  // ×で閉じたときは sm27-reinstall-dismissed に "1" を保存し、更新ボタン（refresh.js）で版が変わったときのみリセットして再表示する
   if (navigator.standalone === true) {
     const REINSTALL_KEY = "sm27-reinstall-dismissed";
-    const ver = window.TT_DATA.updatedAt || "1";
     const measureSafeT = () => {
       const $p = document.createElement("div");
       $p.style.cssText = "position:fixed;top:0;left:0;padding-top:var(--safe-t);visibility:hidden;pointer-events:none";
@@ -139,11 +138,11 @@
     const checkReinstall = () => {
       if (innerHeight <= innerWidth) return;
       if (measureSafeT() > 0) return;
-      let closedVer = "";
+      let closed = false;
       try {
-        closedVer = localStorage.getItem(REINSTALL_KEY) || "";
+        closed = localStorage.getItem(REINSTALL_KEY) === "1";
       } catch {}
-      if (closedVer === ver) return;
+      if (closed) return;
       const year = (window.TT_DATA.defaultDay || window.TT_DATA.days?.[0]?.date || "").slice(0, 4);
       let wishEntries = [];
       try {
@@ -157,26 +156,31 @@
         : base;
       const { esc } = window.TT_UTIL;
       const $m = document.createElement("div");
-      $m.className = "migrate";
+      $m.className = "migrate migrate--reinstall";
       $m.setAttribute("role", "dialog");
       $m.setAttribute("aria-modal", "true");
       $m.setAttribute("aria-labelledby", "reinstallTitle");
       $m.innerHTML = `<div class="migrate__card">
-          <p class="migrate__title" id="reinstallTitle">アプリの入れ直しをおすすめします</p>
-          <p class="migrate__text">表示が新しくなりました。ホーム画面のアイコンを一度削除し、Safariからもう一度「ホーム画面に追加」すると画面上端まで綺麗に表示されます。</p>
-          ${
-            hasWish
-              ? `<p class="migrate__note">入れ直すとほしいものリストが消える場合があります。先に下のQRコードを保存するか、リンクをコピーしておいてください。</p>
-                 <div class="migrate__qr" hidden aria-label="ほしいものリストのQRコード"></div>`
-              : ""
-          }
-          <p class="migrate__url" id="reinstallUrl" hidden>${esc(shareUrl)}</p>
-          <button type="button" class="migrate__btn" data-copy>${hasWish ? "ほしいものリストのリンクをコピー" : "URLをコピー"}</button>
+          <div class="migrate__main">
+            <p class="migrate__title" id="reinstallTitle">表示範囲が広がりました！</p>
+            <p class="migrate__text">ホーム画面のアイコンを一度削除し、<wbr>もう一度「ホーム画面に追加」すると<wbr>画面上端まで表示されます。</p>
+            ${
+              hasWish
+                ? `<p class="migrate__note">再登録によってほしいものリストが消える場合があります。スクリーンショットか、URLをコピーして保存してください。</p>
+                   <div class="migrate__qr" hidden aria-label="ほしいものリストのQRコード"></div>`
+                : ""
+            }
+            <p class="migrate__url" id="reinstallUrl" hidden>${esc(shareUrl)}</p>
+            <button type="button" class="migrate__btn" data-copy>リンクコピー</button>
+          </div>
+          <figure class="migrate__shot">
+            <img src="assets/2027/img/irenaoshi.JPG" alt="入れ直し前と入れ直し後の比較">
+          </figure>
           <button type="button" class="migrate__close" aria-label="閉じる">×</button>
         </div>`;
       $m.querySelector(".migrate__close").addEventListener("click", () => {
         try {
-          localStorage.setItem(REINSTALL_KEY, ver);
+          localStorage.setItem(REINSTALL_KEY, "1");
         } catch {}
         $m.remove();
       });

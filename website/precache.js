@@ -44,6 +44,7 @@ self.PRECACHE_IMAGES = {
   "assets/img/favicon-32.png": 1,
   "assets/img/icon-maskable-512.png": 1,
   // 年ごとの画像
+  "assets/2027/img/irenaoshi.JPG": 1,
   "assets/2027/img/souchou.png": 1,
   "assets/2027/img/wingbay2F.svg": 2,
   "assets/2027/img/yukimiku_h.png": 1,

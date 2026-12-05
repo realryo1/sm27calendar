@@ -58,9 +58,14 @@
       const total = 1 + codeList.length + staleImgs.length;
       let done = 1;
       toast(msg, 30000, ["precache.jsを更新中…", `${done}/${total}`]);
+      const configUrl = new URL("assets/js/config.js", location.href).href;
+      let nextUpdatedAt = "";
       const codeRes = await Promise.all(
         codeList.map(async (u) => {
           const r = await fetch(u, { cache: "no-cache" });
+          if (r.ok && u === configUrl) {
+            nextUpdatedAt = (await r.text()).match(/updatedAt:\s*"([^"]+)"/)?.[1] || "";
+          }
           const name = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || "index.html");
           toast(msg, 30000, [`${name}を更新中…`, `${++done}/${total}`]);
           return r;
@@ -123,11 +128,13 @@
         if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k !== "sm27-fonts" && k !== "sm27-lib" && k !== "sm27-img" && k !== "sm27-map").map((k) => caches.delete(k)));
         if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
       }
-      // サイトのリセット：インストール案内を再び出し、カレンダー・グッズの2カラムの分割率（持ち手）を初期値に戻す
+      // サイトのリセット：インストール案内を再び出し、カレンダー・グッズの2カラムの分割率（持ち手）を初期値に戻す。
+      // iOS旧版PWAの入れ直し案内（sm27-reinstall-dismissed）は、更新ボタンで版（updatedAt）が変わったときのみリセットする
       try {
         localStorage.removeItem("sm27-install-dismissed");
         localStorage.removeItem("sm27-board-w");
         localStorage.removeItem("sm27-goods-wish-w");
+        if (nextUpdatedAt && nextUpdatedAt !== updatedAt) localStorage.removeItem("sm27-reinstall-dismissed");
       } catch {}
       // 読み込み直すと吹き出しが消えるので、印を残して読み込み後に出す
       try {

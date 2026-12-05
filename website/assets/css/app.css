@@ -304,6 +304,36 @@ html, body { height: 100%; overflow: hidden; }
 .migrate__qr { width: 156px; height: 156px; margin: 0 auto 12px; padding: 8px; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px var(--col-shadow); }
 .migrate__qr[hidden] { display: none; }
 .migrate__qr svg { display: block; width: 100%; height: 100%; }
+/* iOS旧版PWAの入れ直し案内：画面幅いっぱいの帯カードで左に説明・QR・ボタン、右にBefore/After画像を白線区切りで並べる */
+.migrate--reinstall { padding-left: 0; padding-right: 0; }
+.migrate--reinstall .migrate__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  width: min(560px, 100%);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0;
+}
+@media (min-width: 641px) {
+  .migrate--reinstall .migrate__card { border-radius: 16px; }
+}
+.migrate--reinstall .migrate__main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 260px;
+  padding: 18px 12px;
+}
+.migrate--reinstall .migrate__title { margin: 0 0 8px; font-size: clamp(.82rem, 4.1vw, 1rem); white-space: nowrap; }
+.migrate--reinstall .migrate__text { margin: 0 0 10px; font-size: .78rem; line-height: 1.5; }
+.migrate--reinstall .migrate__note { margin: 0 0 10px; font-size: .72rem; line-height: 1.45; }
+.migrate--reinstall .migrate__qr { width: min(116px, 100%); height: auto; aspect-ratio: 1; margin: 0 auto 10px; padding: 6px; }
+.migrate--reinstall .migrate__btn { align-self: center; padding: 7px 22px; font-size: .8rem; }
+.migrate--reinstall .migrate__close { top: 10px; right: 10px; z-index: 1; color: #fff; background: rgb(20 18 36 / .72); }
+.migrate--reinstall .migrate__shot { position: relative; margin: 0; background: #141224; overflow: hidden; }
+.migrate--reinstall .migrate__shot img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: left center; }
 .migrate__close {
   position: absolute;
   top: 12px;

@@ -203,14 +203,14 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 1. 最新の`precache.js`を`cache: "no-cache"`で取得・評価し、最新のコード一覧と画像版一覧を得る。
 2. コード一覧（フォルダURLはクエリを外して条件付き304取得に寄せる）と、版が変わった画像のみをネットワークから取得し、進捗を吹き出しに表示する。1件でも失敗したら何も消さず中断する（オフライン時に真っ白にならないようにするため）。
 3. すべて成功したら、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
-4. `localStorage`の`sm27-install-dismissed`・`sm27-board-w`・`sm27-goods-wish-w`をリセットする（`sm27-venue-pref`やほしいものリストは保持）。
+4. `localStorage`の`sm27-install-dismissed`・`sm27-board-w`・`sm27-goods-wish-w`をリセットする（`sm27-venue-pref`やほしいものリストは保持）。`config.js`の`updatedAt`が変わっていたときのみ`sm27-reinstall-dismissed`もリセットする。
 5. `sessionStorage`に`sm27-refreshed`を残してリロードし、再読み込み後に「更新に成功しました！」を表示する（カレンダーの`ready`を待って送る）。カレンダーの描画完了前は`html:not(.is-ready) .main`で空枠を隠す。
 
 ### 6.3 インストール案内とgithub.ioからの引っ越し（`pwa.js`・`tools/sw-pages.js`）
 
 - **新しい内容の知らせ**：`sw.js`が裏で取り直した同じオリジンのファイルが保存済みと違っていたら（ETagが同じなら同じとみなし、それ以外は中身を比べる）、取り直しがすべて終わったところで枠のページに`sm27-updated`を送る。途中で送ると、読み込み直したときに古いファイルが混ざるため。`pwa.js`はこれを受けたときと、`VERSION`が上がって新しいService Workerに替わったとき（`controllerchange`。初めての登録は除く）に、インストール案内と同じカードで「更新があります！」と「更新する」を出す（10秒で消える。開いている間に1回だけ。スタンドアロンでも出す）。キャッシュはもう新しいので、押したら読み込み直すだけ。インストール案内が出ていれば置き換え、出ている間はインストール案内で上書きしない。github.io・パッケージ版では出さない。
 - **インストール案内**：スタンドアロン／フルスクリーン表示でなく未閉じ（`sm27-install-dismissed`）の場合、Chrome/Edge/Androidでは`beforeinstallprompt`、iOSでは共有メニュー手順の案内を表示する（10秒タイマーで自動フェードアウト）。
-- **iOSホーム画面アプリの入れ直し案内**：`navigator.standalone === true`かつ縦向きで、`load`後に実要素で測った`--safe-t`が`0px`の端末（旧`status-bar-style="default"`のまま入れている端末）にのみ、`.migrate`形式の入れ直し推奨ダイアログを表示する。×で閉じると現在の`updatedAt`を`sm27-reinstall-dismissed`に保存し、次回更新時にリセットする。ほしいものリストに品がある場合は共有リンクのQRコードとコピーボタンも併せて表示する。
+- **iOSホーム画面アプリの入れ直し案内**：`navigator.standalone === true`かつ縦向きで、`load`後に実要素で測った`--safe-t`が`0px`の端末（旧`status-bar-style="default"`のまま入れている端末）にのみ、`.migrate--reinstall`形式の入れ直し推奨ダイアログ（左に説明・QR・リンクコピー、右に`assets/2027/img/irenaoshi.JPG`）を表示する。×で閉じると`sm27-reinstall-dismissed`に`"1"`を保存し、更新ボタン（`refresh.js`）で版（`updatedAt`）が変わったときのみリセットして再表示する。ほしいものリストに品がある場合は共有リンクのQRコードも併せて表示する。
 - **github.ioの扱い**：`SM27_SITE === "pages"`では`pwa.js`がService Workerを解除し`sm27-`キャッシュを削除する（前の版のService Workerがページを制御しているときは、解除せず`update()`で解除用の`sw-pages.js`に替え、削除・解除・読み込み直しを任せる。先に解除すると、閉じるまで前の版が制御したまま残り、キャッシュを作り直すため）。また`assets/js/config.js`の`migrate.enabled`が`true`なら、開くたびに新ドメインのURLコピー付き引っ越し案内を表示する（Android WebAPKでは外部リンクがアプリ内Custom Tabで開くためコピー方式を採用）。デプロイ時に差し替える`tools/sw-pages.js`は、旧版PWA導入済み端末の`sm27-`キャッシュ削除・登録解除・ページ再読み込みのみを行う。
 
 ---
