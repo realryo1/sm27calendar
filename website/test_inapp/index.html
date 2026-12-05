@@ -36,6 +36,7 @@
     td { font-variant-numeric: tabular-nums; word-break: break-all; }
     h1 { font-size: 15px; margin: 0 0 6px; }
     p { margin: 6px 0; }
+    .full { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; color-scheme: normal; }
   </style>
 </head>
 <body>
@@ -51,6 +52,8 @@
     <p>青い帯が安全な余白、赤い点線が画面の縁、緑が<code>bottom: 0</code>。画面全体のスクショをください（Xの投稿のシートを開いた状態と閉じた状態の両方）。</p>
     <table><tbody id="out"></tbody></table>
   </main>
+  <!-- 上下いっぱいの iframe（本番の地図・運行情報の .app-view と同じ position: fixed; inset: 0）。中の下端（bottom: 30px）に紫の帯と、中から見た高さ -->
+  <iframe class="full" title="iframeの中" srcdoc="<!DOCTYPE html><style>html,body{margin:0;height:100%;background:transparent}b{position:fixed;left:0;right:0;bottom:30px;height:24px;display:grid;place-items:center;font:700 12px system-ui;color:#fff;background:rgb(122 60 255 / .75)}</style><b id=o></b><script>let n=0;const d=()=>{o.textContent=`iframeの下端：innerHeight ${innerHeight}・resize ${n}回`};addEventListener('resize',()=>{n++;d()});d();setInterval(d,1000)</script>"></iframe>
   <script>
     const h = (id) => document.getElementById(id).getBoundingClientRect().height;
     const draw = () => {
@@ -67,6 +70,9 @@
         ["devicePixelRatio", devicePixelRatio],
         ["standalone / fullscreen", `${matchMedia("(display-mode: standalone)").matches} / ${matchMedia("(display-mode: fullscreen)").matches}`],
         ["向き", screen.orientation?.type ?? String(window.orientation)],
+        ["bottom: 0 の帯の下端（getBoundingClientRect）", Math.round(document.querySelector(".edge--bottom").getBoundingClientRect().bottom)],
+        ["inset: 0 の枠の下端", Math.round(document.querySelector(".full").getBoundingClientRect().bottom)],
+        ["resize の回数（window / visualViewport）", `${nResize} / ${nVv}`],
         ["更新", new Date().toLocaleTimeString()],
       ];
       const out = document.getElementById("out");
@@ -80,9 +86,11 @@
         return tr;
       }));
     };
+    let nResize = 0;
+    let nVv = 0;
     draw();
-    window.addEventListener("resize", draw);
-    window.visualViewport?.addEventListener("resize", draw);
+    window.addEventListener("resize", () => { nResize++; draw(); });
+    window.visualViewport?.addEventListener("resize", () => { nVv++; draw(); });
     window.visualViewport?.addEventListener("scroll", draw);
     setInterval(draw, 1000); // シートを動かしても resize が来ないことがあるので
   </script>
