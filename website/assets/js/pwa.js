@@ -121,6 +121,116 @@
   }
 
   const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
+  // iOS のホーム画面アプリで旧版（status-bar-style="default"）のまま入れている人へ、入れ直しを案内する。
+  // 旧版は縦向きでも safe-area-inset-top が 0px になる（入れ直すとステータスバー分の値が入るため自動で出なくなる）。
+  // カスタムプロパティ --safe-t を直接読むと未解決の env(...) 文字列になる場合があるため、実要素の padding-top で load 後に測る。
+  // ×で閉じたときは今の updatedAt を覚えておき、次にアプリが更新されたらリセットして再表示する
+  if (navigator.standalone === true) {
+    const REINSTALL_KEY = "sm27-reinstall-dismissed";
+    const ver = window.TT_DATA.updatedAt || "1";
+    const measureSafeT = () => {
+      const $p = document.createElement("div");
+      $p.style.cssText = "position:fixed;top:0;left:0;padding-top:var(--safe-t);visibility:hidden;pointer-events:none";
+      document.body.append($p);
+      const v = parseFloat(getComputedStyle($p).paddingTop) || 0;
+      $p.remove();
+      return v;
+    };
+    const checkReinstall = () => {
+      if (innerHeight <= innerWidth) return;
+      if (measureSafeT() > 0) return;
+      let closedVer = "";
+      try {
+        closedVer = localStorage.getItem(REINSTALL_KEY) || "";
+      } catch {}
+      if (closedVer === ver) return;
+      const year = (window.TT_DATA.defaultDay || window.TT_DATA.days?.[0]?.date || "").slice(0, 4);
+      let wishEntries = [];
+      try {
+        const raw = JSON.parse(localStorage.getItem(`sm27-wish-${year}`) || "{}");
+        wishEntries = Object.entries(raw).filter(([, n]) => n > 0);
+      } catch {}
+      const base = new URL("./", location.href).href;
+      const hasWish = wishEntries.length > 0;
+      const shareUrl = hasWish
+        ? `${base}?view=goods&wish=${wishEntries.map(([id, n]) => encodeURIComponent(id) + (n > 1 ? `.${n}` : "")).join(",")}`
+        : base;
+      const { esc } = window.TT_UTIL;
+      const $m = document.createElement("div");
+      $m.className = "migrate";
+      $m.setAttribute("role", "dialog");
+      $m.setAttribute("aria-modal", "true");
+      $m.setAttribute("aria-labelledby", "reinstallTitle");
+      $m.innerHTML = `<div class="migrate__card">
+          <p class="migrate__title" id="reinstallTitle">アプリの入れ直しをおすすめします</p>
+          <p class="migrate__text">表示が新しくなりました。ホーム画面のアイコンを一度削除し、Safariからもう一度「ホーム画面に追加」すると画面上端まで綺麗に表示されます。</p>
+          ${
+            hasWish
+              ? `<p class="migrate__note">入れ直すとほしいものリストが消える場合があります。先に下のQRコードを保存するか、リンクをコピーしておいてください。</p>
+                 <div class="migrate__qr" hidden aria-label="ほしいものリストのQRコード"></div>`
+              : ""
+          }
+          <p class="migrate__url" id="reinstallUrl" hidden>${esc(shareUrl)}</p>
+          <button type="button" class="migrate__btn" data-copy>${hasWish ? "ほしいものリストのリンクをコピー" : "URLをコピー"}</button>
+          <button type="button" class="migrate__close" aria-label="閉じる">×</button>
+        </div>`;
+      $m.querySelector(".migrate__close").addEventListener("click", () => {
+        try {
+          localStorage.setItem(REINSTALL_KEY, ver);
+        } catch {}
+        $m.remove();
+      });
+      const $copy = $m.querySelector("[data-copy]");
+      $copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          $copy.textContent = "コピーしました";
+        } catch {
+          const $u = $m.querySelector("#reinstallUrl");
+          $u.hidden = false;
+          const range = document.createRange();
+          range.selectNodeContents($u);
+          const sel = getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          $copy.textContent = "URLを選びました";
+        }
+      });
+      document.body.append($m);
+      // 起動直後に遅れて safe-area-inset-top が入った場合は自動で閉じる
+      const onResize = () => {
+        if (measureSafeT() > 0) {
+          $m.remove();
+          removeEventListener("resize", onResize);
+        }
+      };
+      addEventListener("resize", onResize);
+      // ほしいものリストがあれば QR コードを生成する（wishlist.js と同じライブラリ・SRI）
+      if (hasWish) {
+        const QR_SRC = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+        const QR_SRI = "sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1";
+        Promise.race([
+          window.qrcode ? Promise.resolve() : TT_UTIL.loadLib("script", QR_SRC, QR_SRI),
+          new Promise((_, ng) => setTimeout(ng, 3000)),
+        ])
+          .then(() => {
+            if (!window.qrcode || !$m.isConnected) return;
+            const qr = window.qrcode(0, "M");
+            qr.addData(shareUrl);
+            qr.make();
+            const $qr = $m.querySelector(".migrate__qr");
+            if ($qr) {
+              $qr.innerHTML = qr.createSvgTag(4, 0);
+              $qr.hidden = false;
+            }
+          })
+          .catch(() => {});
+      }
+    };
+    const run = () => requestAnimationFrame(() => requestAnimationFrame(checkReinstall));
+    if (document.readyState === "complete") run();
+    else window.addEventListener("load", run, { once: true });
+  }
   if (standalone) return;
 
   // X の内蔵ブラウザ（iPhone）はホーム画面に追加できないので、追加の手順の案内は出さない
