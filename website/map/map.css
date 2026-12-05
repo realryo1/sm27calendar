@@ -335,7 +335,7 @@ body { height: 100%; overflow: hidden; }
   }
   .gm-mapbox::before {
     height: calc(var(--safe-t) * 1.75);
-    background: linear-gradient(to bottom, var(--gm-top-tint, rgb(255 255 255 / .3)), transparent);
+    background: linear-gradient(to bottom, var(--top-blur-tint), transparent);
     -webkit-backdrop-filter: blur(2.5px);
     backdrop-filter: blur(2.5px);
     -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
@@ -649,4 +649,3 @@ body { height: 100%; overflow: hidden; }
 :where(html[data-theme="dark"]) .gm-image { filter: url(#gmDarkImg); }
 :where(html[data-theme="dark"]) .gm-pending { background: rgb(28 24 48 / .88); }
 :where(html[data-theme="dark"]) .gm-credit { background: rgb(28 24 48 / .88); }
-:where(html[data-theme="dark"]) .gm-mapbox { --gm-top-tint: rgb(20 24 38 / .3); }

@@ -53,6 +53,34 @@
   .vc-ev,
   .vc-wait,
   .train-live { scroll-margin-top: calc(var(--gap) + var(--safe-t)); }
+  /* 画面上端（ステータスバー裏）のグラデーションぼかし（マップと共通の2層構成。一番上では切り、スクロール時に出す） */
+  .main::before,
+  .main::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  html.is-scrolled .main::before,
+  html.is-scrolled .main::after { opacity: 1; }
+  .main::before {
+    height: calc(var(--safe-t) * 1.75);
+    background: linear-gradient(to bottom, var(--top-blur-tint), transparent);
+    -webkit-backdrop-filter: blur(2.5px);
+    backdrop-filter: blur(2.5px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+  .main::after {
+    height: calc(var(--safe-t) * 1.25);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  }
 }
 /* 時間割の幅（持ち手で変える）。継承しないプロパティとして登録し、ドラッグ中に変えても .main 以外のスタイルを計算し直さないようにする */
 @property --board-w {

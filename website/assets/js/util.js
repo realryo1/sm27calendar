@@ -373,3 +373,16 @@ window.TT_UTIL = {
     };
   },
 };
+
+// ページのスクロール有無（html.is-scrolled）：カレンダー・グッズで一番上のときは上端ぼかしを切るのに使う
+(() => {
+  let on = false;
+  const sync = () => {
+    const next = scrollY > 0;
+    if (next === on) return;
+    on = next;
+    document.documentElement.classList.toggle("is-scrolled", on);
+  };
+  sync();
+  addEventListener("scroll", sync, { passive: true });
+})();
