@@ -85,7 +85,9 @@
     /* バーどうし・画面の下端・時間割との間隔。バーの高さ（--glass-h）と角丸（--glass-radius）は base.css で決め、
        枠・カレンダー・マップ・グッズでそろえる */
     --glass-gap: var(--gap);
-    --nav-h: calc(var(--glass-h) + var(--glass-gap) * 2 + var(--safe-b));
+    /* 画面の下端との隙間。ホームバーの余白（--safe-b）をそのまま空けると iPhone でバーが上がりすぎるので、10px ホームバーに寄せる */
+    --nav-b: max(var(--glass-gap), calc(var(--safe-b) - 10px));
+    --nav-h: calc(var(--glass-h) + var(--glass-gap) + var(--nav-b));
   }
   .glass-bar { flex: 1; min-width: 0; height: var(--glass-h); }
   .glass-bar > :not(.glass-glider) { flex: 1 1 0; }

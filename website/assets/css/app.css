@@ -120,7 +120,7 @@ html, body { height: 100%; overflow: hidden; }
     justify-content: center;
     gap: var(--gap);
     height: var(--nav-h);
-    padding: var(--glass-gap) calc(var(--gap) + var(--safe-r)) calc(var(--glass-gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l));
+    padding: var(--glass-gap) calc(var(--gap) + var(--safe-r)) var(--nav-b) calc(var(--gap) + var(--safe-l));
     pointer-events: none;
   }
   /* 切り替えボタンは、アイコンを上・文字を下にする */
