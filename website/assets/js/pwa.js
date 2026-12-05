@@ -123,6 +123,10 @@
   const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
   if (standalone) return;
 
+  // X の内蔵ブラウザ（iPhone）はホーム画面に追加できないので、追加の手順の案内は出さない
+  const ua = navigator.userAgent;
+  if (/Twitter for iPhone/.test(ua)) return;
+
   const DISMISS_KEY = "sm27-install-dismissed";
   const dismissed = () => {
     try {
@@ -131,7 +135,6 @@
       return false;
     }
   };
-  const ua = navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Mac") && navigator.maxTouchPoints > 1);
 
   let deferred = null;

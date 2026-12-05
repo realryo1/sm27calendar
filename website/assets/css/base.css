@@ -53,6 +53,8 @@
 @media (display-mode: fullscreen) {
   :root { --safe-b: max(env(safe-area-inset-bottom, 0px), 16px); }
 }
+/* X の内蔵ブラウザ（iPhone）は、ステータスバーの下から表示するのに、上の安全な余白も報告する（二重に空く。index.html が付ける。中の iframe は embed.js で受け継ぐ） */
+.is-x-ios { --safe-t: 0px; }
 /* 縦・横に余裕のあるスマホ（iPhone 16・Pixel など。SE の 375×667 は除く）は、
    PC のサイドバーと同じ角丸の四角寄りにし、下のバー・日付バー・マップのタブ・ほしいものリストのボタンをまとめて高くして押しやすくする */
 @media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {

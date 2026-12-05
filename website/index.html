@@ -55,6 +55,10 @@
       document.querySelector('meta[name="apple-mobile-web-app-title"]').content = "雪ミク27dev";
     }
   </script>
+  <!-- X の内蔵ブラウザ（iPhone）は、ステータスバーの下から表示するのに上の安全な余白も報告し、上が二重に空く（base.css の .is-x-ios） -->
+  <script>
+    if (/Twitter for iPhone/.test(navigator.userAgent)) document.documentElement.classList.add("is-x-ios");
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- フォントの CSS は大きく表示を止めてしまうので、非同期で読み込む（読み込むまでは端末のフォントで表示） -->
