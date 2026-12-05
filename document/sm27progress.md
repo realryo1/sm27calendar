@@ -35,7 +35,7 @@
 
 ## 解決
 
-- [x] カレンダー・マップの拡大縮小を低スペック端末でも滑らかに動作するよう最適化（端末判別なし）：カレンダーはピンチ中に`--hour`・`--colmin`やスクロールを触らず`.tt`の`transform`のみでGPU合成しつつ画面付近の日付帯・会場見出し・時刻軸・カード内文字を逆変換で固定・等倍維持し画面外日程は`content-visibility: hidden`で省略して離したときに確定・`.board`に`contain: layout style`、会場マップはピンチ中および`fitAll`・`straighten`中は台やスクロール・詳細段階を触らず`.gm-plate`の`transform`のみでGPU合成し完了時に確定・`wingbay2F.svg`等のSVG画像は初回1回だけ高解像度PNGへキャッシュ変換（`rasterizeSvgImages`）、周辺の地図は路線図を1ソース・最小レイヤーへ統合しズーム／回転ハンドラのDOM操作とピンの`contain`を最適化（Rakuten Mini実機確認済み。`tools/test-sites.mjs` 77/77件OK）
+- [x] カレンダー・マップの拡大縮小を低スペック端末でも滑らかに動作するよう最適化（端末判別なし）：カレンダーはピンチ中に`--hour`・`--colmin`やスクロールを触らず`.tt`の`transform`のみでGPU合成しつつ画面付近の日付帯・会場見出し・時刻軸・カード内文字を逆変換で固定・等倍維持し画面外日程は`content-visibility: hidden`で省略して離したときに確定・`.board`に`contain: layout style`、会場マップはピンチ中および`fitAll`・`straighten`中は台やスクロール・詳細段階を触らず`.gm-plate`の`transform`のみでGPU合成し完了時に確定・`wingbay2F.svg`等のSVG画像はピンチ・アニメーション中のみ軽量PNGへ差し替え静止時は元のベクターSVGで高画質維持（`prepareSvgImages`・`setSvgRaster`）・`wingbay2F.svg`自体も画面外パス・不要クリップ削除とSVGOで230KB→88KB（834→322パス）に軽量化（`precache.js`画像版2）、周辺の地図は路線図を1ソース・最小レイヤーへ統合しズーム／回転ハンドラのDOM操作とピンの`contain`を最適化（Rakuten Mini実機確認済み。`tools/test-sites.mjs` 77/77件OK）
 
 - [x] グッズの一覧（`goodslist.js`）に書いていた年ごとの売り場を`goods.js`へ移した：会場で売る売り場`onSite`、タグの並び順（`places`に書いた順）、「売り場の記載がないグッズ」の説明`looseLead`（`sw.js` v96。77/77件OK）
 - [x] 年に関係ないものと年ごとのものを分けた：`data.js`から最終更新日時・決まった文言・`nav`・`migrate`を`assets/js/config.js`へ（`updatedAt`はここ1か所。ワークフロー・デプロイ・パッケージ版・起動時の確認もここを見る）。`train.js`から運行期間・土日祝扱いの日・ダイヤ・路線図のピンを`assets/2027/train.js`へ。期間外に出す日はコードに書かず`defaultDay`を使う（`sw.js` v95。77/77件OK）

@@ -364,7 +364,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       dropStash();
     }
     $map.prepend($box.firstElementChild);
-    rasterizeSvgImages($map.firstElementChild);
+    prepareSvgImages($map.firstElementChild);
     sizeMap();
     // 公式の会場マップ（データの officialMap のうち、このフロアのもの）と画像の出典（images の credit・source）：
     // 左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。どちらも無いフロアでは出さない
@@ -428,39 +428,46 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const SLACK = 0.75;
   let liveUnit = 0; // ピンチ・アニメーション中に板（.gm-plate）の大きさを固定するための単位
   const $cv = () => $map.firstElementChild?.firstElementChild; // 台（.gm-pan の中の .gm-canvas）
-  // 複雑なSVG画像（wingbay2F.svgなど）は拡大時の回転で毎フレーム再ラスタライズされて重いため、初回1回だけ高解像度ビットマップへ変換して差し替える
-  const rasterCache = new Map();
-  function rasterizeSvgImages($root) {
+  // 複雑なSVG画像（wingbay2F.svgなど）は拡大時の回転で毎フレーム再ラスタライズされて重いため、
+  // 初回に裏で軽量ビットマップ（blob URL）を用意しておき、ピンチ・アニメーション中だけ差し替え、静止時は元のベクターSVGで高画質表示を保つ
+  const rasterUrl = new Map();
+  const rasterLoading = new Set();
+  function prepareSvgImages($root) {
     for (const el of $root.querySelectorAll("image.gm-image")) {
       const href = el.getAttribute("href");
       if (!href || !/\.svg(\?|$)/i.test(href)) continue;
-      let p = rasterCache.get(href);
-      if (!p) {
-        p = new Promise((resolve) => {
-          const img = new Image();
-          img.decoding = "async";
-          img.onload = () => {
-            const nw = img.naturalWidth || 1600;
-            const nh = img.naturalHeight || 800;
-            const scale = Math.min(1, 2048 / Math.max(nw, nh)) * Math.max(1, Math.min(2, devicePixelRatio || 1));
-            const cw = Math.min(2048, Math.round(nw * scale));
-            const ch = Math.min(2048, Math.round(nh * scale));
-            const cv = document.createElement("canvas");
-            cv.width = cw;
-            cv.height = ch;
-            const ctx = cv.getContext("2d");
-            if (!ctx) return resolve(null);
-            ctx.drawImage(img, 0, 0, cw, ch);
-            cv.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null), "image/png");
-          };
-          img.onerror = () => resolve(null);
-          img.src = href;
-        });
-        rasterCache.set(href, p);
-      }
-      p.then((url) => {
-        if (url && el.isConnected) el.setAttribute("href", url);
-      });
+      el.dataset.svgSrc = href;
+      if (liveUnit && rasterUrl.has(href)) el.setAttribute("href", rasterUrl.get(href));
+      if (rasterUrl.has(href) || rasterLoading.has(href)) continue;
+      rasterLoading.add(href);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        const nw = img.naturalWidth || 1600;
+        const nh = img.naturalHeight || 800;
+        const cw = Math.min(2048, Math.max(nw, Math.round(nw * 2)));
+        const ch = Math.max(1, Math.round((cw * nh) / nw));
+        const cv = document.createElement("canvas");
+        cv.width = cw;
+        cv.height = ch;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, cw, ch);
+        cv.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          rasterUrl.set(href, url);
+          if (liveUnit) setSvgRaster(true);
+        }, "image/png");
+      };
+      img.src = href;
+    }
+  }
+  function setSvgRaster(on) {
+    for (const el of $map.querySelectorAll("image.gm-image[data-svg-src]")) {
+      const src = el.dataset.svgSrc;
+      const next = on ? rasterUrl.get(src) ?? src : src;
+      if (el.getAttribute("href") !== next) el.setAttribute("href", next);
     }
   }
   function sizeMap(w = innerW(), hh = innerH()) {
@@ -663,6 +670,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       liveUnit = unit;
       // 指の間にあるマップの位置・そのときの大きさ・角度・板の中心の画面座標
       pinch = { s, last: s, p: toMap(s.x, s.y), unit, deg: rot * 90 + tilt, a0: null, cx, cy, raf: 0 };
+      setSvgRaster(true);
       $map.classList.add("is-pinching");
     },
     { passive: true }
@@ -683,6 +691,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const p = pinch;
     pinch = null;
     liveUnit = 0;
+    setSvgRaster(false);
     $map.classList.remove("is-pinching");
     sizeMap(); // 板を本当の大きさで描き直し、詳細段階を確定する
     const to = scrollFor(p.p, p.last.x, p.last.y);
@@ -1327,6 +1336,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const a = straightAnchor;
     straightAnchor = null;
     liveUnit = 0;
+    setSvgRaster(false);
     $map.classList.remove("is-pinching");
     sizeMap();
     if (a) {
@@ -1343,6 +1353,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     straightAnchor = null;
     pinch = null;
     liveUnit = 0;
+    setSvgRaster(false);
     $map.classList.remove("is-pinching");
     tilt = 0;
   };
@@ -1355,6 +1366,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const from = tilt;
     const u0 = unit;
     liveUnit = u0;
+    setSvgRaster(true);
     $map.classList.add("is-pinching");
     straightAnchor = { p, sx, sy };
     const t0 = performance.now();
@@ -1402,6 +1414,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const p0 = toMap(sx, sy);
     let [cx, cy] = canvasMid();
     liveUnit = u0;
+    setSvgRaster(true);
     $map.classList.add("is-pinching");
     straightAnchor = { p: p0, sx, sy };
     const t0 = performance.now();
