@@ -364,6 +364,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       dropStash();
     }
     $map.prepend($box.firstElementChild);
+    rasterizeSvgImages($map.firstElementChild);
     sizeMap();
     // 公式の会場マップ（データの officialMap のうち、このフロアのもの）と画像の出典（images の credit・source）：
     // 左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。どちらも無いフロアでは出さない
@@ -427,6 +428,41 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const SLACK = 0.75;
   let liveUnit = 0; // ピンチ・アニメーション中に板（.gm-plate）の大きさを固定するための単位
   const $cv = () => $map.firstElementChild?.firstElementChild; // 台（.gm-pan の中の .gm-canvas）
+  // 複雑なSVG画像（wingbay2F.svgなど）は拡大時の回転で毎フレーム再ラスタライズされて重いため、初回1回だけ高解像度ビットマップへ変換して差し替える
+  const rasterCache = new Map();
+  function rasterizeSvgImages($root) {
+    for (const el of $root.querySelectorAll("image.gm-image")) {
+      const href = el.getAttribute("href");
+      if (!href || !/\.svg(\?|$)/i.test(href)) continue;
+      let p = rasterCache.get(href);
+      if (!p) {
+        p = new Promise((resolve) => {
+          const img = new Image();
+          img.decoding = "async";
+          img.onload = () => {
+            const nw = img.naturalWidth || 1600;
+            const nh = img.naturalHeight || 800;
+            const scale = Math.min(1, 2048 / Math.max(nw, nh)) * Math.max(1, Math.min(2, devicePixelRatio || 1));
+            const cw = Math.min(2048, Math.round(nw * scale));
+            const ch = Math.min(2048, Math.round(nh * scale));
+            const cv = document.createElement("canvas");
+            cv.width = cw;
+            cv.height = ch;
+            const ctx = cv.getContext("2d");
+            if (!ctx) return resolve(null);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            cv.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null), "image/png");
+          };
+          img.onerror = () => resolve(null);
+          img.src = href;
+        });
+        rasterCache.set(href, p);
+      }
+      p.then((url) => {
+        if (url && el.isConnected) el.setAttribute("href", url);
+      });
+    }
+  }
   function sizeMap(w = innerW(), hh = innerH()) {
     const $pan = $map.firstElementChild;
     if (!$pan) return;
