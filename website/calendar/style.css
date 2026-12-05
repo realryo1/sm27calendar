@@ -1263,12 +1263,14 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .tl-sub__link { stroke: #9b98b5; stroke-width: 1.5; stroke-dasharray: 2 3; }
 .tl-sub__odori rect { fill: #fff; stroke: #9b98b5; stroke-width: 1.5; }
 .tl-sub__odori text { font-size: 11px; font-weight: 900; fill: #55536b; }
+/* 路線図の場所のピン（assets/2027/train.js の pins）。.tl-zepp が紺の基本形、cls で色を変える */
 .tl-zepp path { fill: var(--col-ink-primary); }
 .tl-zepp circle { fill: #fff; }
 .tl-zepp text { font-size: 10.5px; font-weight: 900; fill: var(--col-primary-dark); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
-/* 26年の雪ミク雪像（水色のピン） */
+/* cls: "sync"（オレンジ） */
 .tl-sync path { fill: #D08100; }
 .tl-sync text { fill: #8f5900; }
+/* cls: "statue"（雪ミク雪像。水色） */
 .tl-statue path { fill: #39C5D9; }
 .tl-statue text { fill: #1f7f8c; }
 

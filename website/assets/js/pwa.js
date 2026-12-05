@@ -21,7 +21,7 @@
     }
   }
 
-  // github.io の引っ越しの案内（data.js の migrate）。インストールしたアプリの中でも、開くたびに出す（×でそのときだけ閉じる）。
+  // github.io の引っ越しの案内（config.js の migrate）。インストールしたアプリの中でも、開くたびに出す（×でそのときだけ閉じる）。
   // 出すときは、github.io のアプリのインストール案内は出さない
   const migrate = window.TT_DATA.migrate;
   // 見出しの下に、今のアイコン ⇒ 新しいアイコン（assets/img/app/。github.io では消さずに残す。tools/split-sites.sh）を並べる。

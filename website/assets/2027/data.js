@@ -1,103 +1,40 @@
-// カレンダーのデータ（イベント・会場・日付・画面の文言）。雪ミク電車の時刻表などは ../assets/js/train.js
-// 枠（../index.html。サイドバー・引っ越しの案内・起動時の更新の確認）も読む。画像などのパスはサイトの一番上から書く
+// カレンダーの2027年のデータ（イベント・会場・日付と、年ごとの文言）。雪ミク電車の時刻表などは assets/2027/train.js
+// 年に関係ない設定（最終更新日時・決まった文言・サイドバー・引っ越しの案内）は assets/js/config.js。このファイルはその後に読み込み、window.TT_DATA に足す。
+// カレンダー（calendar/）と枠（index.html。日付のバー）が読む。画像などのパスはサイトの一番上から書く（年ごとの画像は assets/2027/img/）
 // 時刻は "HH:MM"（24時間表記）。tentative: true は公式未発表で仮置きした時間、"end" は終演のみ仮。
 // sessions: 公演ごとの違いだけを子要素に書く（読み込み時に共通項目と合成して、公演ごとの予定に展開する）
 // price: 値段。文字列、または複数行にしたいときは文字列の配列（会場カードの「最寄り」の下に出る）
 // wait.start: 早朝待機の開始目安＝日の出時刻（wait.start〜start をグラデーションで描くための内部値。時刻は画面に表示しない）、lastEntry: 最終入場、marks: 時刻の目印線。
 
-window.TT_DATA = {
-  // 掲載情報の最終更新日時（日本時間）。deploy時に自動で更新される
-  updatedAt: "2026-10-23 39:39",
+// 画面の文言のうち年ごとのもの。サイト名を変えるときは index.html の title / meta も合わせて直す
+Object.assign(window.TT_DATA.site, {
+  name: "SNOW MIKU 2027",
+  disclaimer: "本サイトは非公式です。<br>このページの問い合わせはx.com/realryo1にお願いします。<br>情報の正確性には留意していますが、最終的な判断は利用者が行ってください。<br><br>「非公式」表示のイベント（初音銀華祭2027）はファンが主催するもので、SNOWMIKU公式イベントではありません。",
+  // 凡例。mark は app.js の描き分けキー（badge 系は badges の名前、open / wait は帯の色見本）。今の画面に出ているものだけ載せる
+  legend: [
+    { mark: "fan", text: "非公式（ファン主催・公式とは無関係）" },
+    { mark: "open", text: "開場〜開演" },
+    { mark: "wait", text: "早朝待機（前年参考）" },
+  ],
+});
 
-  // 画面に出る固定の文言。<head> のメタタグ（title / description / OGP）は index.html に静的に置く必要があるので、
-  // サイト名や説明を変えるときは index.html のそちらも合わせて直す
-  site: {
-    name: "SNOW MIKU 2027",
-    subtitle: "非公式アプリ",
-    boardHint: "二本指で拡大縮小、予定タップで詳細表示",
-    venuesTitle: "公式イベント",
-    // 非公式の会場カードの前に置く表題
-    fanTitle: "非公式イベント",
-    disclaimer: "本サイトは非公式です。<br>このページの問い合わせはx.com/realryo1にお願いします。<br>情報の正確性には留意していますが、最終的な判断は利用者が行ってください。<br><br>「非公式」表示のイベント（初音銀華祭2027）はファンが主催するもので、SNOWMIKU公式イベントではありません。",
-    // フッター（免責の下）に出すリポジトリへのリンク
-    repo: { label: "GitHub リポジトリ", url: "https://github.com/realryo1/sm27calendar" },
-    toBoard: "▲ カレンダーへ",
-    // 予定のバッジ名
-    badges: { official: "公式", fan: "非公式", tentative: "時間仮" },
-    // 凡例。mark は app.js の描き分けキー（badge 系は badges の名前、open / wait は帯の色見本）。今の画面に出ているものだけ載せる
-    legend: [
-      { mark: "fan", text: "非公式（ファン主催・公式とは無関係）" },
-      { mark: "open", text: "開場〜開演" },
-      { mark: "wait", text: "早朝待機（前年参考）" },
-    ],
-    // 予定カード・会場カードの見出しやラベル
-    labels: {
-      place: "場所",
-      station: "最寄り",
-      price: "値段",
-      open: "開場",
-      startWithOpen: "開演",
-      startOnly: "時間",
-      lastEntry: "最終入場",
-      endTime: "終演",
-      unannounced: "未発表",
-      allDayUnannounced: "時間<wbr>未発表",
+// 雪ミク電車いまどこの、年ごとの文言と公式の運行ダイヤの画像（運行期間・時刻表は assets/2027/train.js）
+Object.assign(window.TT_DATA.site.train, {
+  tripsSummary: "発車時刻（2027年ダイヤ）",
+  // 発車時刻の折りたたみに出す公式の運行ダイヤ。選んだ日付が平日か土日祝かで切り替える。タップで出典（source）を開く
+  timetable: {
+    images: {
+      // size は画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
+      weekday: { src: "assets/2027/img/yukimiku_h.png", size: [800, 602], alt: "雪ミク電車 運行ダイヤ 平日（内回り）" },
+      holiday: { src: "assets/2027/img/yukimiku_y.png", size: [800, 644], alt: "雪ミク電車 運行ダイヤ 土曜・日曜・祝日（外回り）" },
     },
-    // 雪ミク電車いまどこ（市電マップ）の文言。運行期間・時刻表などのデータは train.js
-    train: {
-      // 日付ボタンの並びの「市電いまどこ」ボタン（会場一覧の市電の欄へ移る）。false で出さない（市電の欄は残る）
-      showChip: true,
-      chip: "市電いまどこ",
-      chipEn: "TRAM",
-      title: "雪ミク<wbr>電車<wbr>いまどこ？",
-      titleSub: "（在線予測）",
-      tripsSummary: "発車時刻（2027年ダイヤ）",
-      // 発車時刻の折りたたみに出す公式の運行ダイヤ。選んだ日付が平日か土日祝かで切り替える。タップで出典（source）を開く
-      timetable: {
-        images: {
-          // size は画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
-          weekday: { src: "assets/img/yukimiku_h_2027.png", size: [800, 602], alt: "雪ミク電車 運行ダイヤ 平日（内回り）" },
-          holiday: { src: "assets/img/yukimiku_y_2027.png", size: [800, 644], alt: "雪ミク電車 運行ダイヤ 土曜・日曜・祝日（外回り）" },
-        },
-        source: "https://www.stsp.or.jp/business/streetcar/time/#yukimiku",
-        note: "公式の運行ダイヤ。タップすると出典（札幌市交通事業振興公社）が開きます。",
-      },
-      note: "雪ミク電車2027の公式運行ダイヤから計算しています。<br>天候・交通事情や定期点検などにより、時刻・運行車両・行先が変わることがあります。",
-      offPeriod: "運行期間外",
-      now: "いま",
-      dateLabel: "日付",
-      timeLabel: "時刻",
-      mapLabel: "札幌市電ループ線の路線図と雪ミク電車の予測位置",
-    },
-    updatedPrefix: "最終情報更新：",
+    source: "https://www.stsp.or.jp/business/streetcar/time/#yukimiku",
+    note: "公式の運行ダイヤ。タップすると出典（札幌市交通事業振興公社）が開きます。",
   },
+  note: "雪ミク電車2027の公式運行ダイヤから計算しています。<br>天候・交通事情や定期点検などにより、時刻・運行車両・行先が変わることがあります。",
+});
 
-  // github.io の引っ越しの案内（pwa.js）。enabled: true にすると、github.io で開くたびに出す（×で閉じられる。新しいドメインと手元（LiveServer など）では出さない）。
-  migrate: {
-    enabled: true,
-    title: "【 大規模アップデートのお知らせ 】",
-    text: "マップ・グッズ・運行情報を追加！<br>新サイトで再登録をお願いします。<br>※旧サイトは12月末で終了します",
-    button: "URLをコピー",
-  },
-
-  // サイドバー（スマホは画面の下のバー）で、カレンダーからグッズ・マップ・運行情報に切り替える（nav.js）。
-  // 新しいドメインと手元だけで出し、github.io では切り替えボタンを出さない（日付のガラスのバーは出す。precache.js の SM27_SITE）。先頭の項目がカレンダー。
-  // url のページは iframe で重ねて表示する（?embed=1 で、向こうのページのカレンダーへ戻るリンクなどを隠す）。
-  // url の無い項目（カレンダー以外）は、中身の無い表示（背景だけ）。
-  // マップ（map/）とグッズ（goods/）は別のページで、別の iframe。データはどちらも goods/ のもの。行き来は nav.js が取り次ぐ。
-  // localUrl は、手元（localhost・127.0.0.1）で開いたときに url の代わりに開くページ（運行情報は、公開前の変更を手元の hokkaido_delay/ で確かめるため）。
-  // preload: true は、開く前に裏で読み込んでおく（運行情報は1分ごとに取得し続けるので、押そうとしたときだけ読み込む）。
-  // pass は、カレンダーの URL からそのページへ渡す引数（ほしいものリストのリンク ?view=goods&wish=… の wish と、雪ミク電車の日時 at）
-  nav: {
-    label: "表示の切り替え",
-    items: [
-      { id: "calendar", label: "カレンダー", icon: "calendar" },
-      { id: "map", label: "マップ", icon: "map", url: "map/?embed=1", preload: true, pass: ["at"] },
-      { id: "goods", label: "グッズ", icon: "bag", url: "goods/?embed=1", preload: true, pass: ["wish"] },
-      { id: "delay", label: "運行情報", icon: "train", url: "https://realryo1.github.io/hokkaido_delay/?embed=1", localUrl: "/hokkaido_delay/website/?embed=1" },
-    ],
-  },
-
+Object.assign(window.TT_DATA, {
   // 表示する時間帯（時）
   range: { start: 6, end: 23 },
 
@@ -127,7 +64,7 @@ window.TT_DATA = {
         start: "06:00",
         label: "早朝待機",
         summary: "早朝待機について",
-        image: "assets/img/souchou.png",
+        image: "assets/2027/img/souchou.png",
         imageSize: [1500, 1000], // 画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
         source: "https://snowmiku.com/2027/event-wingbay.html#event-wingbay-info",
         imageAlt: "待機列形成場所の案内図",
@@ -270,4 +207,4 @@ window.TT_DATA = {
       ],
     },
   ],
-};
+});

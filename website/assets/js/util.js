@@ -189,7 +189,7 @@ window.TT_UTIL = {
         </button>`;
       })
       .join(""),
-  // 「市電いまどこ」のボタンの中身（data.js の site.train）
+  // 「市電いまどこ」のボタンの中身（config.js の site.train）
   trainChip: (t) => `<span class="day-chip__label">${TT_UTIL.nl(t.chip)}</span><span class="day-chip__week">${TT_UTIL.nl(t.chipEn)}</span>`,
 
   // 2カラムの持ち手（カレンダー app.js・グッズ goods/goods.js で共通）。

@@ -1,7 +1,7 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v93";
+const VERSION = "v95";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
@@ -211,7 +211,7 @@ self.addEventListener("fetch", (event) => {
       const key = sameOrigin && req.mode === "navigate" && url.pathname.endsWith("/") ? new URL("index.html", url).href : plain;
       const cached = await cache.match(key, { ignoreSearch: sameOrigin });
       // 取って間もないキャッシュ（更新ボタン・インストールの直後など）は、裏で取り直さない（回線を食って、画面に出す分が遅れるため）。
-      // 取得時刻は保存した応答の Date。分からないとき（opaque など）は取り直す。新しい内容は、起動時の data.js の確認や「更新があります！」（settle）、次の起動で届く
+      // 取得時刻は保存した応答の Date。分からないとき（opaque など）は取り直す。新しい内容は、起動時の config.js（updatedAt）の確認や「更新があります！」（settle）、次の起動で届く
       if (cached && Date.now() - new Date(cached.headers.get("date")).getTime() < FRESH_MS) return cached;
       const old = sameOrigin ? cached?.clone() : null; // 中身が変わったかを比べる（cached はページに渡すので、先に写しを取る）
       revalidating++;

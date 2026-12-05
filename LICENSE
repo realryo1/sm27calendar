@@ -26,13 +26,13 @@ The following files are NOT covered by this license. They belong to their
 respective rights holders and are used here with attribution.
 以下のファイルは本ライセンスの対象外です。権利は各権利者に帰属します。
 
-- website/assets/img/souchou.png
+- website/assets/2027/img/souchou.png
   SNOW MIKU 2027 official website (https://snowmiku.com/)
-- website/assets/img/yukimiku_h_2027.png
-- website/assets/img/yukimiku_y_2027.png
+- website/assets/2027/img/yukimiku_h.png
+- website/assets/2027/img/yukimiku_y.png
   Sapporo City Transportation Business Promotion Corporation
   （一般財団法人札幌市交通事業振興公社）
-- website/assets/img/wingbay2F.svg
+- website/assets/2027/img/wingbay2F.svg
   Based on the floor map of Wing Bay Otaru (https://wingbay-otaru.co.jp/floor/)
 - website/map/rail.js
   Contains data from OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0,

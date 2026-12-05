@@ -260,7 +260,7 @@ html, body { height: 100%; overflow: hidden; }
   .install { left: 8px; right: 8px; width: auto; bottom: calc(76px + var(--safe-b)); }
 }
 
-/* ---------- 引っ越しの案内（pwa.js。github.io で data.js の migrate.enabled のときだけ） ---------- */
+/* ---------- 引っ越しの案内（pwa.js。github.io で config.js の migrate.enabled のときだけ） ---------- */
 /* 画面を暗くして真ん中に出す。閉じればカレンダーはそのまま使える */
 .migrate {
   position: fixed;

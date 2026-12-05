@@ -7,7 +7,8 @@
 ・ドキュメント、コード、ユーザーの返答や希望の食い違いを見つけたら、どれかに寄せず、すべて挙げ、判断を待つ。
 ・pushしない。ユーザーがF5（.vscode/launch.jsonのDeploy）でまとめてpushする。
 ・サイト名や説明文を変えたら、website/index.htmlのtitle/metaも直す。
-・website/assets/img/のPNGを置き換えたら、document/technicalSpec.mdの手順でPNG-8に減色する。
+・その年だけのデータ・画像はwebsite/assets/2027/に置く（年に関係ないものは置かない）。
+・website/assets/img/とwebsite/assets/2027/img/のPNGを置き換えたら、document/technicalSpec.mdの手順でPNG-8に減色する。
 ・タスク（これから・食い違い・解決）はdocument/sm27progress.mdに書き、進めたら更新する。仕様や経緯はそこに書かない。
 ・アプリ全体の構成・技術仕様・注意はdocument/technicalSpec.mdに書く。
 ・不要なセカンダリラベルや説明を避ける。レイアウトに説明させる。

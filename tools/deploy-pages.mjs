@@ -79,13 +79,13 @@ const appUrl = readFileSync(new URL(`../.github/workflows/${WORKFLOW_FILE}`, imp
 if (!appUrl) die(`${WORKFLOW_FILE} に APP_URL が見つかりません。`);
 const siteUrls = [pagesUrl, appUrl];
 
-// 公開中の calendar/data.js の版（updatedAt はデプロイのたびにワークフローが書き換える。同じ分に2回デプロイしても区別できるよう Last-Modified も見る）。
+// 公開中の assets/js/config.js の版（updatedAt はデプロイのたびにワークフローが書き換える。同じ分に2回デプロイしても区別できるよう Last-Modified も見る）。
 // ワークフローが終わっても CDN（Fastly）が古いファイルを返すことがあり、その間はアプリの更新ボタンを押しても反映されないため、変わるまで待つのに使う
 const CDN_POLL_MS = 5_000;
 const CDN_TIMEOUT_MS = 10 * 60_000;
 async function publishedData(siteUrl) {
   try {
-    const res = await fetch(`${siteUrl}calendar/data.js`, { cache: "no-store" });
+    const res = await fetch(`${siteUrl}assets/js/config.js`, { cache: "no-store" });
     if (!res.ok) return null;
     const updatedAt = (await res.text()).match(/updatedAt:\s*"([^"]+)"/)?.[1] ?? "?";
     return { updatedAt, key: `${updatedAt}|${res.headers.get("last-modified")}` };
@@ -184,7 +184,7 @@ for (const [i, siteUrl] of siteUrls.entries()) {
   let published = await publishedData(siteUrl);
   while (!published || published.key === publishedBefore[i]?.key) {
     if (Date.now() - cdnStart > CDN_TIMEOUT_MS) {
-      die(`10分待っても公開URLの calendar/data.js が新しくなりませんでした（updatedAt: ${published?.updatedAt ?? "取得できず"}）: ${siteUrl}calendar/data.js`);
+      die(`10分待っても公開URLの assets/js/config.js が新しくなりませんでした（updatedAt: ${published?.updatedAt ?? "取得できず"}）: ${siteUrl}assets/js/config.js`);
     }
     await sleep(CDN_POLL_MS);
     published = await publishedData(siteUrl);

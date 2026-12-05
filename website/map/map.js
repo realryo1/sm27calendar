@@ -1,5 +1,5 @@
 // 会場マップ（map/index.html）。前半はマップの部品（window.GM_MAP）、最後にページの開始（「ページ」）。
-// データはグッズと同じ../goods/data-○○○○.jsのwindow.GM_DATA（年ごとに差し替える）。ここは年に関係なく使う。
+// データはグッズと同じ../assets/○○○○/goods.jsのwindow.GM_DATA（年ごとに差し替える）。ここは年に関係なく使う。
 // 会場マップは公式の画像を使わず、データのブース・売り場の位置からSVGで描く。
 // 一覧・しぼり込みはグッズのページ（../goods/goods.js）が受け持ち、ここはマップの描画と操作（拡大・移動・回す）だけ。
 // 使い方：const M = window.GM_MAP(D, L, { onActivate })

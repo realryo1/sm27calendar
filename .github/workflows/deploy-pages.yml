@@ -33,8 +33,8 @@ jobs:
       - name: Stamp updatedAt
         run: |
           now="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
-          sed -i -E "s/^(  updatedAt: \")[^\"]*(\",)/\1${now}\2/" website/calendar/data.js
-          grep -q "updatedAt: \"${now}\"" website/calendar/data.js
+          sed -i -E "s/^(  updatedAt: \")[^\"]*(\",)/\1${now}\2/" website/assets/js/config.js
+          grep -q "updatedAt: \"${now}\"" website/assets/js/config.js
           echo "updatedAt: ${now}"
 
       # 公開先ごとに分ける。website/ は新しいドメイン（Vercel）、_pages/ は github.io（GitHub Pages）。中身は tools/split-sites.sh（手元の試験と共用）

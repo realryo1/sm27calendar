@@ -1,8 +1,8 @@
 <!doctype html>
-<!-- ブースマップのエディタ。website/goods/ のデータ（data-○○○○.js）の floors の1フロア（id・label・sub・pending・view・tile・areas・lines（壁）・images（画像）・booths）を
+<!-- ブースマップのエディタ。グッズ・マップのデータ（website/assets/○○○○/goods.js）の floors の1フロア（id・label・sub・pending・view・tile・areas・lines（壁）・images（画像）・booths）を
      直し、そのファイルに書き戻す。売り場・ブースは足す・消す・複製・重なりの順の入れ替えもでき、売り場の種類・説明・名前・文字の大きさ、ブースの番号も変えられる。
      書き戻すのは変えたところだけで、コメントや並びはそのまま残す（変えた売り場はその1行を書き直す。消した売り場の上のコメントは次の売り場に付け替える）。
-     手元専用（tools/ はデプロイしない）。Chrome・Edge で開く（file:// でも LiveServer でも可）。既定は27年（data-2027.js）。上のデータの選択（または ?data=）でデータを変えられる。
+     手元専用（tools/ はデプロイしない）。Chrome・Edge で開く（file:// でも LiveServer でも可）。既定は27年（assets/2027/goods.js）。上のデータの選択（または ?data=）でデータを変えられる。
      フロアが複数あるデータは、その隣の選択でフロアを切り替える（ウイングベイ・チ・カ・ホなど） -->
 <html lang="ja">
 <head>
@@ -233,9 +233,9 @@
 </main>
 <script>
 (() => {
-  const DATA_SRC = new URLSearchParams(location.search).get("data") ?? "../website/goods/data-2027.js";
-  // サイトの website/（画像の src はここからのパス）。オフライン用に保存する画像の一覧（precache.js の PRECACHE_IMAGES）を読み、無い画像を警告する
-  const SITE = new URL("../", new URL(DATA_SRC, location.href));
+  const DATA_SRC = new URLSearchParams(location.search).get("data") ?? "../website/assets/2027/goods.js";
+  // サイトの website/（画像の src はここからのパス。データの場所にかかわらず、このエディタ（tools/）の隣）。オフライン用に保存する画像の一覧（precache.js の PRECACHE_IMAGES）を読み、無い画像を警告する
+  const SITE = new URL("../website/", location.href);
   let siteImages = null;
   fetch(new URL("precache.js", SITE))
     .then((r) => r.text())
@@ -1517,7 +1517,7 @@
     });
   // 画像を足す：パス（website/ から）を聞き、見えている範囲のまん中に、元の縦横比で置く（幅は見えている範囲の1/3まで）
   async function addImage() {
-    const src = prompt("画像のパス（website/ から。例：assets/img/map/xxx.png）", "assets/img/");
+    const src = prompt("画像のパス（website/ から。例：assets/2027/img/xxx.png）", "assets/2027/img/");
     if (!src?.trim()) return;
     const nat = await naturalOf(src.trim());
     if (!nat) return alert(`画像が読めません：${src.trim()}`);
@@ -1912,7 +1912,7 @@
   const NUM = /-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/y;
   const fmt = (v) => String(r2(v));
 
-  // 売り場1つの書き方（website/goods/data-○○○○.js と同じ1行の形）
+  // 売り場1つの書き方（website/assets/○○○○/goods.js と同じ1行の形）
   const keyText = (k) => (/^(?:0|[1-9]\d*|[A-Za-z_$][\w$]*)$/.test(k) ? k : JSON.stringify(k));
   const valText = (v) => (typeof v === "number" ? fmt(v) : Array.isArray(v) ? `[${v.map(valText).join(", ")}]` : JSON.stringify(v));
   const objText = (o) => `{ ${Object.entries(o).map(([k, v]) => `${keyText(k)}: ${valText(v)}`).join(", ")} }`;
@@ -2292,7 +2292,7 @@
   // データの選択。選ぶと、そのデータで読み込み直す（未保存の変更があれば確かめる）
   {
     const SRCS = [
-      ["../website/goods/data-2027.js", "2027"],
+      ["../website/assets/2027/goods.js", "2027"],
       ["../archive/goods/data-2026fix.js", "2026（前年の見本。archive/）"],
     ];
     if (!SRCS.some(([src]) => src === DATA_SRC)) SRCS.push([DATA_SRC, DATA_SRC.split("/").pop()]);

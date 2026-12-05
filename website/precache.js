@@ -22,14 +22,18 @@ self.PRECACHE = [
   "assets/js/pwa.js",
   // 枠の中の iframe（カレンダー・グッズ・マップ）が、枠から安全な余白をもらう
   "assets/js/embed.js",
-  // カレンダー（calendar/。枠の中の iframe。data.js は枠も読む）
+  // 年に関係ない設定と、その年のカレンダーのデータ（どちらも枠とカレンダーが読む）
+  "assets/js/config.js",
+  "assets/2027/data.js",
+  // カレンダー（calendar/。枠の中の iframe）
   "calendar/",
   "calendar/index.html",
   "calendar/style.css",
-  "calendar/data.js",
   "calendar/app.js",
   "calendar/train-view.js",
+  // 雪ミク電車（共通の部分と、その年の時刻表。マップも読む）
   "assets/js/train.js",
+  "assets/2027/train.js",
 ];
 
 // 画像の一覧（{ パス: 版 }）。コードとは別の長持ちのキャッシュ（sm27-img）に持ち、更新ボタンでも版が同じなら取り直さない。
@@ -38,25 +42,26 @@ self.PRECACHE_IMAGES = {
   "favicon.ico": 1,
   "assets/img/favicon-32.png": 1,
   "assets/img/icon-maskable-512.png": 1,
-  "assets/img/souchou.png": 2,
-  "assets/img/wingbay2F.svg": 1,
-  "assets/img/yukimiku_h_2027.png": 1,
-  "assets/img/yukimiku_y_2027.png": 1,
+  // 年ごとの画像
+  "assets/2027/img/souchou.png": 1,
+  "assets/2027/img/wingbay2F.svg": 1,
+  "assets/2027/img/yukimiku_h.png": 1,
+  "assets/2027/img/yukimiku_y.png": 1,
 };
 // 引っ越しの案内（github.io だけ）で表示する新しいアイコン（Vercel ではデプロイ時に assets/img/app/ を削除するため、含めない。手元では案内を出さないので含めない）
 if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["assets/img/app/icon-maskable-512.png"] = 1;
 // github.io はマニフェストを消している（tools/split-sites.sh）ので、更新ボタンで取得しない
 if (self.SM27_SITE === "pages") self.PRECACHE = self.PRECACHE.filter((p) => !p.endsWith(".webmanifest"));
 
-// グッズ（goods/）と会場マップ（map/。データと一覧の部品は goods/ のもの）。サイドバーから開く。
+// グッズ（goods/）と会場マップ（map/。データは assets/2027/goods.js、一覧の部品は goods/ のもの）。サイドバーから開く。
 // github.io ではサイドバーを出さないので、更新ボタンでも取得しない
 self.PRECACHE_GOODS = [
+  "assets/2027/goods.js",
   "goods/",
   "goods/index.html",
   "goods/common.css",
   "goods/list.css",
   "goods/goods.css",
-  "goods/data-2027.js",
   "goods/goodslist.js",
   "goods/wishlist.js",
   "goods/goods.js",

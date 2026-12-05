@@ -120,7 +120,7 @@ window.GM_WISH = (D, L) => {
   let menuOpen = false; // 設定を開いているか（覚えない。ページを開いたときは閉じた状態）
 
   // ---------- リンク（枠の ?view=goods&wish=id.個数,…。1個なら .個数 を省く） ----------
-  // アプリの枠（このページの1つ上）を開き、枠の nav.js がグッズの表示へ wish を渡す（data.js の nav の pass）
+  // アプリの枠（このページの1つ上）を開き、枠の nav.js がグッズの表示へ wish を渡す（assets/js/config.js の nav の pass）
   // パッケージ版（file://）では、ほかの人も開けるよう公開のURL（util.js の appUrl）にする
   const params = new URLSearchParams(location.search);
   function shareUrl() {

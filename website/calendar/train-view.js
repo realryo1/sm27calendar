@@ -1,7 +1,7 @@
-// 雪ミク電車の現在位置表示（2027年公式ダイヤ）
+// 雪ミク電車の現在位置表示（ダイヤ・ピンは assets/2027/train.js）
 (() => {
   const T = window.TT_TRAIN;
-  const TEXT = window.TT_DATA.site.train; // 画面の文言は data.js
+  const TEXT = window.TT_DATA.site.train; // 画面の文言は assets/js/config.js と assets/2027/data.js
   const N = T.stations.length; // pos N は一周して戻った西4丁目
 
   const $root = document.getElementById("trainLive");
@@ -28,10 +28,10 @@
   // ---------- 状態 ----------
   const init = nowJST();
   const inPeriod = !!dayType(init.dateId);
-  // 運行期間外は 2/6 12:45 を表示しておく
+  // 運行期間外は、カレンダーの最初に表示する日（defaultDay）の 12:45 を表示しておく
   const state = {
     live: inPeriod,
-    dateId: inPeriod ? init.dateId : "2027-02-06",
+    dateId: inPeriod ? init.dateId : window.TT_DATA.defaultDay,
     min: inPeriod ? init.min : toMin("12:45"),
   };
   const at = parseAt();
@@ -105,8 +105,8 @@
     return `<text x="${tx}" y="${ty}" text-anchor="${anchor}"><tspan>${st.name}</tspan><tspan x="${tx}" dy="1.2em" class="tl-map__time" data-time="${i}"></tspan></text>`;
   };
 
-  // 場所のピン。名前は2行（[1行目, 2行目]）で、beside なら右横、そうでなければ下に置く
-  const pin = (cls, [x, y], [a, b], beside = false) => `<g class="tl-zepp${cls}" transform="translate(${x},${y})">
+  // 場所のピン（assets/2027/train.js の pins）。名前は2行（[1行目, 2行目]）で、beside なら右横、そうでなければ下に置く
+  const pin = ({ at: [x, y], label: [a, b], cls, beside }) => `<g class="tl-zepp${cls ? ` tl-${cls}` : ""}" transform="translate(${x},${y})">
         <path d="M0,0C-7,-9 -10,-13 -10,-18A10,10 0 1 1 10,-18C10,-13 7,-9 0,0Z"/>
         <circle cx="0" cy="-18" r="4"/>
         ${
@@ -116,9 +116,9 @@
         }
       </g>`;
 
-  // 地下鉄（目安）と Zepp Sapporo の位置。市電の線より下に薄く描く
+  // 地下鉄（目安）と場所のピン。市電の線より下に薄く描く
   function subwaySvg() {
-    const { tozai, nanboku, toho, links, zepp, sync, snowStatue } = LAYOUT.subway;
+    const { tozai, nanboku, toho, links } = LAYOUT.subway;
     const vLabel = (x, y, text) => `<text class="tl-sub__st" x="${x + 15}" y="${y - 4}" writing-mode="vertical-rl">${text}</text>`;
     const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="4.5"/>`;
     return `<g class="tl-sub" aria-hidden="true">
@@ -147,9 +147,7 @@
         <rect x="${nanboku.x - 8}" y="${tozai.y - 8}" width="${toho.x - nanboku.x + 16}" height="16" rx="8"/>
         <text x="${(nanboku.x + toho.x) / 2}" y="${tozai.y}" text-anchor="middle" dominant-baseline="central">大通</text>
       </g>
-      ${pin("", zepp, ["Zepp", "Sapporo"])}
-      ${pin(" tl-sync", sync, ["SYNC", "north"])}
-      ${pin(" tl-statue", snowStatue, ["26年に雪ミク雪像があった場所", "（大通会場11丁目）"], true)}
+      ${(T.pins ?? []).map(pin).join("")}
     </g>`;
   }
 

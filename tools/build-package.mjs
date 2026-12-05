@@ -3,7 +3,7 @@
 //   出力は dist/（git に入れない）の sm27app-YYYYMMDD/ と sm27app-YYYYMMDD.zip。--no-zip はフォルダだけ作る（tools/test-sites.mjs が使う）。
 // file:// での振る舞いの違い（フォルダの URL・postMessage・運行情報・PWA・更新ボタン）は website/ 側にある（util.js の TT_UTIL.file など）。ここでは：
 //   - Service Worker・マニフェスト・試験ページ（test_）を入れない。index.html の PWA:start〜PWA:end を消す
-//   - 最終更新日時（calendar/data.js の updatedAt）を作った時刻にする（デプロイと同じ）
+//   - 最終更新日時（assets/js/config.js の updatedAt）を作った時刻にする（デプロイと同じ）
 //   - ネットのライブラリ（cdnjs）を assets/vendor/ に入れる（SRI で中身を確かめる。読むのは util.js の loadLib）
 //   - フォント（Google Fonts の Dela Gothic One）を assets/vendor/fonts/ に入れ、各ページの読み込みをそちらに替える
 //   - ライブラリとフォントのライセンスを assets/vendor/LICENSES.txt に、README.md（ライセンス・出典）とLICENSEを一番上に入れる
@@ -56,7 +56,7 @@ cpSync(join(ROOT, "README.md"), join(DIR, "README.md"));
 cpSync(join(ROOT, "LICENSE"), join(DIR, "LICENSE"));
 
 edit(join(DIR, "index.html"), (s) => s.replace(/\s*<!-- PWA:start -->[\s\S]*?<!-- PWA:end -->/, ""));
-edit(join(DIR, "calendar/data.js"), (s) => s.replace(/^( {2}updatedAt: ")[^"]*(",)/m, `$1${now.slice(0, 16)}$2`));
+edit(join(DIR, "assets/js/config.js"), (s) => s.replace(/^( {2}updatedAt: ")[^"]*(",)/m, `$1${now.slice(0, 16)}$2`));
 
 // ---------- ライブラリ（cdnjs） ----------
 // URL のすぐ後に書いてある SRI（"sha384-…"）で中身を確かめる。ライセンスは下の表から取る（新しいライブラリを足したら表にも足す）

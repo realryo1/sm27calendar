@@ -1,4 +1,4 @@
-// アプリの枠（index.html）：サイドバー（スマホは画面の下のバー）で、カレンダー・マップ・グッズ・運行情報を切り替える（data.js の nav）。
+// アプリの枠（index.html）：サイドバー（スマホは画面の下のバー）で、カレンダー・マップ・グッズ・運行情報を切り替える（config.js の nav）。
 // どれも別のページで、iframe で出す。カレンダー（calendar/）は index.html が最初に作る iframe（.app-home）で、いつも一番下にある。
 // ほかは要るときに作る iframe（.app-view）をカレンダーの上に重ねる（戻ったときにカレンダーのスクロール位置・拡大率がそのまま）。
 // URL は ?view=○○ にして（history.pushState）、戻るボタンでカレンダーに戻れるようにする。
@@ -77,9 +77,9 @@
   // 切り替え先の枠（iframe）。最初に要るときに作り、以降は閉じても残す（中のスクロール位置などを保つ）。
   // 隠している間も display: none にはしない（大きさ0で読み込むと、マップの初期の拡大率などが狂うため。app.css の .app-view）
   const views = new Map();
-  // 手元で開いたときは localUrl（data.js）を開く。LiveServer はリポジトリのフォルダごと配信するので、手元の hokkaido_delay/ が見える
+  // 手元で開いたときは localUrl（config.js）を開く。LiveServer はリポジトリのフォルダごと配信するので、手元の hokkaido_delay/ が見える
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-  // pass（data.js）の名前の引数は、開いたときの URL から表示のページへ渡す（ほしいものリストのリンク ?view=goods&wish=… など）。
+  // pass（config.js）の名前の引数は、開いたときの URL から表示のページへ渡す（ほしいものリストのリンク ?view=goods&wish=… など）。
   // 渡した wish は URL から消す（読み込みは表示のページが行い、戻る・共有で何度も読み込まないように）
   const startParams = new URLSearchParams(location.search);
   const srcOf = (it) => {
@@ -143,7 +143,7 @@
     watchInset($v.firstElementChild, e.origin, false);
   };
   window.addEventListener("online", () => views.forEach(($v) => fillExt($v)));
-  // url の無い項目（カレンダー以外。いまは無い）は、iframe を入れず背景だけの枠にする（data.js の nav）
+  // url の無い項目（カレンダー以外。いまは無い）は、iframe を入れず背景だけの枠にする（config.js の nav）
   const viewFor = (it) => {
     if (!it || it === home) return null;
     let $v = views.get(it.id);
