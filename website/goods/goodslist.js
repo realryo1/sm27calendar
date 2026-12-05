@@ -16,7 +16,6 @@ window.GM_LIST = (D, { boothNo = () => "" } = {}) => {
     officialLead: "公式グッズの売り場です。商品の写真や詳しい説明は、公式のグッズ一覧で見られます。",
     officialLink: "公式のグッズ一覧",
     loose: "売り場の記載がないグッズ",
-    looseLead: "公式のグッズ一覧ではウイングベイで扱うとあるものの、売り場が書かれていません。",
     boothName: (no) => `ブース${no}`,
     showOnMap: (name) => `${name}をマップで見る`,
     wish: "ほしいものリストに入れる",
@@ -42,8 +41,8 @@ window.GM_LIST = (D, { boothNo = () => "" } = {}) => {
   const noticeBy = new Map((D.notices ?? []).map((n) => [n.id, n]));
   // 情報元：src が無いグッズは公式のグッズ一覧だけに載るもの
   const srcOf = (g) => g.src ?? ["official"];
-  // 会場（ウイングベイ・チ・カ・ホ）で売るか
-  const onSale = (g) => g.places.some((p) => p === "wingbay" || p === "chikaho");
+  // 会場で売るか（会場の売り場はデータの onSite）
+  const onSale = (g) => g.places.some((p) => D.onSite.includes(p));
   // 売り場ごとに分ける：ブース／公式物販／ライブ物販／売り場の記載なし（会場で売らず、ブースで展示もしないものは出さない）
   const goodsAt = new Map();
   const official = [];
@@ -78,10 +77,11 @@ window.GM_LIST = (D, { boothNo = () => "" } = {}) => {
 
   // ---------- 品の行とタグ ----------
   // タグはどれも同じ大きさ（list.css の .gm-tag）で、品名の前に TAG_ORDER の順に並べる：
-  // 限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約（限定・先行・受注・予約はデータのnote、企業・公式は情報元でブースの品だけ、ほかはplaces。名前はデータのplaces）。
-  // TAG_ORDER に無いもの（ライブ会場などの売り場・ほかの note）は最後。その節の売り場（here。ライブ物販の節のライブ会場など）のタグは出さない。
+  // 限定＞企業＞公式＞売り場（データの places に書いた順。27年は小樽＞チカホ＞HMV＞空港＞ライブ会場）＞先行＞受注＞予約
+  // （限定・先行・受注・予約はデータのnote、企業・公式は情報元でブースの品だけ）。
+  // TAG_ORDER に無いもの（ほかの note）は最後。その節の売り場（here。ライブ物販の節のライブ会場など）のタグは出さない。
   // カードの中の品もこの順に並べる（限定のある品が先、次に企業のタグのある品…。byTags）
-  const TAG_ORDER = ["限定", "maker", "official", "wingbay", "chikaho", "hmv", "skytown", "先行", "受注", "予約"];
+  const TAG_ORDER = ["限定", "maker", "official", ...Object.keys(D.places), "先行", "受注", "予約"];
   const rank = (k) => (TAG_ORDER.includes(k) ? TAG_ORDER.indexOf(k) : TAG_ORDER.length);
   const tagKeys = (g, { src = false, here = [] } = {}) =>
     [
@@ -198,7 +198,7 @@ window.GM_LIST = (D, { boothNo = () => "" } = {}) => {
       cls: " gm-loose",
       n: loose.length,
       title: TEXT.loose,
-      body: `<p class="gm-note">${esc(TEXT.looseLead)}</p><ul class="gm-items theme-pink">${[...loose].sort(byTags()).map((g) => goodsRow(g)).join("")}</ul>`,
+      body: `<p class="gm-note">${esc(D.looseLead ?? "")}</p><ul class="gm-items theme-pink">${[...loose].sort(byTags()).map((g) => goodsRow(g)).join("")}</ul>`,
     });
   }
 

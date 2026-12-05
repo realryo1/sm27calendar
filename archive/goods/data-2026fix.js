@@ -53,8 +53,12 @@ window.GM_DATA = {
     { id: "cospa-x", kind: "maker", booth: "11", label: "コスパの告知（X）", url: "https://x.com/cospa_inc/status/2019703863344087114", date: "2026-02-06" },
   ],
 
-  // 売り場の略称（品名の前のタグ表示に使う）
+  // 売り場の略称（品名の前のタグ表示に使う。この順に並べる）
   places: { wingbay: "小樽", hmv: "HMV", skytown: "空港" },
+  // 会場で売る売り場（places のキー）
+  onSite: ["wingbay"],
+  // 「売り場の記載がないグッズ」のカードの説明
+  looseLead: "公式のグッズ一覧ではウイングベイで扱うとあるものの、売り場が書かれていません。",
 
   floors: [
     {

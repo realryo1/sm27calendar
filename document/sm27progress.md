@@ -35,6 +35,7 @@
 
 ## 解決
 
+- [x] グッズの一覧（`goodslist.js`）に書いていた年ごとの売り場を`goods.js`へ移した：会場で売る売り場`onSite`、タグの並び順（`places`に書いた順）、「売り場の記載がないグッズ」の説明`looseLead`（`sw.js` v96。77/77件OK）
 - [x] 年に関係ないものと年ごとのものを分けた：`data.js`から最終更新日時・決まった文言・`nav`・`migrate`を`assets/js/config.js`へ（`updatedAt`はここ1か所。ワークフロー・デプロイ・パッケージ版・起動時の確認もここを見る）。`train.js`から運行期間・土日祝扱いの日・ダイヤ・路線図のピンを`assets/2027/train.js`へ。期間外に出す日はコードに書かず`defaultDay`を使う（`sw.js` v95。77/77件OK）
 - [x] 年ごとのデータ・画像を`website/assets/2027/`にまとめた：`calendar/data.js`→`data.js`、`goods/data-2027.js`→`goods.js`、雪ミク電車の運行ダイヤ（`yukimiku_h.png`・`yukimiku_y.png`）・早朝待機の案内図・ウイングベイ2Fの床→`img/`。ワークフロー・デプロイ・パッケージ版の道具とエディタのパスも直した（`sw.js` v94）
 - [x] 地図の路線図に駅を置いた：地下鉄3路線を1本ずつ、市電を2本の輪に結合し、OSMの駅（地下鉄49・市電24・JR32）を線上に寄せて`stations`に。白い丸と、寄ったときの駅名（`map.js`の`addRail`。`sw.js` v92。77/77件OK）
