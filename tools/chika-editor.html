@@ -375,7 +375,16 @@
   // ---- 開く・保存 ----
   const parse = (text) => JSON.parse(text.slice(text.indexOf("window.GM_CHIKA =") + 17, text.lastIndexOf(";")));
   const headerOf = (text) => text.split("\n").filter((l) => l.startsWith("//")).join("\n") + "\n";
-  const out = () => header + "window.GM_CHIKA = " + JSON.stringify({ plateau: data.plateau.map((poly) => poly.map(close)), lines: data.lines, areas: data.areas.map(close) }) + ";\n";
+  // 読みやすいように、1行に1点で書く（中身はJSONのまま）
+  const list = (a, f, ind) => (a.length ? "[\n" + a.map((x) => ind + "  " + f(x, ind + "  ")).join(",\n") + "\n" + ind + "]" : "[]");
+  const pts = (r, ind) => list(r, (p) => JSON.stringify(p), ind);
+  const out = () =>
+    header +
+    "window.GM_CHIKA = {\n" +
+    `  "plateau": ${list(data.plateau, (poly, ind) => list(poly.map(close), pts, ind), "  ")},\n` +
+    `  "lines": ${list(data.lines, pts, "  ")},\n` +
+    `  "areas": ${list(data.areas.map(close), pts, "  ")}\n` +
+    "};\n";
   if (!window.showOpenFilePicker) $("open").hidden = true;
   $("open").onclick = async () => {
     try {
