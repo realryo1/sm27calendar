@@ -103,7 +103,10 @@
     const r = f.getBoundingClientRect();
     const safe = withSafe ? { ...Object.fromEntries(["--safe-t", "--safe-r", "--safe-b", "--safe-l"].map((k) => [k, cs.getPropertyValue(k)])), "--frame-x": `${Math.round(r.left)}px`, "--frame-y": `${Math.round(r.top)}px` } : undefined;
     const theme = window.SM27_THEME?.get?.();
-    f.contentWindow?.postMessage({ sm27: "embed", navH, safe, theme }, origin);
+    // 枠（.app-view）の中での iframe のずれ。向こうが背景のぼかしを枠の背景（app.css）にそろえるのに使う
+    const p = f.parentElement.getBoundingClientRect();
+    const frame = { t: Math.round(r.top - p.top), r: Math.round(p.right - r.right), l: Math.round(r.left - p.left) };
+    f.contentWindow?.postMessage({ sm27: "embed", navH, safe, theme, frame }, origin);
   };
   const watchInset = (f, origin, withSafe) => {
     extFrames.push([f, origin, withSafe]);

@@ -63,13 +63,11 @@ html, body { height: 100%; overflow: hidden; }
   transition: opacity .18s, visibility 0s .18s;
 }
 /* 外部ページ（運行情報など、embed.js で親の安全な余白を同期できない iframe）は、親側でパンチホール・ノッチを避ける。
-   グラデーションの中心を iframe の上端（--safe-t）に合わせて、境目に段差が出ないようにする */
-.app-view--ext {
-  padding: var(--safe-t) var(--safe-r) 0 max(var(--nav-w), var(--safe-l));
-  background:
-    radial-gradient(circle at 10% var(--safe-t), var(--col-primary-light) 0, transparent 40%),
-    radial-gradient(circle at 100% calc(20% + var(--safe-t)), var(--col-secondary-light) 0, transparent 35%),
-    var(--col-secondary-lighter);
+   背景のぼかしは向こうが、ずれた分（nav.js の sendInset が送る frame）だけ外へ広げてこちらにそろえる */
+.app-view--ext { padding: var(--safe-t) var(--safe-r) 0 max(var(--nav-w), var(--safe-l)); }
+/* 2カラム以上は向こうが上に --gap を空けるので、その分を差し引き、上端を --pad-t（base.css。縦バー・カレンダーと同じ）にそろえる */
+@media (min-width: 641px) {
+  .app-view--ext { padding-top: max(0px, calc(var(--pad-t) - var(--gap))); }
 }
 .app-view.is-open { z-index: 26; visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .18s; }
 /* 次の表示がフェードインし終わるまで、不透明のまま下に残る（nav.js） */
