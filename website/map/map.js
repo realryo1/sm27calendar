@@ -984,6 +984,14 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 高速道路：緑の細い線（Positron の幅は寄ると太すぎるので、拡大率に合わせて細めに）
   const MOTORWAY = { "line-color": "#7cc576", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 10, 1.6, 14, 2.8, 18, 5.6] };
   const MOTORWAY_CASING = { "line-color": "#62ad5e", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.3, 10, 2.4, 14, 4, 18, 7.6] };
+  // 一般道：Positron の幅は細街路も含めて太すぎるので、Apple マップ風に細める
+  const ROAD_W = {
+    path: { "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.25, 15, 0.6, 18, 1.8] },
+    minor: { "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.3, 13, 0.55, 15, 1.2, 18, 3.8] },
+    majorCasing: { "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.6, 13, 2.3, 15, 3.8, 18, 7.2] },
+    majorInner: { "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 1.7, 15, 3.0, 18, 6.0] },
+    majorSubtle: { "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.4, 10, 0.9, 11, 1.1] },
+  };
   const APPLE_PAINT = {
     background: { "background-color": "#f7f4ee" },
     landuse_residential: { "fill-color": "#f5f1ea" },
@@ -994,11 +1002,11 @@ window.GM_MAP = (D, L, { onActivate }) => {
     building: { "fill-color": "#f2eee7", "fill-outline-color": "#e8e2d7" },
     road_area_pier: { "fill-color": "#f7f4ee" },
     road_pier: { "line-color": "#f7f4ee" },
-    highway_path: { "line-color": "#fff" },
-    highway_minor: { "line-color": "#fff" },
-    highway_major_casing: { "line-color": "#e2dbcc" },
-    highway_major_inner: { "line-color": "#fff" },
-    highway_major_subtle: { "line-color": "#fff" },
+    highway_path: { "line-color": "#fff", ...ROAD_W.path },
+    highway_minor: { "line-color": "#fff", ...ROAD_W.minor },
+    highway_major_casing: { "line-color": "#e2dbcc", ...ROAD_W.majorCasing },
+    highway_major_inner: { "line-color": "#fff", ...ROAD_W.majorInner },
+    highway_major_subtle: { "line-color": "#fff", ...ROAD_W.majorSubtle },
     highway_motorway_casing: MOTORWAY_CASING,
     highway_motorway_inner: MOTORWAY,
     highway_motorway_subtle: MOTORWAY,
@@ -1044,11 +1052,11 @@ window.GM_MAP = (D, L, { onActivate }) => {
     building: { "fill-color": "#262b38", "fill-outline-color": "#303645" },
     road_area_pier: { "fill-color": "#1c2029" },
     road_pier: { "line-color": "#1c2029" },
-    highway_path: { "line-color": "#2e3444" },
-    highway_minor: { "line-color": "#333a4b" },
-    highway_major_casing: { "line-color": "#252a38" },
-    highway_major_inner: { "line-color": "#434c61" },
-    highway_major_subtle: { "line-color": "#3b4357" },
+    highway_path: { "line-color": "#262b38", ...ROAD_W.path },
+    highway_minor: { "line-color": "#2a303f", ...ROAD_W.minor },
+    highway_major_casing: { "line-color": "#1f2430", ...ROAD_W.majorCasing },
+    highway_major_inner: { "line-color": "#384052", ...ROAD_W.majorInner },
+    highway_major_subtle: { "line-color": "#313848", ...ROAD_W.majorSubtle },
     highway_motorway_casing: MOTORWAY_DARK_CASING,
     highway_motorway_inner: MOTORWAY_DARK,
     highway_motorway_subtle: MOTORWAY_DARK,
