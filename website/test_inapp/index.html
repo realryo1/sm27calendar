@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <!-- 本番（../index.html）と同じ viewport -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>試験：アプリ内ブラウザの画面の大きさ</title>
+  <style>
+    /* X などのアプリ内ブラウザで、安全な余白・表示領域の高さがどう報告されるかを見る試験ページ（PWA の対象外） */
+    html, body { margin: 0; height: 100%; }
+    body { font: 13px/1.5 system-ui, sans-serif; background: #f4f1ff; color: #222; }
+    /* 安全な余白の帯（上・下）。色がついた範囲が env(safe-area-inset-*) */
+    .safe-t { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: rgb(0 120 255 / .35); }
+    .safe-b { position: fixed; bottom: 0; left: 0; right: 0; height: env(safe-area-inset-bottom, 0px); background: rgb(0 120 255 / .35); }
+    /* position: fixed の top: 0 / bottom: 0 の位置（本番の下のバーは bottom: 0 に置いている） */
+    .edge { position: fixed; left: 0; right: 0; height: 24px; display: grid; place-items: center; font-weight: 700; color: #fff; }
+    .edge--top { top: 0; background: rgb(220 0 80 / .6); }
+    .edge--bottom { bottom: 0; background: rgb(0 160 80 / .7); }
+    /* 画面の縁（position: fixed; inset: 0） */
+    .frame { position: fixed; inset: 0; border: 3px dashed #d00; pointer-events: none; }
+    /* 高さを測るための見えない箱 */
+    .probe { position: fixed; top: 0; left: -10px; width: 1px; visibility: hidden; }
+    #pT { height: env(safe-area-inset-top, 0px); }
+    #pB { height: env(safe-area-inset-bottom, 0px); }
+    #pL { height: env(safe-area-inset-left, 0px); }
+    #pR { height: env(safe-area-inset-right, 0px); }
+    #pDvh { height: 100dvh; }
+    #pSvh { height: 100svh; }
+    #pLvh { height: 100lvh; }
+    #pVh { height: 100vh; }
+    main { padding: calc(env(safe-area-inset-top, 0px) + 32px) 12px calc(env(safe-area-inset-bottom, 0px) + 40px); }
+    table { border-collapse: collapse; width: 100%; background: #fff; }
+    th, td { border: 1px solid #ccc; padding: 2px 6px; text-align: left; vertical-align: top; }
+    th { width: 45%; font-weight: 600; }
+    td { font-variant-numeric: tabular-nums; word-break: break-all; }
+    h1 { font-size: 15px; margin: 0 0 6px; }
+    p { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="safe-t"></div>
+  <div class="safe-b"></div>
+  <div class="edge edge--top">top: 0</div>
+  <div class="edge edge--bottom">bottom: 0（本番の下のバーはここ）</div>
+  <div class="frame"></div>
+  <div class="probe" id="pT"></div><div class="probe" id="pB"></div><div class="probe" id="pL"></div><div class="probe" id="pR"></div>
+  <div class="probe" id="pDvh"></div><div class="probe" id="pSvh"></div><div class="probe" id="pLvh"></div><div class="probe" id="pVh"></div>
+  <main>
+    <h1>アプリ内ブラウザの画面の大きさ</h1>
+    <p>青い帯が安全な余白、赤い点線が画面の縁、緑が<code>bottom: 0</code>。画面全体のスクショをください（Xの投稿のシートを開いた状態と閉じた状態の両方）。</p>
+    <table><tbody id="out"></tbody></table>
+  </main>
+  <script>
+    const h = (id) => document.getElementById(id).getBoundingClientRect().height;
+    const draw = () => {
+      const vv = window.visualViewport;
+      const rows = [
+        ["UA", navigator.userAgent],
+        ["safe-area-inset 上/下/左/右", `${h("pT")} / ${h("pB")} / ${h("pL")} / ${h("pR")}`],
+        ["innerWidth × innerHeight", `${innerWidth} × ${innerHeight}`],
+        ["outerWidth × outerHeight", `${outerWidth} × ${outerHeight}`],
+        ["documentElement.client", `${document.documentElement.clientWidth} × ${document.documentElement.clientHeight}`],
+        ["visualViewport", vv ? `${Math.round(vv.width)} × ${Math.round(vv.height)}（offsetTop ${Math.round(vv.offsetTop)}・pageTop ${Math.round(vv.pageTop)}・scale ${vv.scale}）` : "なし"],
+        ["screen", `${screen.width} × ${screen.height}（avail ${screen.availWidth} × ${screen.availHeight}）`],
+        ["100dvh / svh / lvh / vh", `${h("pDvh")} / ${h("pSvh")} / ${h("pLvh")} / ${h("pVh")}`],
+        ["devicePixelRatio", devicePixelRatio],
+        ["standalone / fullscreen", `${matchMedia("(display-mode: standalone)").matches} / ${matchMedia("(display-mode: fullscreen)").matches}`],
+        ["向き", screen.orientation?.type ?? String(window.orientation)],
+        ["更新", new Date().toLocaleTimeString()],
+      ];
+      const out = document.getElementById("out");
+      out.replaceChildren(...rows.map(([k, v]) => {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th");
+        const td = document.createElement("td");
+        th.textContent = k;
+        td.textContent = v;
+        tr.append(th, td);
+        return tr;
+      }));
+    };
+    draw();
+    window.addEventListener("resize", draw);
+    window.visualViewport?.addEventListener("resize", draw);
+    window.visualViewport?.addEventListener("scroll", draw);
+    setInterval(draw, 1000); // シートを動かしても resize が来ないことがあるので
+  </script>
+</body>
+</html>
