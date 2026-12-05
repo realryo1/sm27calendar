@@ -1694,40 +1694,40 @@ html[data-theme="dark"] {
   --col-logo-dark: #d9a5ce;
   --col-logo: #c492b5;
 }
-html[data-theme="dark"] .tt-head__kind--fan {
+:where(html[data-theme="dark"]) .tt-head__kind--fan {
   background:
     linear-gradient(to right, var(--c-tint), transparent 40%),
     repeating-linear-gradient(-45deg, rgb(242 107 131 / .22) 0 5px, rgb(28 24 48 / .65) 5px 10px);
 }
 @container (max-width: 230px) {
-  html[data-theme="dark"] .tt-head .tt-head__kind--fan { background: repeating-linear-gradient(-45deg, rgb(242 107 131 / .22) 0 5px, rgb(28 24 48 / .65) 5px 10px); }
+  :where(html[data-theme="dark"]) .tt-head .tt-head__kind--fan { background: repeating-linear-gradient(-45deg, rgb(242 107 131 / .22) 0 5px, rgb(28 24 48 / .65) 5px 10px); }
 }
-html[data-theme="dark"] .ev--tentative {
+:where(html[data-theme="dark"]) .ev--tentative {
   --c: #6f6d82;
   --c-dark: #d2d0e0;
   --c-deep: #4e4c61;
   --c-light: #4a485e;
   --c-tint: #252338;
 }
-html[data-theme="dark"] .ev--tentative-end {
+:where(html[data-theme="dark"]) .ev--tentative-end {
   border-bottom-color: #6f6d82;
   background: linear-gradient(to bottom, var(--col-paper) 55%, #2b2742);
   box-shadow: 0 3px 0 #4a485e;
 }
-html[data-theme="dark"] .ev--allday { background: rgb(28 24 48 / .85); }
-html[data-theme="dark"] .badge--tentative { color: #d2d0e0; background: #2c2942; border-color: #6f6d82; }
-html[data-theme="dark"] .toast { background: rgb(48 41 84 / .96); box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 6px 20px var(--col-shadow-strong); }
-html[data-theme="dark"] .toast::before { border-bottom-color: rgb(48 41 84 / .96); }
-html[data-theme="dark"] .tl-wheel__col:focus-visible { background: rgb(255 255 255 / .05); }
+:where(html[data-theme="dark"]) .ev--allday { background: rgb(28 24 48 / .85); }
+:where(html[data-theme="dark"]) .badge--tentative { color: #d2d0e0; background: #2c2942; border-color: #6f6d82; }
+:where(html[data-theme="dark"]) .toast { background: rgb(48 41 84 / .96); box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 6px 20px var(--col-shadow-strong); }
+:where(html[data-theme="dark"]) .toast::before { border-bottom-color: rgb(48 41 84 / .96); }
+:where(html[data-theme="dark"]) .tl-wheel__col:focus-visible { background: rgb(255 255 255 / .05); }
 /* 駅名標は実物風の配色を保ちつつ、暗所で眩しすぎない明るさに抑える */
-html[data-theme="dark"] .tl-sign { --sign-bg: #ebe4d0; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 3px 10px rgb(0 0 0 / .4); }
-html[data-theme="dark"] .tl-sign--inner { --sign-bg: #dce8f5; }
-html[data-theme="dark"] .tl-sub__st { fill: #a4a1bd; }
-html[data-theme="dark"] .tl-sub__link { stroke: #6e6994; }
-html[data-theme="dark"] .tl-sub__odori rect { stroke: #6e6994; }
-html[data-theme="dark"] .tl-sub__odori text { fill: #dcd8f5; }
-html[data-theme="dark"] .tl-map__time { fill: var(--c-dark); }
-html[data-theme="dark"] .tl-sync text { fill: #ffd185; }
-html[data-theme="dark"] .tl-statue text { fill: #8ee2ee; }
-html[data-theme="dark"] .tl-timetable__img img,
-html[data-theme="dark"] .vc-image img { filter: brightness(.92); }
+:where(html[data-theme="dark"]) .tl-sign { --sign-bg: #ebe4d0; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 3px 10px rgb(0 0 0 / .4); }
+:where(html[data-theme="dark"]) .tl-sign--inner { --sign-bg: #dce8f5; }
+:where(html[data-theme="dark"]) .tl-sub__st { fill: #a4a1bd; }
+:where(html[data-theme="dark"]) .tl-sub__link { stroke: #6e6994; }
+:where(html[data-theme="dark"]) .tl-sub__odori rect { stroke: #6e6994; }
+:where(html[data-theme="dark"]) .tl-sub__odori text { fill: #dcd8f5; }
+:where(html[data-theme="dark"]) .tl-map__time { fill: var(--c-dark); }
+:where(html[data-theme="dark"]) .tl-sync text { fill: #ffd185; }
+:where(html[data-theme="dark"]) .tl-statue text { fill: #8ee2ee; }
+:where(html[data-theme="dark"]) .tl-timetable__img img,
+:where(html[data-theme="dark"]) .vc-image img { filter: brightness(.92); }

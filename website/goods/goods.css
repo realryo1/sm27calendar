@@ -138,4 +138,4 @@
 .gd-sec .gm-lead { border-left-color: var(--c-light); }
 .gd-none { margin: 10px 0 0; font-size: .82rem; font-weight: 700; color: var(--col-muted); }
 
-html[data-theme="dark"] .gd-at:hover { filter: brightness(1.1); }
+:where(html[data-theme="dark"]) .gd-at:hover { filter: brightness(1.1); }

@@ -655,25 +655,25 @@ dialog.gm-wishlist { border: 2px solid color-mix(in srgb, var(--col-secondary) 2
 }
 
 /* ---------- ダークモード固有の調整 ---------- */
-html[data-theme="dark"] .gm-no { background: linear-gradient(135deg, var(--c), var(--c-deep)); }
-html[data-theme="dark"] .gm-tag { --tag-bg: #2a2447; }
-html[data-theme="dark"] .gm-tag--official { --tag-bg: #36311c; color: var(--col-gold-dark); }
-html[data-theme="dark"] .gm-tag--maker { --tag-bg: #381f3f; color: #f7b3fa; }
-html[data-theme="dark"] .gm-tag--hmv { --tag-bg: #3d1e2e; color: #ff99c2; }
-html[data-theme="dark"] .gm-tag--skytown { --tag-bg: #183242; color: #87d6fa; }
-html[data-theme="dark"] .gm-tag--no { --tag-bg: #2c2940; color: #c4c1d6; }
-html[data-theme="dark"] .gm-tag--note { --tag-bg: #3b2c16; color: #ffd185; }
+:where(html[data-theme="dark"]) .gm-no { background: linear-gradient(135deg, var(--c), var(--c-deep)); }
+:where(html[data-theme="dark"]) .gm-tag { --tag-bg: #2a2447; }
+:where(html[data-theme="dark"]) .gm-tag--official { --tag-bg: #36311c; color: var(--col-gold-dark); }
+:where(html[data-theme="dark"]) .gm-tag--maker { --tag-bg: #381f3f; color: #f7b3fa; }
+:where(html[data-theme="dark"]) .gm-tag--hmv { --tag-bg: #3d1e2e; color: #ff99c2; }
+:where(html[data-theme="dark"]) .gm-tag--skytown { --tag-bg: #183242; color: #87d6fa; }
+:where(html[data-theme="dark"]) .gm-tag--no { --tag-bg: #2c2940; color: #c4c1d6; }
+:where(html[data-theme="dark"]) .gm-tag--note { --tag-bg: #3b2c16; color: #ffd185; }
 /* 印刷・画像で保存は白地に黒文字なので、タグもライトモードの色に固定する */
-html[data-theme="dark"] .gm-wishprint {
+:where(html[data-theme="dark"]) .gm-wishprint {
   --col-secondary-lighter: #f4f1ff;
   --col-secondary-dark: #6E63B3;
   --col-gold-dark: #736B32;
 }
-html[data-theme="dark"] .gm-wishprint .gm-tag { --tag-bg: #f4f1ff; color: #6E63B3; }
-html[data-theme="dark"] .gm-wishprint .gm-tag--official { --tag-bg: #f8f4d8; color: #736B32; }
-html[data-theme="dark"] .gm-wishprint .gm-tag--maker { --tag-bg: #fcecfd; color: #873890; }
-html[data-theme="dark"] .gm-wishprint .gm-tag--hmv { --tag-bg: #ffe2ee; color: #b02a63; }
-html[data-theme="dark"] .gm-wishprint .gm-tag--skytown { --tag-bg: #ddf2fc; color: #1a6f9a; }
-html[data-theme="dark"] .gm-wishprint .gm-tag--no { --tag-bg: #f0f0f3; color: #5c5c66; }
-html[data-theme="dark"] .gm-wishprint .gm-tag--note { --tag-bg: #fff4dc; color: #8f5900; }
-html[data-theme="dark"] .gm-wishitem__have { color: #8f8ca8; }
+:where(html[data-theme="dark"]) .gm-wishprint .gm-tag { --tag-bg: #f4f1ff; color: #6E63B3; }
+:where(html[data-theme="dark"]) .gm-wishprint .gm-tag--official { --tag-bg: #f8f4d8; color: #736B32; }
+:where(html[data-theme="dark"]) .gm-wishprint .gm-tag--maker { --tag-bg: #fcecfd; color: #873890; }
+:where(html[data-theme="dark"]) .gm-wishprint .gm-tag--hmv { --tag-bg: #ffe2ee; color: #b02a63; }
+:where(html[data-theme="dark"]) .gm-wishprint .gm-tag--skytown { --tag-bg: #ddf2fc; color: #1a6f9a; }
+:where(html[data-theme="dark"]) .gm-wishprint .gm-tag--no { --tag-bg: #f0f0f3; color: #5c5c66; }
+:where(html[data-theme="dark"]) .gm-wishprint .gm-tag--note { --tag-bg: #fff4dc; color: #8f5900; }
+:where(html[data-theme="dark"]) .gm-wishitem__have { color: #8f8ca8; }

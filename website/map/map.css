@@ -561,47 +561,47 @@ body { height: 100%; overflow: hidden; }
 }
 
 /* ---------- ダークモード固有の調整 ---------- */
-html[data-theme="dark"] .gm-osm .gm-pin__label { box-shadow: 0 1px 6px rgb(0 0 0 / .55); }
-html[data-theme="dark"] .gm-osm .maplibregl-ctrl-attrib { color: var(--col-ink); background: rgb(28 24 48 / .85); }
-html[data-theme="dark"] .gm-osm .maplibregl-ctrl-attrib a { color: var(--col-secondary); }
-html[data-theme="dark"] .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgb(28 24 48 / .85); }
-html[data-theme="dark"] .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { background-color: transparent; filter: invert(1); }
-html[data-theme="dark"] .gm-map { background: var(--col-paper); }
-html[data-theme="dark"] .gm-svg__base { fill: #1c1830 !important; }
-html[data-theme="dark"] .gm-svg__picked-a { stop-color: #6e60c4; }
-html[data-theme="dark"] .gm-svg__picked-b { stop-color: #c45bc9; }
-html[data-theme="dark"] .gm-svg__picked-orange-a { stop-color: #b56e05; }
-html[data-theme="dark"] .gm-svg__picked-orange-b { stop-color: #d99526; }
-html[data-theme="dark"] .gm-area--text text[style*="#4f458f" i] { fill: #c9c3f7 !important; }
-html[data-theme="dark"] .gm-area--text text[style*="#dd67e2" i] { fill: #f29ef7 !important; }
-html[data-theme="dark"] .gm-line[style*="stroke:#4f458f" i] { stroke: #8f84db !important; }
-html[data-theme="dark"] .gm-line[style*="stroke:#dd67e2" i] { stroke: #c952ce !important; }
+:where(html[data-theme="dark"]) .gm-osm .gm-pin__label { box-shadow: 0 1px 6px rgb(0 0 0 / .55); }
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib { color: var(--col-ink); background: rgb(28 24 48 / .85); }
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib a { color: var(--col-secondary); }
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgb(28 24 48 / .85); }
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { background-color: transparent; filter: invert(1); }
+:where(html[data-theme="dark"]) .gm-map { background: var(--col-paper); }
+:where(html[data-theme="dark"]) .gm-svg__base { fill: #1c1830 !important; }
+:where(html[data-theme="dark"]) .gm-svg__picked-a { stop-color: #6e60c4; }
+:where(html[data-theme="dark"]) .gm-svg__picked-b { stop-color: #c45bc9; }
+:where(html[data-theme="dark"]) .gm-svg__picked-orange-a { stop-color: #b56e05; }
+:where(html[data-theme="dark"]) .gm-svg__picked-orange-b { stop-color: #d99526; }
+:where(html[data-theme="dark"]) .gm-area--text text[style*="#4f458f" i] { fill: #c9c3f7 !important; }
+:where(html[data-theme="dark"]) .gm-area--text text[style*="#dd67e2" i] { fill: #f29ef7 !important; }
+:where(html[data-theme="dark"]) .gm-line[style*="stroke:#4f458f" i] { stroke: #8f84db !important; }
+:where(html[data-theme="dark"]) .gm-line[style*="stroke:#dd67e2" i] { stroke: #c952ce !important; }
 /* 会場マップの中身もダーク配色（map.js の FLOOR_DARK = true） */
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-svg__stripe-bg { fill: #231f3b; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-svg__stripe { fill: #332d54; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-svg__hatch-bg { fill: #1f1b36; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-svg__hatch { fill: #2e284d; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--facility rect { fill: #24203b; stroke: #474070; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--workshop rect,
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--marche rect { fill: #2e2318; stroke: var(--col-link-light); }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--workshop text,
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--marche text { fill: #ffd185; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--market rect { fill: #361d33; stroke: #c952ce; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--market text { fill: #f7b3fa; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--gacha rect,
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--goods rect { fill: #2d1b33; stroke: #c952ce; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--gacha text,
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--goods text { fill: #f7b3fa; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--official rect { fill: #2a2719; stroke: #a3922e; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--shop rect { fill: #231f3b; stroke: var(--col-secondary); }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--store rect { fill: #1f1b36; stroke: #39335c; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-area--street rect { fill: #262240; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-line { stroke: #5a5485; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-line--accent { stroke: #d67aa8; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-line[style*="fill:#f8f5ff" i] { fill: #231f3b !important; }
-html[data-theme="dark"] .gm-map:not(.is-floor-light) .gm-line[style*="fill:#fdf2f9" i] { fill: #2d1b33 !important; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__stripe-bg { fill: #231f3b; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__stripe { fill: #332d54; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__hatch-bg { fill: #1f1b36; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__hatch { fill: #2e284d; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--facility rect { fill: #24203b; stroke: #474070; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--workshop rect,
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--marche rect { fill: #2e2318; stroke: var(--col-link-light); }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--workshop text,
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--marche text { fill: #ffd185; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--market rect { fill: #361d33; stroke: #c952ce; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--market text { fill: #f7b3fa; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--gacha rect,
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--goods rect { fill: #2d1b33; stroke: #c952ce; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--gacha text,
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--goods text { fill: #f7b3fa; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--official rect { fill: #2a2719; stroke: #a3922e; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--shop rect { fill: #231f3b; stroke: var(--col-secondary); }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--store rect { fill: #1f1b36; stroke: #39335c; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--street rect { fill: #262240; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line { stroke: #5a5485; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line--accent { stroke: #d67aa8; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line[style*="fill:#f8f5ff" i] { fill: #231f3b !important; }
+:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line[style*="fill:#fdf2f9" i] { fill: #2d1b33 !important; }
 /* 会場マップの中身をライト配色にする場合（map.js の FLOOR_DARK = false） */
-html[data-theme="dark"] .gm-map.is-floor-light .gm-svg {
+:where(html[data-theme="dark"]) .gm-map.is-floor-light .gm-svg {
   --col-ink: #4F458F;
   --col-ink-primary: #DD67E2;
   --col-paper: #FFFFFF;
@@ -613,14 +613,14 @@ html[data-theme="dark"] .gm-map.is-floor-light .gm-svg {
   --col-link-light: #ffc567;
   --col-gold-dark: #736B32;
 }
-html[data-theme="dark"] .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-pink   { --c: #DD67E2; --c-dark: #873890; --c-tint: #fcecfd; }
-html[data-theme="dark"] .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-violet { --c: #9185DE; --c-dark: #6E63B3; --c-tint: #f4f1ff; }
-html[data-theme="dark"] .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-orange { --c: #D08100; --c-dark: #8f5900; --c-tint: #fff4dc; }
-html[data-theme="dark"] .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-gold   { --c: #b5a43a; --c-dark: #736B32; --c-tint: #f8f4d8; }
-html[data-theme="dark"] .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-indigo { --c: #4F458F; --c-dark: #352d6b; --c-tint: #ecebf7; }
-html[data-theme="dark"] .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-teal   { --c: #2E9CAA; --c-dark: #1d6571; --c-tint: #e6f6f8; }
-html[data-theme="dark"] .gm-map.is-floor-light .gm-tile:not(.is-bare):hover rect { fill: #fff; }
+:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-pink   { --c: #DD67E2; --c-dark: #873890; --c-tint: #fcecfd; }
+:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-violet { --c: #9185DE; --c-dark: #6E63B3; --c-tint: #f4f1ff; }
+:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-orange { --c: #D08100; --c-dark: #8f5900; --c-tint: #fff4dc; }
+:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-gold   { --c: #b5a43a; --c-dark: #736B32; --c-tint: #f8f4d8; }
+:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-indigo { --c: #4F458F; --c-dark: #352d6b; --c-tint: #ecebf7; }
+:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-teal   { --c: #2E9CAA; --c-dark: #1d6571; --c-tint: #e6f6f8; }
+:where(html[data-theme="dark"]) .gm-map.is-floor-light .gm-tile:not(.is-bare):hover rect { fill: #fff; }
 /* 公式フロア図（白地ベース）をダーク背景に馴染ませる（iOS Safari でも効くよう SVG の <filter> を参照） */
-html[data-theme="dark"] .gm-image { filter: url(#gmDarkImg); }
-html[data-theme="dark"] .gm-pending { background: rgb(28 24 48 / .88); }
-html[data-theme="dark"] .gm-credit { background: rgb(28 24 48 / .88); }
+:where(html[data-theme="dark"]) .gm-image { filter: url(#gmDarkImg); }
+:where(html[data-theme="dark"]) .gm-pending { background: rgb(28 24 48 / .88); }
+:where(html[data-theme="dark"]) .gm-credit { background: rgb(28 24 48 / .88); }
