@@ -203,7 +203,8 @@ button.gm-no:hover { filter: brightness(1.06); }
   text-underline-offset: -.32em;
   text-decoration-skip-ink: none;
 }
-.gm-price { display: inline-block; font-family: var(--font-display); font-size: .98rem; white-space: nowrap; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: right center; }
+/* 右に寄せる：初めから開いたカード（ライブ物販）は、iPhoneのSafariでフォントが届いたあと列の幅が組み直されないことがあり、左寄せだと広がった分が右端からはみ出す */
+.gm-price { justify-self: end; display: inline-block; font-family: var(--font-display); font-size: .98rem; white-space: nowrap; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: right center; }
 .gm-price small { margin-right: 2px; font-family: var(--font-base); font-size: .7rem; font-weight: 700; }
 .gm-price--none { font-family: var(--font-base); font-size: .68rem; font-weight: 700; color: var(--col-muted); }
 /* タグ（goodslist.js）。背景の色は--tag-bg（ほしいものリストの見出しの帯・PDFの見出しの行でも使う）。どれも同じ大きさで、品名の前に限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約の順 */
