@@ -586,9 +586,11 @@ body { height: 100%; overflow: hidden; }
 
 /* ---------- ダークモード固有の調整 ---------- */
 :where(html[data-theme="dark"]) .gm-osm .gm-pin__label { box-shadow: 0 1px 6px rgb(0 0 0 / .55); }
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib { color: var(--col-ink); background: rgb(28 24 48 / .85); }
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib a { color: var(--col-secondary); }
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgb(28 24 48 / .85); }
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib,
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact { color: var(--col-ink); background-color: rgb(28 24 48 / .88); }
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { color: var(--col-ink); }
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact a,
+:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib a { color: inherit; }
 :where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { background-color: transparent; filter: invert(1); }
 :where(html[data-theme="dark"]) .gm-map { background: var(--col-paper); }
 :where(html[data-theme="dark"]) .gm-svg__base { fill: #1c1830 !important; }
