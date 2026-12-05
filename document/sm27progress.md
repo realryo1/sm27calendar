@@ -35,7 +35,7 @@
 
 ## 解決
 
-- [x] ダークモードに対応した（OSの`prefers-color-scheme`に自動追従、2027公式パレットに調和する深い紺紫基調）：各HTMLに`<meta name="color-scheme" content="light dark">`と動的な`theme-color`を追加、`base.css`に`color-scheme: light dark`・白抜き文字用`--col-on-accent`・予定ブロック下部用`--c-deep`とダーク用カラー・ガラスバー・テーマ色を追加し、枠・ナビ（`nav.css`・`app.css`）・カレンダー・雪ミク電車（`calendar/style.css`）・グッズ・ほしいものリスト（`goods/common.css`・`goods/goods.css`・`goods/list.css`。印刷・画像保存用の`.gm-wishprint`は白地を維持）・会場マップ（`map/map.css`、`FLOOR_DARK`フラグで切替可・公式フロア図はiOS Safari対応のSVG`<filter>`）・周辺の地図（`map/map.js`にAppleマップのダークモード風配色`APPLE_PAINT_DARK`と`change`イベント動的切替を追加）を対応（`sw.js` v99）
+- [x] ダークモードに対応し、将来の切替ボタン用の内部土台を整備した（既定はOS追従、2027公式パレットに調和する深い紺紫基調）：共通テーマ管理`assets/js/theme.js`（`window.SM27_THEME`、`localStorage`の`sm27-theme`、親枠⇄iframe間の`postMessage`、`storage`イベント、`<meta name="color-scheme">`／`<meta name="theme-color">`同期）を全ページへ組み込み、全CSSを`html[data-theme="dark"]`、周辺の地図（`map/map.js`の`APPLE_PAINT_DARK`）を`sm27-theme`イベントへ連動（`sw.js` v100）
 
 - [x] カレンダー・マップの拡大縮小を低スペック端末でも滑らかに動作するよう最適化（端末判別なし）：カレンダーはピンチ中に`--hour`・`--colmin`やスクロールを触らず`.tt`の`transform`のみでGPU合成しつつ画面内の日付帯・会場見出し（文字含む）・時刻軸（数字含む）・予定カード文字を`will-change: transform`の独立レイヤー上で逆変換して固定・等倍維持し離したときに確定・`.board`に`contain: layout style`、会場マップはピンチ中および`fitAll`・`straighten`中は台やスクロール・詳細段階を触らず`.gm-plate`の`transform`のみでGPU合成し完了時に確定・`wingbay2F.svg`等のSVG画像はピンチ・アニメーション中のみ軽量PNGへ差し替え静止時は元のベクターSVGで高画質維持（`prepareSvgImages`・`setSvgRaster`）・`wingbay2F.svg`自体も画面外パス・不要クリップ削除とSVGOで230KB→88KB（834→322パス）に軽量化（`precache.js`画像版2）、周辺の地図は路線図を1ソース・最小レイヤーへ統合しズーム／回転ハンドラのDOM操作とピンの`contain`を最適化（Rakuten Mini実機確認済み）
 

@@ -13,25 +13,7 @@
   <meta name="description" content="ウイングベイ小樽の出展ブース・チ・カ・ホで売っているものを、売り場ごと・出展企業ごとにまとめた非公式ページ。ほしいものリストも作れます。">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
-  <script>
-    (() => {
-      const q = matchMedia("(prefers-color-scheme: dark)");
-      const sync = () => {
-        const c = q.matches ? "#1c1830" : "#ffffff";
-        const old = document.querySelector('meta[name="theme-color"]');
-        if (old && old.content === c) return;
-        const m = document.createElement("meta");
-        m.name = "theme-color";
-        m.content = c;
-        old?.remove();
-        document.head.append(m);
-      };
-      sync();
-      q.addEventListener("change", sync);
-      document.addEventListener("visibilitychange", () => !document.hidden && sync());
-      addEventListener("pageshow", sync);
-    })();
-  </script>
+  <script src="../assets/js/theme.js"></script>
   <link rel="icon" href="../favicon.ico" sizes="48x48">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">

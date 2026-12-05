@@ -143,6 +143,4 @@
 [data-wd="sat"] { color: var(--col-sat); }
 [data-wd="sun"] { color: var(--col-sun); }
 
-@media (prefers-color-scheme: dark) {
-  .day-chip--train .day-chip__week { color: rgb(255 255 255 / .78); }
-}
+html[data-theme="dark"] .day-chip--train .day-chip__week { color: rgb(255 255 255 / .78); }

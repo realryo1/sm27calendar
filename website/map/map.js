@@ -936,8 +936,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }));
   };
   // 地図の見た目（スタイル）：道路名（「○○通」など）は消し、残る地名は日本語だけにする
-  const darkMQ = matchMedia("(prefers-color-scheme: dark)");
-  const isDark = () => darkMQ.matches;
+  const isDark = () => window.SM27_THEME?.isDark() ?? matchMedia("(prefers-color-scheme: dark)").matches;
   const paintOf = (dark) => (dark ? APPLE_PAINT_DARK : APPLE_PAINT);
   const loadStyle = async () => {
     const dark = isDark();
@@ -981,7 +980,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }
     if (map.getLayer("rail-name")) map.setPaintProperty("rail-name", "text-halo-color", dark ? "#1c2029" : "#fff");
   }
-  darkMQ.addEventListener("change", () => lmap && applyOsmTheme(lmap, isDark()));
+  addEventListener("sm27-theme", (ev) => lmap && applyOsmTheme(lmap, ev.detail.dark));
   // 高速道路：緑の細い線（Positron の幅は寄ると太すぎるので、拡大率に合わせて細めに）
   const MOTORWAY = { "line-color": "#7cc576", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 10, 1.6, 14, 2.8, 18, 5.6] };
   const MOTORWAY_CASING = { "line-color": "#62ad5e", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.3, 10, 2.4, 14, 4, 18, 7.6] };

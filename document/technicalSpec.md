@@ -16,6 +16,7 @@
 |`website/assets/js/nav.js`|サイドバー／下部バーによる画面切り替え、2カラム時の日付バー、iframe管理、カレンダーとのやりとり（`SM27_HOME`）とマップ⇄グッズ間のメッセージ中継|
 |`website/assets/js/refresh.js`|更新ボタンの処理（`hardRefresh`）と起動時の最新確認|
 |`website/assets/js/pwa.js`|Service Worker登録・解除、インストール案内、github.io向け引っ越し案内|
+|`website/assets/js/theme.js`|テーマ（ライト／ダーク／OS追従）の一元管理（`window.SM27_THEME`：`get`・`resolved`・`isDark`・`set`・`toggle`）。全ページの`head`で同期読み込みし、`localStorage`（`sm27-theme`）・`<meta name="color-scheme">`・`<meta name="theme-color">`・`html[data-theme]`・`storage`イベント・親枠⇄iframe間の`postMessage`・`sm27-theme`カスタムイベントを同期する（UIボタン未配置、既定はOS追従）|
 |`website/assets/js/util.js`|共通関数（`window.TT_UTIL`：エスケープ・改行・時刻・曜日・日付バーのボタン`dayChips`・2カラム持ち手`splitter`・独立タッチスクロール`touchPan`・ガラスバー`glassBar`）と、iOSページ全体拡大の抑止（`gesturestart`・`gesturechange`）。枠・カレンダー・グッズ・マップで共用|
 |`website/assets/js/config.js`|年に関係ない設定（`window.TT_DATA`）：最終更新日時`updatedAt`（ここ1か所だけ。デプロイ時に自動で書き換える）・画面の決まった文言・サイドバー`nav`・引っ越しの案内`migrate`。枠とカレンダーが、`assets/2027/data.js`より先に読む|
 |`website/assets/js/train.js`|雪ミク電車の年に関係ないデータ（停留場・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`。カレンダーとマップで共用。`assets/2027/train.js`より先に読む|

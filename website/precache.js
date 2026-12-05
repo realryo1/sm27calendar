@@ -16,6 +16,7 @@ self.PRECACHE = [
   "assets/css/base.css",
   "assets/css/nav.css",
   "assets/css/app.css",
+  "assets/js/theme.js",
   "assets/js/util.js",
   "assets/js/nav.js",
   "assets/js/refresh.js",
