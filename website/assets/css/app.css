@@ -16,6 +16,7 @@ html, body { height: 100%; overflow: hidden; }
   width: 100%;
   height: calc(100% - var(--view-b, 0px));
   border: 0;
+  background: var(--col-paper);
 }
 
 .app-nav__item {

@@ -271,6 +271,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
         <pattern id="gmHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="10" height="10" class="gm-svg__hatch-bg"/><rect width="2" height="10" class="gm-svg__hatch"/></pattern>
         <linearGradient id="gmPicked" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-a"/><stop offset="1" class="gm-svg__picked-b"/></linearGradient>
         <linearGradient id="gmPickedOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-orange-a"/><stop offset="1" class="gm-svg__picked-orange-b"/></linearGradient>
+        <filter id="gmDarkImg" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.494 -1.230 -0.124 0 0.86  -0.366 -0.370 -0.124 0 0.86  -0.366 -1.230 0.736 0 0.86  0 0 0 1 0"/></filter>
       </defs>
       <rect class="gm-svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"${f.bg ? ` style="fill:${esc(f.bg)}"` : ""}/>
       ${(f.images ?? []).filter((im) => im.under).map(image).join("")}

@@ -134,7 +134,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; } /* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; background-color: var(--col-paper); } /* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める。背景色は iOS Safari のステータスバー色サンプリング安定化のため不透明にする */
 html { scrollbar-width: none; } /* ページ全体のスクロールバーは、画面の幅によらず出さない（ホイール・タッチ・キーではスクロールできる） */
 html::-webkit-scrollbar { display: none; }
 @media (min-width: 641px) { html [data-touch-pan] { touch-action: none; } } /* 2カラムの列：1本指の動きは util.js の touchPan が受けて、列ごとに独立してスクロールさせる（標準のスクロールは同時に1か所しか動かない） */

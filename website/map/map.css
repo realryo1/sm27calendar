@@ -621,8 +621,8 @@ body { height: 100%; overflow: hidden; }
   .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-indigo { --c: #4F458F; --c-dark: #352d6b; --c-tint: #ecebf7; }
   .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-teal   { --c: #2E9CAA; --c-dark: #1d6571; --c-tint: #e6f6f8; }
   .gm-map.is-floor-light .gm-tile:not(.is-bare):hover rect { fill: #fff; }
-  /* 公式フロア図（白地ベース）をダーク背景に馴染ませる */
-  .gm-image { filter: invert(1) hue-rotate(180deg) brightness(.86) contrast(.95); }
+  /* 公式フロア図（白地ベース）をダーク背景に馴染ませる（iOS Safari でも効くよう SVG の <filter> を参照） */
+  .gm-image { filter: url(#gmDarkImg); }
   .gm-pending { background: rgb(28 24 48 / .88); }
   .gm-credit { background: rgb(28 24 48 / .88); }
 }
