@@ -446,13 +446,16 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $canvas.style.height = `${bh * u}px`;
     if (ox >= 0 && ox !== mx) $map.scrollLeft += mx - ox;
     if (oy >= 0 && oy !== my) $map.scrollTop += my - oy;
+    // 二本指で動かしている途中（pinch）は、板（.gm-plate）の大きさと --u を指を置いたときの値（pu）のまま変えず、transform の scale で合わせる
+    // （大きさや --u を毎回変えると、全部のブースの文字を組み直して重い）。指を離したら（endPinch → setZoom）本当の大きさで描き直す
+    const pu = pinch ? pinch.unit : u;
     const $plate = $canvas.firstElementChild;
-    $plate.style.width = `${vw * u}px`;
-    $plate.style.height = `${vh * u}px`;
-    $plate.style.left = `${((bw - vw) * u) / 2}px`;
-    $plate.style.top = `${((bh - vh) * u) / 2}px`;
-    $plate.style.transform = tilt ? `rotate(${tilt}deg)` : "";
-    $map.style.setProperty("--u", u);
+    $plate.style.width = `${vw * pu}px`;
+    $plate.style.height = `${vh * pu}px`;
+    $plate.style.left = `${(bw * u - vw * pu) / 2}px`;
+    $plate.style.top = `${(bh * u - vh * pu) / 2}px`;
+    $plate.style.transform = [tilt && `rotate(${tilt}deg)`, pu !== u && `scale(${u / pu})`].filter(Boolean).join(" ");
+    if ($map.style.getPropertyValue("--u") !== String(pu)) $map.style.setProperty("--u", pu);
     const tilePx = u * tileOf(floor)[0];
     $map.classList.toggle("is-detail", tilePx >= DETAIL);
     $map.classList.toggle("is-named", tilePx >= NAMED && tilePx < DETAIL);
@@ -595,6 +598,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const s = spread(mine(ev));
       // 指の間にあるマップの位置・そのときの大きさ・角度
       pinch = { s, p: toMap(s.x, s.y), unit, deg: rot * 90 + tilt, a0: null, raf: 0 };
+      $map.classList.add("is-pinching");
     },
     { passive: true }
   );
@@ -622,7 +626,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     if (!pinch || mine(ev).length >= 2) return;
     cancelAnimationFrame(pinch.raf);
     pinch = null;
-    setZoom(zoom); // ボタンの状態を合わせる
+    $map.classList.remove("is-pinching");
+    setZoom(zoom); // ボタンの状態を合わせ、板を本当の大きさで描き直す
   };
   $map.addEventListener("touchend", endPinch);
   $map.addEventListener("touchcancel", endPinch);
@@ -1219,6 +1224,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const unTilt = () => {
     cancelAnimationFrame(straight);
     pinch = null;
+    $map.classList.remove("is-pinching");
     tilt = 0;
   };
   function straighten() {
@@ -1248,6 +1254,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     cancelAnimationFrame(glide);
     cancelAnimationFrame(straight);
     pinch = null;
+    $map.classList.remove("is-pinching");
     anchored = false;
     const want = wantRot();
     const d0 = rot * 90 + tilt;
