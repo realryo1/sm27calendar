@@ -425,6 +425,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 拡大率に関係なくマップを動かせるよう、台（.gm-canvas）のまわりに、見えている範囲の SLACK 倍の余白をとってスクロールの範囲にする（.gm-pan）。
   // 端まで動かしても、マップは見えている範囲の (1 - SLACK) だけ残る
   const SLACK = 0.75;
+  let liveUnit = 0; // ピンチ・アニメーション中に板（.gm-plate）の大きさを固定するための単位
   const $cv = () => $map.firstElementChild?.firstElementChild; // 台（.gm-pan の中の .gm-canvas）
   function sizeMap(w = innerW(), hh = innerH()) {
     const $pan = $map.firstElementChild;
@@ -448,7 +449,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     if (oy >= 0 && oy !== my) $map.scrollTop += my - oy;
     // 二本指で動かしている途中（pinch）は、板（.gm-plate）の大きさと --u を指を置いたときの値（pu）のまま変えず、transform の scale で合わせる
     // （大きさや --u を毎回変えると、全部のブースの文字を組み直して重い）。指を離したら（endPinch → setZoom）本当の大きさで描き直す
-    const pu = pinch ? pinch.unit : u;
+    const pu = liveUnit || u;
     const $plate = $canvas.firstElementChild;
     $plate.style.width = `${vw * pu}px`;
     $plate.style.height = `${vh * pu}px`;
@@ -456,10 +457,17 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $plate.style.top = `${(bh * u - vh * pu) / 2}px`;
     $plate.style.transform = [tilt && `rotate(${tilt}deg)`, pu !== u && `scale(${u / pu})`].filter(Boolean).join(" ");
     if ($map.style.getPropertyValue("--u") !== String(pu)) $map.style.setProperty("--u", pu);
-    const tilePx = u * tileOf(floor)[0];
-    $map.classList.toggle("is-detail", tilePx >= DETAIL);
-    $map.classList.toggle("is-named", tilePx >= NAMED && tilePx < DETAIL);
+    // ピンチ・アニメーション中は詳細段階を切り替えない（content-visibility 切り替えによるスパイクを防ぎ、完了時にフェードで切り替える）
+    if (!liveUnit) {
+      const tilePx = u * tileOf(floor)[0];
+      $map.classList.toggle("is-detail", tilePx >= DETAIL);
+      $map.classList.toggle("is-named", tilePx >= NAMED && tilePx < DETAIL);
+    }
   }
+  const markZoomBtns = () =>
+    $("gmZoom")
+      .querySelectorAll("[data-zoom]")
+      .forEach((b) => (b.disabled = b.dataset.zoom === "in" ? zoom >= ZOOM.max : b.dataset.zoom === "out" && zoom <= ZOOM.min)); // 「全体」はいつでも押せる（位置・回転を戻す）
   // (ax, ay)（枠の左上からの位置）の下にある内容が動かないように、スクロールを直す。
   // まわりの余白（.gm-pan）も含めて、スクロールの中でのマップの左上の位置で合わせる
   function setZoom(z, ax, ay) {
@@ -480,9 +488,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const [x1, y1] = at();
     $map.scrollLeft = x1 + px * k - ax;
     $map.scrollTop = y1 + py * k - ay;
-    $("gmZoom")
-      .querySelectorAll("[data-zoom]")
-      .forEach((b) => (b.disabled = b.dataset.zoom === "in" ? zoom >= ZOOM.max : b.dataset.zoom === "out" && zoom <= ZOOM.min)); // 「全体」はいつでも押せる（位置・回転を戻す）
+    markZoomBtns();
   }
   // 画面の位置とマップの位置の変換。マップの位置は、回す前のフロア（floor.view）のまん中からの位置（マップの単位）で表す（回しても変わらない）。
   // 画面では、台（.gm-canvas）のまん中から、rot×90 + tilt 度回して unit 倍したところにある
@@ -574,7 +580,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     keepMid();
   }).observe($map);
 
-  // 二本指で拡大縮小（カレンダーの時間割と同じ操作）と回転。指の間の内容が指についてくるように、枠の中のスクロールで合わせる。
+  // 二本指で拡大縮小（カレンダーの時間割と同じ操作）と回転。
+  // ピンチ中は台・スクロール位置を触らず板（.gm-plate）の transform（translate3d + rotate + scale）だけでGPU合成し、指を離したときにサイズとスクロールを確定する。
   // 回転は、拡大縮小のつもりで指の角度が少しずれても回らないよう、指の向きが SNAP 度変わってから始める（始めたらその角度から指に合わせる）
   const SNAP = 12;
   let pinch = null;
@@ -588,16 +595,38 @@ window.GM_MAP = (D, L, { onActivate }) => {
   });
   // 指の向きの変化（度。-180〜180）
   const turnOf = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;
+  // マップ座標 p を画面座標 (sx, sy) に合わせるための板の transform を適用する（レイアウト・スクロールに触れない）
+  const placePlate = (p, sx, sy, u, cx, cy) => {
+    const [dx, dy] = spin(p, rot * 90 + tilt);
+    const tx = sx - dx * u - cx;
+    const ty = sy - dy * u - cy;
+    $cv().firstElementChild.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${tilt}deg) scale(${u / liveUnit})`;
+  };
+  const paintPinch = () => {
+    if (!pinch) return;
+    pinch.raf = 0;
+    const s = pinch.last;
+    if (pinch.s.d < 20) return;
+    if (pinch.a0 == null && Math.abs(turnOf(pinch.s.a, s.a)) >= SNAP) pinch.a0 = s.a;
+    const prevRot = rot;
+    if (pinch.a0 != null) twist(pinch.deg + turnOf(pinch.a0, s.a));
+    zoom = clampZoom((pinch.unit * s.d) / pinch.s.d / fitOf());
+    const u = (unit = fitOf() * zoom);
+    if (rot !== prevRot) [pinch.cx, pinch.cy] = canvasMid(); // 90度またぎで描き直した直後だけ基準中心を取り直す
+    placePlate(pinch.p, s.x, s.y, u, pinch.cx, pinch.cy);
+  };
   $map.addEventListener(
     "touchstart",
     (ev) => {
       if (mine(ev).length !== 2 || turning) return;
       drag = null; // 1本指の移動から、ピンチに切り替える
       anchored = false;
-      cancelAnimationFrame(straight);
+      stopStraight();
       const s = spread(mine(ev));
-      // 指の間にあるマップの位置・そのときの大きさ・角度
-      pinch = { s, p: toMap(s.x, s.y), unit, deg: rot * 90 + tilt, a0: null, raf: 0 };
+      const [cx, cy] = canvasMid();
+      liveUnit = unit;
+      // 指の間にあるマップの位置・そのときの大きさ・角度・板の中心の画面座標
+      pinch = { s, last: s, p: toMap(s.x, s.y), unit, deg: rot * 90 + tilt, a0: null, cx, cy, raf: 0 };
       $map.classList.add("is-pinching");
     },
     { passive: true }
@@ -607,27 +636,23 @@ window.GM_MAP = (D, L, { onActivate }) => {
     (ev) => {
       if (!pinch || mine(ev).length !== 2) return;
       ev.preventDefault();
-      const s = spread(mine(ev));
-      cancelAnimationFrame(pinch.raf);
-      pinch.raf = requestAnimationFrame(() => {
-        if (!pinch || pinch.s.d < 20) return;
-        if (pinch.a0 == null && Math.abs(turnOf(pinch.s.a, s.a)) >= SNAP) pinch.a0 = s.a;
-        if (pinch.a0 != null) twist(pinch.deg + turnOf(pinch.a0, s.a));
-        zoom = clampZoom((pinch.unit * s.d) / pinch.s.d / fitOf());
-        sizeMap();
-        const to = scrollFor(pinch.p, s.x, s.y);
-        $map.scrollLeft = to.left;
-        $map.scrollTop = to.top;
-      });
+      pinch.last = spread(mine(ev));
+      if (!pinch.raf) pinch.raf = requestAnimationFrame(paintPinch);
     },
     { passive: false }
   );
   const endPinch = (ev) => {
     if (!pinch || mine(ev).length >= 2) return;
     cancelAnimationFrame(pinch.raf);
+    const p = pinch;
     pinch = null;
+    liveUnit = 0;
     $map.classList.remove("is-pinching");
-    setZoom(zoom); // ボタンの状態を合わせ、板を本当の大きさで描き直す
+    sizeMap(); // 板を本当の大きさで描き直し、詳細段階を確定する
+    const to = scrollFor(p.p, p.last.x, p.last.y);
+    $map.scrollLeft = to.left;
+    $map.scrollTop = to.top;
+    markZoomBtns();
   };
   $map.addEventListener("touchend", endPinch);
   $map.addEventListener("touchcancel", endPinch);
@@ -647,7 +672,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     (ev) => {
       if (!ev.deltaY) return;
       ev.preventDefault();
-      cancelAnimationFrame(straight);
+      stopStraight();
       const px = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? $map.clientHeight : 1; // 行・ページ単位の届き方を px にそろえる
       const m = $map.getBoundingClientRect();
       setZoom(zoom * Math.exp(-ev.deltaY * px * 0.0015), ev.clientX - m.left, ev.clientY - m.top); // マウスの1目盛り（約100px）で約1.16倍
@@ -679,7 +704,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   };
   $map.addEventListener("pointerdown", (ev) => {
     cancelAnimationFrame(glide);
-    cancelAnimationFrame(straight); // 「全体」・傾きを戻している途中なら止める
+    stopStraight(); // 「全体」・傾きを戻している途中なら止める
     // 2本目の指（ピンチ）が来たら、移動はやめる
     if (ev.pointerType === "mouse" ? ev.button !== 0 : !ev.isPrimary) {
       drag = null;
@@ -923,19 +948,49 @@ window.GM_MAP = (D, L, { onActivate }) => {
     label_city_capital: { "text-color": "#1f2836" },
   };
   // 路線図：JR・札幌市営地下鉄・札幌市電を、路線の色で地図の道路の上・地名の下に重ねる（座標と色は rail.js）。JR は白い破線の入った線、市電は細め。路線名は線に沿って出す
+  // 全路線を1つの GeoJSON ソースと最小限のレイヤーにまとめ、ドローコールとワーカー負荷を抑える
   function addRail(map) {
     const rails = window.GM_RAIL ?? [];
     const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id; // 地名より下
-    const width = (k) => ["interpolate", ["linear"], ["zoom"], 9, 1.3 * k, 11, 1.9 * k, 14, 2.6 * k, 18, 5.5 * k];
     const K = { jr: 1.1, subway: 1, tram: 0.8 };
-    for (const kind of ["jr", "subway", "tram"]) {
-      for (const r of rails.filter((x) => x.kind === kind)) {
-        const src = `rail-${r.id}`;
-        map.addSource(src, { type: "geojson", data: { type: "Feature", properties: { name: r.name }, geometry: { type: "MultiLineString", coordinates: r.lines } } });
-        map.addLayer({ id: `${src}-line`, type: "line", source: src, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": r.color, "line-width": width(K[kind]), "line-opacity": 1 } }, under);
-        if (kind === "jr") map.addLayer({ id: `${src}-dash`, type: "line", source: src, minzoom: 13, paint: { "line-color": "#fff", "line-width": width(0.45), "line-dasharray": [2, 2] } }, under);
-      }
-    }
+    const order = { jr: 0, subway: 1, tram: 2 };
+    const lineFeatures = [...rails]
+      .sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9))
+      .map((r) => ({
+        type: "Feature",
+        properties: { name: r.name, color: r.color, kind: r.kind, k: K[r.kind] ?? 1 },
+        geometry: { type: "MultiLineString", coordinates: r.lines },
+      }));
+    map.addSource("rail", { type: "geojson", data: { type: "FeatureCollection", features: lineFeatures } });
+    map.addLayer(
+      {
+        id: "rail-line",
+        type: "line",
+        source: "rail",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 9, ["*", 1.3, ["get", "k"]], 11, ["*", 1.9, ["get", "k"]], 14, ["*", 2.6, ["get", "k"]], 18, ["*", 5.5, ["get", "k"]]],
+          "line-opacity": 1,
+        },
+      },
+      under
+    );
+    map.addLayer(
+      {
+        id: "rail-jr-dash",
+        type: "line",
+        source: "rail",
+        minzoom: 13,
+        filter: ["==", ["get", "kind"], "jr"],
+        paint: {
+          "line-color": "#fff",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.3 * 0.45, 11, 1.9 * 0.45, 14, 2.6 * 0.45, 18, 5.5 * 0.45],
+          "line-dasharray": [2, 2],
+        },
+      },
+      under
+    );
     // 駅：路線の色の点に白いふち。駅名は寄ったときだけ横に
     const stations = rails.flatMap((r) => (r.stations ?? []).map((s) => ({ type: "Feature", properties: { name: s.name, color: r.color }, geometry: { type: "Point", coordinates: s.at } })));
     map.addSource("rail-stations", { type: "geojson", data: { type: "FeatureCollection", features: stations } });
@@ -948,16 +1003,14 @@ window.GM_MAP = (D, L, { onActivate }) => {
       layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 16, 15], "text-anchor": "left", "text-offset": [0.6, 0], "text-optional": true },
       paint: { "text-color": "#1f2836", "text-halo-color": "#fff", "text-halo-width": 1.5 },
     });
-    for (const r of rails) {
-      map.addLayer({
-        id: `rail-${r.id}-name`,
-        type: "symbol",
-        source: `rail-${r.id}`,
-        minzoom: 12,
-        layout: { "symbol-placement": "line", "symbol-spacing": 420, "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-keep-upright": true },
-        paint: { "text-color": r.color, "text-halo-color": "#fff", "text-halo-width": 2 },
-      });
-    }
+    map.addLayer({
+      id: "rail-name",
+      type: "symbol",
+      source: "rail",
+      minzoom: 12,
+      layout: { "symbol-placement": "line", "symbol-spacing": 420, "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-keep-upright": true },
+      paint: { "text-color": ["get", "color"], "text-halo-color": "#fff", "text-halo-width": 2 },
+    });
   }
   // 地下街・地下通路（chika.js）：寄ったときだけ、薄い赤で。PLATEAU の床の形と OSM のモールは面、OSM の通路は幅のある帯（拡大率に合わせて実際の幅くらいに）。路線・地名より下
   function addChika(map) {
@@ -1003,12 +1056,16 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $osmTools.hidden = false;
   }
   let geo = null; // MapLibre の現在地（ボタンは隠し、帯の「現在地」から trigger で動かす）
-  // ＋・－を、これ以上拡大・縮小できないときは押せなくする
+  const $osmIn = $osmTools?.querySelector('[data-osm="in"]');
+  const $osmOut = $osmTools?.querySelector('[data-osm="out"]');
+  // ＋・－を、これ以上拡大・縮小できないときは押せなくする（要素はキャッシュし、変化時のみ更新）
   const markOsmZoom = () => {
-    if (!lmap || !$osmTools) return;
+    if (!lmap || !$osmIn || !$osmOut) return;
     const z = lmap.getZoom();
-    $osmTools.querySelector('[data-osm="in"]').disabled = z >= lmap.getMaxZoom() - 0.01;
-    $osmTools.querySelector('[data-osm="out"]').disabled = z <= lmap.getMinZoom() + 0.01;
+    const inDis = z >= lmap.getMaxZoom() - 0.01;
+    const outDis = z <= lmap.getMinZoom() + 0.01;
+    if ($osmIn.disabled !== inDis) $osmIn.disabled = inDis;
+    if ($osmOut.disabled !== outDis) $osmOut.disabled = outDis;
   };
   $osmTools?.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-osm]");
@@ -1154,7 +1211,13 @@ window.GM_MAP = (D, L, { onActivate }) => {
     let marker = null;
     // ▲の向きは、北からの向き（north）から地図を回した分（bearing）を引く
     let north = 0;
-    const aim = () => $dir.style.setProperty("rotate", `${(north - lmap.getBearing()).toFixed(0)}deg`);
+    let lastDeg = "";
+    const aim = () => {
+      const deg = `${(north - lmap.getBearing()).toFixed(0)}deg`;
+      if (deg === lastDeg) return;
+      lastDeg = deg;
+      $dir.style.setProperty("rotate", deg);
+    };
     lmap.on("rotate", aim);
     return () => {
       const now = parseAt() ?? nowJST();
@@ -1220,29 +1283,66 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const TURN = 375; // 0.3秒の0.8倍速
   let turning = 0;
   let straight = 0;
+  let straightAnchor = null; // アニメーション途中で止められたときに位置を確定するための基準 { p, sx, sy }
+  const stopStraight = () => {
+    if (!straight) return;
+    cancelAnimationFrame(straight);
+    straight = 0;
+    const a = straightAnchor;
+    straightAnchor = null;
+    liveUnit = 0;
+    $map.classList.remove("is-pinching");
+    sizeMap();
+    if (a) {
+      const to = scrollFor(a.p, a.sx, a.sy);
+      $map.scrollLeft = to.left;
+      $map.scrollTop = to.top;
+    }
+    markZoomBtns();
+  };
   // フロアを開き直したときは、傾きを戻す（90度ずつの向きは autoRot が決める）
   const unTilt = () => {
     cancelAnimationFrame(straight);
+    straight = 0;
+    straightAnchor = null;
     pinch = null;
+    liveUnit = 0;
     $map.classList.remove("is-pinching");
     tilt = 0;
   };
   function straighten() {
+    cancelAnimationFrame(glide);
+    stopStraight();
     const [sx, sy] = seenMid();
     const p = toMap(sx, sy);
+    const [cx, cy] = canvasMid();
     const from = tilt;
+    const u0 = unit;
+    liveUnit = u0;
+    $map.classList.add("is-pinching");
+    straightAnchor = { p, sx, sy };
     const t0 = performance.now();
     const step = (now) => {
       const k = behavior === "auto" ? 1 : Math.min(1, (now - t0) / TURN);
       tilt = from * Math.pow(1 - k, 3); // easeOutCubic
-      sizeMap();
-      const to = scrollFor(p, sx, sy);
-      $map.scrollLeft = to.left;
-      $map.scrollTop = to.top;
-      if (k < 1) straight = requestAnimationFrame(step);
-      else setZoom(zoom); // ボタンの状態を合わせる
+      unit = u0;
+      zoom = clampZoom(u0 / fitOf());
+      if (k < 1) {
+        placePlate(p, sx, sy, u0, cx, cy);
+        straight = requestAnimationFrame(step);
+      } else {
+        straight = 0;
+        straightAnchor = null;
+        liveUnit = 0;
+        $map.classList.remove("is-pinching");
+        tilt = 0;
+        sizeMap();
+        const to = scrollFor(p, sx, sy);
+        $map.scrollLeft = to.left;
+        $map.scrollTop = to.top;
+        markZoomBtns();
+      }
     };
-    cancelAnimationFrame(glide);
     anchored = false;
     straight = requestAnimationFrame(step);
   }
@@ -1252,9 +1352,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
   function fitAll() {
     if (turning) return; // 90度回している途中は、絵に変形がかかっていて位置を測れない
     cancelAnimationFrame(glide);
-    cancelAnimationFrame(straight);
+    stopStraight();
     pinch = null;
-    $map.classList.remove("is-pinching");
     anchored = false;
     const want = wantRot();
     const d0 = rot * 90 + tilt;
@@ -1263,18 +1362,31 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const [w1, h1] = want % 2 ? [fh, fw] : [fw, fh];
     const u0 = unit;
     const u1 = Math.min(innerW() / w1, innerH() / h1);
-    const p0 = toMap(...seenMid());
+    const [sx, sy] = seenMid();
+    const p0 = toMap(sx, sy);
+    let [cx, cy] = canvasMid();
+    liveUnit = u0;
+    $map.classList.add("is-pinching");
+    straightAnchor = { p: p0, sx, sy };
     const t0 = performance.now();
     const step = (now) => {
       const k = behavior === "auto" ? 1 : Math.min(1, (now - t0) / FIT);
       const e = 1 - Math.pow(1 - k, 3); // easeOutCubic
+      const prevRot = rot;
       twist(d0 + (d1 - d0) * e);
-      zoom = (u0 * Math.pow(u1 / u0, e)) / fitOf(); // 途中は 1倍より小さくなることがあるので、範囲に収めない
-      sizeMap();
-      const to = scrollFor([p0[0] * (1 - e), p0[1] * (1 - e)], ...seenMid());
-      $map.scrollLeft = to.left;
-      $map.scrollTop = to.top;
-      if (k < 1) return void (straight = requestAnimationFrame(step));
+      const u = (unit = u0 * Math.pow(u1 / u0, e));
+      zoom = u / fitOf(); // 途中は 1倍より小さくなることがあるので、範囲に収めない
+      const pCur = [p0[0] * (1 - e), p0[1] * (1 - e)];
+      straightAnchor = { p: pCur, sx, sy };
+      if (k < 1) {
+        if (rot !== prevRot) [cx, cy] = canvasMid();
+        placePlate(pCur, sx, sy, u, cx, cy);
+        return void (straight = requestAnimationFrame(step));
+      }
+      straight = 0;
+      straightAnchor = null;
+      liveUnit = 0;
+      $map.classList.remove("is-pinching");
       tilt = 0;
       setZoom(1);
       centerMid();
@@ -1283,7 +1395,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }
   function turnMap() {
     if (turning) return; // 回している途中は、絵に変形がかかっていて位置を測れない
-    cancelAnimationFrame(straight);
+    stopStraight();
     if (Math.abs(tilt) >= 0.5) return straighten();
     const r0 = $cv().getBoundingClientRect();
     const m = seenRect();

@@ -147,7 +147,7 @@ body { height: 100%; overflow: hidden; }
 .gm-mapbox.is-osm :is(.gm-map, .gm-zoom) { display: none; }
 .gm-osm__off { margin: auto; padding: 0 16px; font-size: .85rem; font-weight: 700; text-align: center; }
 /* ピン：カレンダーの会場の記号を、ブランドのグラデーションのしずく形に白抜きで。名前は右に吹き出し */
-.gm-pin { display: grid; place-items: center; width: 28px; height: 28px; }
+.gm-pin { display: grid; place-items: center; width: 28px; height: 28px; contain: layout style; }
 .gm-pin span {
   display: grid;
   place-items: center;
@@ -181,7 +181,7 @@ body { height: 100%; overflow: hidden; }
   box-shadow: 0 1px 4px rgb(79 69 143 / .3);
 }
 /* 雪ミク電車の現在位置：動く点なので、ピンではなく丸。ラベルは右 */
-.gm-train { width: 26px; height: 26px; }
+.gm-train { width: 26px; height: 26px; contain: layout style; }
 .gm-train span {
   display: grid;
   place-items: center;

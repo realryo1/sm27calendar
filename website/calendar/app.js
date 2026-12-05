@@ -195,7 +195,7 @@
         (v) => `<div class="tt-head-cell${off(v) ? " is-off" : ""}" data-l="${v.letter}"><div class="tt-head theme-${v.theme}">
           <span class="tt-head__letter">${v.letter}</span>
           <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.name)}">${headName(v)}</span>
-          <span class="tt-head__kind tt-head__kind--${v.fan ? "fan" : "official"}">${v.fan ? B.fan : B.official}</span>
+          <span class="tt-head__kind tt-head__kind--${v.fan ? "fan" : "official"}"><span class="tt-head__kind-text">${v.fan ? B.fan : B.official}</span></span>
         </div>${sorting ? visBtn(v) : ""}</div>`
       )
       .join("")}`;
@@ -342,7 +342,7 @@
     const end = toHour(e.end);
     const top = e.open ? toHour(e.open) : start;
     const openPart = e.open
-      ? `<span class="ev__open" style="height:${span(top, start)}">OPEN ${fmtTime(e, "open")}</span>`
+      ? `<span class="ev__open" style="height:${span(top, start)}"><span class="ev__open-text">OPEN ${fmtTime(e, "open")}</span></span>`
       : "";
     const waitPart = e.wait
       ? `<div class="ev-wait" data-wait="${e.id}" role="button" tabindex="0" style="top:${pos(toHour(e.wait.start))};height:calc(${span(toHour(e.wait.start), top)} + 10px)">
@@ -796,7 +796,7 @@
   // 拡大率 ky（縦）/ kx（横）を、開始時の大きさ base に掛けて適用。
   // 開始時に from（画面の座標）の下にあった内容が、anchor の位置に来るようにスクロール位置を補正する（ピンチは指の中点についてくる）
   function applyZoom(base, kx, ky, anchor, from = anchor, live = false) {
-    const rect = $scroll.getBoundingClientRect();
+    const rect = base.rect ?? $scroll.getBoundingClientRect();
     // 1時間の高さは偶数のpxに丸める（正時・30分の横線が小数pxにかかってにじみ、太さがそろわなくなるため）
     const hour = Math.round(clamp(base.hour * ky, ZOOM.hour) / 2) * 2;
     const col = clamp(base.col * kx, ZOOM.col);
@@ -828,9 +828,11 @@
     left: $scroll.scrollLeft,
     bodyTops: axes().map((a) => a.offsetTop),
     colLeft: $tt.querySelector(".tt-col").offsetLeft,
+    rect: $scroll.getBoundingClientRect(),
   });
 
-  // タッチのピンチ
+  // タッチのピンチ（ピンチ中はレイアウトを組み直さず $tt の transform のみでGPU拡大縮小し、
+  // 日付帯・会場見出し・時刻軸・カード内文字は逆変換で位置と縦横比を保ち、指を離したときに正確なレイアウトとスクロールへ確定する）
   let pinch = null;
   const spread = (t) => {
     const dx = Math.abs(t[0].clientX - t[1].clientX);
@@ -847,12 +849,62 @@
     return { wx: s.dx >= s.dy ? 1 : minor, wy: s.dy >= s.dx ? 1 : minor };
   };
   const logRange = (base, range) => [Math.log(range[0] / base), Math.log(range[1] / base)];
+  const paintPinch = () => {
+    if (!pinch) return;
+    pinch.raf = 0;
+    const { base, from, last, kx, ky, fixed, otherDays, heads, headTexts, axesList, unscale, unscaleY } = pinch;
+    const ox = base.left + from.x - base.rect.left;
+    const oy = base.top + from.y - base.rect.top;
+    const nx = base.left + last.x - base.rect.left;
+    const ny = base.top + last.y - base.rect.top;
+    const tx = nx - ox * kx;
+    const ty = ny - oy * ky;
+    const invX = 1 / kx;
+    const invY = 1 / ky;
+    $tt.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${kx}, ${ky})`;
+    for (const f of fixed) f.el.style.transform = `translate3d(${(f.x - tx) * invX - f.x}px, ${(f.y - ty) * invY - f.y}px, 0) scale(${invX}, ${invY})`;
+    for (const d of otherDays) d.el.style.transform = `translate3d(${(d.x - tx) * invX - d.x}px, 0, 0) scale(${invX}, ${invY})`;
+    for (const h of heads) h.el.style.transform = `translate3d(0, ${(h.y - ty) * invY - h.y}px, 0) scale(1, ${invY})`;
+    const sxHead = kx === 1 ? "" : `scaleX(${invX})`;
+    for (const el of headTexts) el.style.transform = sxHead;
+    for (const a of axesList) a.el.style.transform = `translate3d(${(a.x - tx) * invX - a.x}px, 0, 0) scale(${invX}, 1)`;
+    const invAll = `scale(${invX}, ${invY})`;
+    for (const el of unscale) el.style.transform = invAll;
+    const syAxis = ky === 1 ? "" : `scaleY(${invY})`;
+    for (const el of unscaleY) el.style.transform = syAxis;
+  };
   $scroll.addEventListener(
     "touchstart",
     (ev) => {
       if (mine(ev).length !== 2) return;
       const s = spread(mine(ev));
-      pinch = { prev: s, from: s, base: zoomBase(), lx: 0, ly: 0, raf: 0 };
+      const base = zoomBase();
+      const ttRect = $tt.getBoundingClientRect();
+      const localOf = (el) => {
+        const r = el.getBoundingClientRect();
+        return { el, x: r.left - ttRect.left, y: r.top - ttRect.top, top: r.top, bottom: r.bottom };
+      };
+      // 画面の上下に十分な余白を取った範囲の要素だけ逆変換の対象にする
+      const vTop = base.rect.top - base.rect.height;
+      const vBot = base.rect.bottom + base.rect.height;
+      const inView = (r) => r.bottom >= vTop && r.top <= vBot;
+      const dayEls = [...$tt.querySelectorAll(".tt-day")];
+      const fixedSet = new Set([
+        ...$tt.querySelectorAll(".tt-day-tools, .tt-corner, .tt-day--top"),
+        ...(dayEls[shownChip] ? [dayEls[shownChip]] : []),
+      ]);
+      const fixed = [...fixedSet].map(localOf);
+      const otherDays = dayEls.filter((el) => !fixedSet.has(el)).map(localOf).filter(inView);
+      const heads = [...$tt.querySelectorAll(".tt-head-cell")].map(localOf);
+      const headTexts = [...$tt.querySelectorAll(".tt-head__letter, .tt-head__name, .tt-head__kind-text")];
+      const axesList = [...$tt.querySelectorAll(".tt-axis")].map(localOf).filter(inView);
+      const unscale = [...$tt.querySelectorAll(".ev__inner, .ev__open-text, .ev-wait__label, .ev-mark__label, .ev__last-label")].filter((el) => inView(el.getBoundingClientRect()));
+      const unscaleY = axesList.flatMap((a) => [...a.el.querySelectorAll(".tt-axis__h")]);
+      const cols = heads.length || 1;
+      // 1fr で画面幅いっぱいに広がっている列はそれ以上縮まないため、下限を実幅に合わせて離したときの跳ね返りを防ぐ
+      const minCol = Math.max(ZOOM.col[0], Math.min(base.col, (base.rect.width - base.colLeft - 5 * cols) / cols));
+      pinch = { prev: s, from: s, last: s, base, minCol, lx: 0, ly: 0, kx: 1, ky: 1, raf: 0, fixed, otherDays, heads, headTexts, axesList, unscale, unscaleY };
+      $tt.classList.add("is-pinching");
     },
     { passive: true }
   );
@@ -866,26 +918,39 @@
       if (pinch.prev.d >= 20 && now.d >= 20) {
         const dl = Math.log(now.d / pinch.prev.d);
         const { wx, wy } = axisWeights(now);
-        const [xlo, xhi] = logRange(pinch.base.col, ZOOM.col);
+        const [xlo, xhi] = logRange(pinch.base.col, [pinch.minCol, ZOOM.col[1]]);
         const [ylo, yhi] = logRange(pinch.base.hour, ZOOM.hour);
         // 上限・下限に当たった分は溜めない（戻すとすぐ動き出す）
         pinch.lx = Math.min(xhi, Math.max(xlo, pinch.lx + dl * wx));
         pinch.ly = Math.min(yhi, Math.max(ylo, pinch.ly + dl * wy));
         pinch.prev = now;
       } else if (now.d >= 20) pinch.prev = now;
-      const kx = Math.exp(pinch.lx);
-      const ky = Math.exp(pinch.ly);
-      cancelAnimationFrame(pinch.raf);
-      const { base, from } = pinch;
-      pinch.raf = requestAnimationFrame(() => applyZoom(base, kx, ky, now, from, true));
+      pinch.kx = Math.exp(pinch.lx);
+      pinch.ky = Math.exp(pinch.ly);
+      pinch.last = now;
+      if (!pinch.raf) pinch.raf = requestAnimationFrame(paintPinch);
     },
     { passive: false }
   );
   const endPinch = (ev) => {
     if (!pinch || mine(ev).length >= 2) return;
+    cancelAnimationFrame(pinch.raf);
+    const p = pinch;
     pinch = null;
-    requestAnimationFrame(fitEvents); // ピンチの途中で省いた、予定カードの収まりを測る（最後のコマを描いた後に）
-    updateActiveChip();
+    for (const f of p.fixed) f.el.style.transform = "";
+    for (const d of p.otherDays) d.el.style.transform = "";
+    for (const h of p.heads) h.el.style.transform = "";
+    for (const el of p.headTexts) el.style.transform = "";
+    for (const a of p.axesList) a.el.style.transform = "";
+    for (const el of p.unscale) el.style.transform = "";
+    for (const el of p.unscaleY) el.style.transform = "";
+    $tt.style.transform = "";
+    $tt.classList.remove("is-pinching");
+    applyZoom(p.base, p.kx, p.ky, p.last, p.from, true);
+    requestAnimationFrame(() => {
+      fitEvents(); // ピンチの途中で省いた、予定カードの収まりを測る（確定フレームを描いた後に）
+      updateActiveChip();
+    });
   };
   $scroll.addEventListener("touchend", endPinch);
   $scroll.addEventListener("touchcancel", endPinch);

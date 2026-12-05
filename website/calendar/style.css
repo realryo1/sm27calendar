@@ -42,6 +42,7 @@
   height: 100svh;
   padding: 0;
   background: var(--col-paper);
+  contain: layout style;
 }
 @media (max-width: 640px) {
   /* 上左右の余白をなくし、表を画面いっぱいに使う（パンチホール・ノッチの分だけは白地のまま空ける） */
@@ -260,6 +261,16 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   min-width: min-content;
   background: var(--col-paper);
 }
+/* ピンチ中はレイアウトを組み直さず、表全体をGPUのtransformで拡大縮小し、ヘッダー・時刻軸・文字は逆変換で位置と比率を保つ */
+.tt.is-pinching {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.tt.is-pinching .ev { overflow: hidden; }
+.tt.is-pinching .ev__inner { transform-origin: center top; }
+.tt.is-pinching :is(.ev__open-text, .ev-wait__label, .ev-mark__label, .ev__last-label, .tt-axis__h, .tt-head__kind-text) { transform-origin: center center; }
+.tt.is-pinching :is(.tt-day, .tt-day-tools, .tt-corner, .tt-head-cell, .tt-axis) { transform-origin: 0 0; }
+.tt.is-pinching :is(.tt-head__letter, .tt-head__name) { transform-origin: left center; }
 
 .tt-corner {
   grid-row: 2;
