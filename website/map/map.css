@@ -167,7 +167,7 @@ body { height: 100%; overflow: hidden; }
   position: absolute;
   left: 100%;
   top: 50%;
-  translate: 0 -50%;
+  translate: 0 calc(-50% + var(--dy, 0px));
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 999px;
@@ -209,8 +209,7 @@ body { height: 100%; overflow: hidden; }
 /* 運行していないとき（お休み中）：▲は出さず、丸を灰色にする */
 .gm-train.is-rest .gm-train__dir { display: none; }
 .gm-train.is-rest span { background: var(--col-ink-secondary, #8b8aa0); }
-/* ラベルは左に出す（右は会場のピンの名前と重なりやすい） */
-.gm-osm .gm-train__label { left: auto; right: 100%; margin: 0 6px 0 0; color: var(--c-dark, var(--col-ink-primary)); }
+.gm-osm .gm-train__label { color: var(--c-dark, var(--col-ink-primary)); }
 /* 地図の保存の設定（offline.js）。開くボタンはマップの下の帯（会場マップの拡大・縮小ボタンの場所・同じ形）に、周辺の地図のタブのときだけ出す。
    dialog の見た目はほしいものリストのウィンドウ（../goods/list.css の .gm-wishlist）に寄せる */
 .gm-osmtools { display: none; flex: none; gap: 4px; margin-left: auto; }

@@ -1303,9 +1303,10 @@ window.GM_MAP = (D, L, { onActivate }) => {
       addChika(lmap);
       addRail(lmap);
     });
-    // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所
+    // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所。近いピンどうしで文字が重なるときは labelY（px）で文字だけ上下にずらす
     for (const p of D.osm.pins ?? []) {
-      const el = Object.assign(document.createElement("div"), { className: "gm-pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="gm-pin__label">${esc(p.name)}</em>` });
+      const dy = p.labelY ? ` style="--dy:${p.labelY}px"` : "";
+      const el = Object.assign(document.createElement("div"), { className: "gm-pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="gm-pin__label"${dy}>${esc(p.name)}</em>` });
       new ML.Marker({ element: el, anchor: "top-left", offset: [-14, -34] }).setLngLat([p.at[1], p.at[0]]).addTo(lmap);
     }
     new ResizeObserver(() => {
@@ -1348,7 +1349,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     };
     // 場所を決まった点で示すピンではなく、動いている現在位置の見た目（まわりに広がる輪と、市電の絵）
     const tram = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 11 4H7a2 2 0 0 0-2 2v9a3 3 0 0 0 2 2.8L5.5 20h2l1-1.5h7l1 1.5h2L17 17.8A3 3 0 0 0 19 15V6a2 2 0 0 0-2-2h-4zM7 7h10v4H7zm2 6.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4m6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4"/></svg>`;
-    const name = "雪ミク電車はこのあたりを走行中";
+    const name = "雪ミク電車はこのあたり";
     const el = Object.assign(document.createElement("div"), { className: "gm-train", title: name, innerHTML: `<span class="theme-indigo">${tram}</span><i class="gm-train__dir theme-indigo"></i><em class="gm-pin__label gm-train__label">${name}</em>` });
     const $dir = el.querySelector(".gm-train__dir");
     const $label = el.querySelector(".gm-train__label");
