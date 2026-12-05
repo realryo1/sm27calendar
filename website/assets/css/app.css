@@ -5,14 +5,16 @@
 /* 枠はスクロールしない（スクロールはカレンダーと切り替え先の iframe の中） */
 html, body { height: 100%; overflow: hidden; }
 
-/* カレンダー（calendar/）。画面いっぱいに広げ、サイドバー・下のバーはその上に重ねる（カレンダーの中で、バーの分を空けている） */
+/* カレンダー（calendar/）。画面いっぱいに広げ、サイドバー・下のバーはその上に重ねる（カレンダーの中で、バーの分を空けている）。
+   --view-b は、Android のアプリ内ブラウザで下のバーが上にずれた分（nav.js）。下をその分縮める */
 .app-home {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   z-index: 0;
   display: block;
   width: 100%;
-  height: 100%;
+  height: calc(100% - var(--view-b, 0px));
   border: 0;
 }
 
@@ -48,7 +50,7 @@ html, body { height: 100%; overflow: hidden; }
 .app-view {
   position: fixed;
   z-index: 25;
-  inset: 0;
+  inset: 0 0 var(--view-b, 0px); /* --view-b は .app-home と同じ */
   padding-left: var(--nav-w); /* バーの裏まで広げ、バーの右端で背景が途切れないようにする */
   background:
     radial-gradient(circle at 10% 0%, var(--col-primary-light) 0, transparent 40%),
@@ -132,7 +134,7 @@ html, body { height: 100%; overflow: hidden; }
   .app-nav .day-nav { display: none; }
   .has-nav .install { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); width: auto; bottom: calc(var(--nav-h) + var(--glass-h) + var(--glass-gap)); } /* 日付のバーのすぐ上（「二本指で〜」の案内には重ねる） */
   /* マップ・運行情報も画面の下端まで出し、下のバーを重ねる（向こうのページは ?embed=1 で下に余白を足す） */
-  .app-view { inset: 0; }
+  .app-view { inset: 0 0 var(--view-b, 0px); }
 }
 /* 縦・横に余裕のあるスマホ（nav.css と同じ条件）：バーが高くなるのに合わせてアイコンと文字も大きくする */
 @media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
@@ -154,7 +156,7 @@ html, body { height: 100%; overflow: hidden; }
   .has-nav .install { bottom: calc(var(--nav-h) + var(--gap)); }
   /* マップ・運行情報もバーの帯の上まで。ただし向こうのページの下の隙間（2カラムで --gap。カレンダーの .board と同じ）は帯の裏に入れ、
      内容の下端を時間割の下端とそろえる */
-  .app-view { inset: 0 0 calc(var(--nav-h) - var(--gap)) 0; }
+  .app-view { inset: 0 0 calc(var(--nav-h) - var(--gap) + var(--view-b, 0px)) 0; }
 }
 /* 切り替えボタン（ガラスのバーの中。ガラスのバーの共通部分は base.css、向きは nav.css）。選んでいるボタンは塗らず、文字の色と板で示す */
 .glass-bar .app-nav__item { border-radius: calc(var(--glass-radius) - 4px); }

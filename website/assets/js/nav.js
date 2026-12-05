@@ -111,6 +111,23 @@
   const syncExt = () => extFrames.forEach((x) => sendInset(...x));
   window.addEventListener("resize", syncExt);
   if (TT_UTIL.file) watchInset($home, msgOrigin, true);
+  // Android のアプリ内ブラウザ（WebView。X など）は、下に重ねた自分の UI（投稿のシートなど）を上げ下げしても、ページの高さを変えず resize も来ない。
+  // 下に付けたもの（bottom: 0 の .app-nav）だけが上にずれ、上下いっぱいの iframe（カレンダー・マップ・運行情報）の中は気づけない。
+  // そこで下のバーの実際の下端を測り、ずれた分（--view-b）だけ iframe の下を縮める（app.css）。イベントが来ないので、見えている間は測り続ける
+  if (/; wv\)/.test(navigator.userAgent)) {
+    let viewB = 0;
+    const measure = () => {
+      if (document.hidden) return;
+      const bottomBar = getComputedStyle(document.documentElement).getPropertyValue("--nav-w").trim() === "0px"; // 下に横のバーがあるとき（縦のバーは上に付く）
+      const b = bottomBar ? Math.round(innerHeight - $nav.getBoundingClientRect().bottom) : 0;
+      const next = b >= 2 ? b : 0;
+      if (next === viewB) return;
+      viewB = next;
+      document.documentElement.style.setProperty("--view-b", `${viewB}px`);
+      syncExt();
+    };
+    setInterval(measure, 300);
+  }
   // 外部URLのページ（運行情報など）は、オフラインだと向こうを読めず、ブラウザの「開けない」の絵が枠に出てしまうので、
   // オフラインのときは iframe を入れず「オフラインのため…」と出す（OpenStreetMap の地図と同じ。map/map.js の fillOsm）。
   // オンラインに戻ったら、次に表示するときに iframe を入れる（online の時点で残っている枠も入れる）
