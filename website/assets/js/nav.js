@@ -101,7 +101,8 @@
     const cs = getComputedStyle(document.documentElement);
     const navH = cs.getPropertyValue("--nav-w").trim() === "0px" ? Math.round(Math.max(0, f.getBoundingClientRect().bottom - $nav.getBoundingClientRect().top)) : 0;
     const safe = withSafe ? Object.fromEntries(["--safe-t", "--safe-r", "--safe-b", "--safe-l"].map((k) => [k, cs.getPropertyValue(k)])) : undefined;
-    f.contentWindow?.postMessage({ sm27: "embed", navH, safe }, origin);
+    const theme = window.SM27_THEME?.get?.();
+    f.contentWindow?.postMessage({ sm27: "embed", navH, safe, theme }, origin);
   };
   const watchInset = (f, origin, withSafe) => {
     extFrames.push([f, origin, withSafe]);
@@ -110,6 +111,7 @@
   };
   const syncExt = () => extFrames.forEach((x) => sendInset(...x));
   window.addEventListener("resize", syncExt);
+  window.addEventListener("sm27-theme", syncExt);
   if (TT_UTIL.file) watchInset($home, msgOrigin, true);
   // Android のアプリ内ブラウザ（WebView。X など）は、下に重ねた自分の UI（投稿のシートなど）を上げ下げしても、ページの高さを変えず resize も来ない。
   // 下に付けたもの（bottom: 0 の .app-nav）だけが上にずれ、上下いっぱいの iframe（カレンダー・マップ・運行情報）の中は気づけない。
