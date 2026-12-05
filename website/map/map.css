@@ -323,6 +323,31 @@ body { height: 100%; overflow: hidden; }
   .gm { padding: 0; }
   .gm-sec--map { margin: 0; border-radius: 0; box-shadow: none; }
   .gm-mapbox { border-radius: 0; }
+  /* 画面上端（ステータスバー裏）のグラデーションぼかし（--safe-t が 0px の環境では高さ 0 になり出ない）。
+     弱め・広め（::before）と強め・狭め（::after）の2層で滑らかにぼかす */
+  .gm-mapbox::before,
+  .gm-mapbox::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .gm-mapbox::before {
+    height: calc(var(--safe-t) * 1.75);
+    background: linear-gradient(to bottom, var(--gm-top-tint, rgb(255 255 255 / .3)), transparent);
+    -webkit-backdrop-filter: blur(2.5px);
+    backdrop-filter: blur(2.5px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+  .gm-mapbox::after {
+    height: calc(var(--safe-t) * 1.25);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  }
   .gm-maptools { gap: 6px 8px; padding: 0 var(--gap); }
 }
 
@@ -624,3 +649,4 @@ body { height: 100%; overflow: hidden; }
 :where(html[data-theme="dark"]) .gm-image { filter: url(#gmDarkImg); }
 :where(html[data-theme="dark"]) .gm-pending { background: rgb(28 24 48 / .88); }
 :where(html[data-theme="dark"]) .gm-credit { background: rgb(28 24 48 / .88); }
+:where(html[data-theme="dark"]) .gm-mapbox { --gm-top-tint: rgb(20 24 38 / .3); }
