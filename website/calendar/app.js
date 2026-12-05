@@ -852,7 +852,7 @@
   const paintPinch = () => {
     if (!pinch) return;
     pinch.raf = 0;
-    const { base, from, last, kx, ky, fixed, otherDays, heads, headTexts, axesList, unscale, unscaleY } = pinch;
+    const { base, from, last, kx, ky, fixed, otherDays, heads, headTexts, axesList, axisNums, unscale } = pinch;
     const ox = base.left + from.x - base.rect.left;
     const oy = base.top + from.y - base.rect.top;
     const nx = base.left + last.x - base.rect.left;
@@ -871,13 +871,13 @@
       for (const el of headTexts) el.style.transform = sxHead;
     }
     for (const a of axesList) a.el.style.transform = `translate3d(${(a.x - tx) * invX - a.x}px, 0, 0) scale(${invX}, 1)`;
-    const invAll = `scale(${invX}, ${invY})`;
-    for (const el of unscale) el.style.transform = invAll;
     const syAxis = ky === 1 ? "" : `scaleY(${invY})`;
     if (syAxis !== pinch.lastSyAxis) {
       pinch.lastSyAxis = syAxis;
-      for (const el of unscaleY) el.style.transform = syAxis;
+      for (const el of axisNums) el.style.transform = syAxis;
     }
+    const invAll = `scale(${invX}, ${invY})`;
+    for (const el of unscale) el.style.transform = invAll;
   };
   $scroll.addEventListener(
     "touchstart",
@@ -888,40 +888,34 @@
       const ttRect = $tt.getBoundingClientRect();
       const localOf = (el) => {
         const r = el.getBoundingClientRect();
-        return { el, x: r.left - ttRect.left, y: r.top - ttRect.top, top: r.top, bottom: r.bottom };
+        return { el, x: r.left - ttRect.left, y: r.top - ttRect.top, top: r.top, bottom: r.bottom, left: r.left, right: r.right };
       };
-      // 画面の上下左右マージン内にある要素だけ逆変換の対象にし、完全に画面外の列・時刻軸はピンチ中描画を省く
-      const vTop = base.rect.top - 120;
-      const vBot = base.rect.bottom + 120;
-      const vLeft = base.rect.left - base.rect.width * 0.5;
-      const vRight = base.rect.right + base.rect.width * 0.5;
+      // 画面に見えている最小限の要素だけ逆変換＋独立コンポジタレイヤー化し、親レイヤー（.tt）の再ペイント・再ラスタライズを防ぐ
+      const vTop = base.rect.top - 80;
+      const vBot = base.rect.bottom + 80;
+      const vLeft = base.rect.left - 80;
+      const vRight = base.rect.right + 80;
       const inViewY = (r) => r.bottom >= vTop && r.top <= vBot;
       const inView = (r) => inViewY(r) && r.right >= vLeft && r.left <= vRight;
       const dayEls = [...$tt.querySelectorAll(".tt-day")];
       const fixedSet = new Set([
-        ...$tt.querySelectorAll(".tt-day-tools, .tt-corner, .tt-day--top"),
+        ...$tt.querySelectorAll(".tt-day-tools, .tt-day--top"),
         ...(dayEls[shownChip] ? [dayEls[shownChip]] : []),
       ]);
       const fixed = [...fixedSet].map(localOf);
-      const otherDaysAll = dayEls.filter((el) => !fixedSet.has(el)).map(localOf);
-      const otherDays = otherDaysAll.filter(inViewY);
-      const heads = [...$tt.querySelectorAll(".tt-head-cell")].map(localOf).filter((h) => h.x + base.col >= base.left - base.rect.width * 0.5 && h.x <= base.left + base.rect.width * 1.5);
+      const otherDays = dayEls.filter((el) => !fixedSet.has(el)).map(localOf).filter(inViewY);
+      const heads = [...$tt.querySelectorAll(".tt-head-cell")].map(localOf).filter((h) => h.right >= vLeft && h.left <= vRight);
       const headTexts = heads.flatMap((h) => [...h.el.querySelectorAll(".tt-head__letter, .tt-head__name, .tt-head__kind-text")]);
-      const axesAll = [...$tt.querySelectorAll(".tt-axis")].map(localOf);
-      const axesList = axesAll.filter(inViewY);
-      const colAll = [...$tt.querySelectorAll(".tt-col")];
-      const offEls = [
-        ...otherDaysAll.filter((d) => !inViewY(d)).map((d) => d.el),
-        ...axesAll.filter((a) => !inViewY(a)).map((a) => a.el),
-        ...colAll.filter((el) => !inViewY(el.getBoundingClientRect())),
-      ];
-      const unscale = [...$tt.querySelectorAll(".ev__inner, .ev__open-text, .ev-wait__label, .ev-mark__label, .ev__last-label")].filter((el) => inView(el.getBoundingClientRect()));
-      const unscaleY = axesList.flatMap((a) => [...a.el.querySelectorAll(".tt-axis__h")]).filter((el) => inViewY(el.getBoundingClientRect()));
-      for (const el of offEls) el.classList.add("is-pinch-off");
-      const cols = heads.length || 1;
+      const axesList = [...$tt.querySelectorAll(".tt-axis")].map(localOf).filter(inViewY);
+      const axisNums = axesList.flatMap((a) => [...a.el.querySelectorAll(".tt-axis__h")]).filter((el) => inViewY(el.getBoundingClientRect()));
+      const unscale = [...$tt.querySelectorAll(".ev__inner")].filter((el) => inView(el.getBoundingClientRect()));
+      // 毎フレーム transform を書く要素すべてに will-change: transform を付け、親 .tt の Paint を起こさない
+      const layers = [...fixed.map((f) => f.el), ...otherDays.map((d) => d.el), ...heads.map((h) => h.el), ...headTexts, ...axesList.map((a) => a.el), ...axisNums, ...unscale];
+      for (const el of layers) el.style.willChange = "transform";
+      const cols = $tt.querySelectorAll(".tt-head-cell").length || 1;
       // 1fr で画面幅いっぱいに広がっている列はそれ以上縮まないため、下限を実幅に合わせて離したときの跳ね返りを防ぐ
       const minCol = Math.max(ZOOM.col[0], Math.min(base.col, (base.rect.width - base.colLeft - 5 * cols) / cols));
-      pinch = { prev: s, from: s, last: s, base, minCol, lx: 0, ly: 0, kx: 1, ky: 1, raf: 0, fixed, otherDays, heads, headTexts, axesList, unscale, unscaleY, offEls, lastSxHead: "", lastSyAxis: "" };
+      pinch = { prev: s, from: s, last: s, base, minCol, lx: 0, ly: 0, kx: 1, ky: 1, raf: 0, fixed, otherDays, heads, headTexts, axesList, axisNums, unscale, layers, lastSxHead: "", lastSyAxis: "" };
       $tt.classList.add("is-pinching");
     },
     { passive: true }
@@ -955,14 +949,10 @@
     cancelAnimationFrame(pinch.raf);
     const p = pinch;
     pinch = null;
-    for (const f of p.fixed) f.el.style.transform = "";
-    for (const d of p.otherDays) d.el.style.transform = "";
-    for (const h of p.heads) h.el.style.transform = "";
-    for (const el of p.headTexts) el.style.transform = "";
-    for (const a of p.axesList) a.el.style.transform = "";
-    for (const el of p.unscale) el.style.transform = "";
-    for (const el of p.unscaleY) el.style.transform = "";
-    for (const el of p.offEls) el.classList.remove("is-pinch-off");
+    for (const el of p.layers) {
+      el.style.transform = "";
+      el.style.willChange = "";
+    }
     $tt.style.transform = "";
     $tt.classList.remove("is-pinching");
     applyZoom(p.base, p.kx, p.ky, p.last, p.from, true);

@@ -266,7 +266,6 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   transform-origin: 0 0;
   will-change: transform;
 }
-.tt.is-pinching .is-pinch-off { content-visibility: hidden; }
 .tt.is-pinching .ev { overflow: hidden; }
 .tt.is-pinching .ev__inner { transform-origin: center top; }
 .tt.is-pinching :is(.ev__open-text, .ev-wait__label, .ev-mark__label, .ev__last-label, .tt-axis__h, .tt-head__kind-text) { transform-origin: center center; }
