@@ -66,6 +66,17 @@
 @media (display-mode: fullscreen) {
   :root { --safe-b: max(env(safe-area-inset-bottom, 0px), 16px); }
 }
+/* 左に縦のバーを出す幅（1024px以上。iPad・PC）は、下の端の隙間を左右と同じ --gap にそろえる（iPad のホームバーは細く、時間割・マップの枠の下端に少しかかるだけ）。
+   中の iframe は embed.js でこの値を受け継ぐ */
+@media (min-width: 1024px) {
+  :root { --safe-b: 0px; }
+}
+/* 2カラム以上の上の隙間（枠の縦バー・時間割・会場一覧・グッズ・マップの上端）。ステータスバーがあるときはそのすぐ下に付け、間に --gap を足さない。
+   中の iframe は embed.js で受け継いだ --safe-t から同じ値になる */
+:root { --pad-t: max(var(--gap), var(--safe-t)); }
+@media (min-width: 641px) and (max-height: 500px) {
+  :root { --pad-t: max(calc(var(--gap) / 2), var(--safe-t)); } /* 画面が低いときは上下の隙間を半分に */
+}
 /* X の内蔵ブラウザ（iPhone）は、ステータスバーの下から表示するのに、上の安全な余白も報告する（二重に空く。index.html が付ける。中の iframe は embed.js で受け継ぐ） */
 .is-x-ios { --safe-t: 0px; }
 /* 縦・横に余裕のあるスマホ（iPhone 16・Pixel など。SE の 375×667 は除く）は、
@@ -140,7 +151,9 @@ html[data-theme="dark"] {
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; background-color: var(--col-paper); } /* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める。背景色は iOS Safari のステータスバー色サンプリング安定化のため不透明にする */
+/* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める。背景色は iOS Safari のステータスバー色サンプリング安定化のため不透明にする。
+   地の色は html に持たせ、body は透明にする（html に背景があると body の背景はキャンバスに回らず、body::before のぼかしの上に塗られて隠すため） */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; background-color: var(--col-secondary-lighter); }
 html { scrollbar-width: none; } /* ページ全体のスクロールバーは、画面の幅によらず出さない（ホイール・タッチ・キーではスクロールできる） */
 html::-webkit-scrollbar { display: none; }
 @media (min-width: 641px) { html [data-touch-pan] { touch-action: none; } } /* 2カラムの列：1本指の動きは util.js の touchPan が受けて、列ごとに独立してスクロールさせる（標準のスクロールは同時に1か所しか動かない） */
@@ -155,14 +168,15 @@ body {
   letter-spacing: .04em;
   font-feature-settings: "palt";
   color: var(--col-ink);
-  background: var(--col-secondary-lighter);
   min-height: 100vh;
 }
-/* 背景のぼかしは画面に固定した別のレイヤーに描く（background-attachment: fixed だと、スクロールや持ち手のドラッグのたびに画面全体を描き直すため） */
+/* 背景のぼかしは画面に固定した別のレイヤーに描く（background-attachment: fixed だと、スクロールや持ち手のドラッグのたびに画面全体を描き直すため）。
+   枠の中で左上からずれた iframe（PCの縦バーの右のグッズ・マップ）は、ずれた分（--frame-x/y。embed.js）だけ左上へ広げ、
+   枠の .app-view（バーの裏）と同じ位置・大きさのぼかしにして、バーの右端で段差が出ないようにする */
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: calc(-1 * var(--frame-y, 0px)) 0 0 calc(-1 * var(--frame-x, 0px));
   z-index: -1;
   background:
     radial-gradient(circle at 10% 0%, var(--col-primary-light) 0, transparent 40%),

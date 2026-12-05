@@ -100,7 +100,8 @@
   const sendInset = (f, origin, withSafe) => {
     const cs = getComputedStyle(document.documentElement);
     const navH = cs.getPropertyValue("--nav-w").trim() === "0px" ? Math.round(Math.max(0, f.getBoundingClientRect().bottom - $nav.getBoundingClientRect().top)) : 0;
-    const safe = withSafe ? Object.fromEntries(["--safe-t", "--safe-r", "--safe-b", "--safe-l"].map((k) => [k, cs.getPropertyValue(k)])) : undefined;
+    const r = f.getBoundingClientRect();
+    const safe = withSafe ? { ...Object.fromEntries(["--safe-t", "--safe-r", "--safe-b", "--safe-l"].map((k) => [k, cs.getPropertyValue(k)])), "--frame-x": `${Math.round(r.left)}px`, "--frame-y": `${Math.round(r.top)}px` } : undefined;
     const theme = window.SM27_THEME?.get?.();
     f.contentWindow?.postMessage({ sm27: "embed", navH, safe, theme }, origin);
   };

@@ -16,7 +16,8 @@ if (new URLSearchParams(location.search).has("embed")) {
       // 全画面のマップがバーの上で止まるのに使う。下にバーが無いPCの縦バーのときは 0
       const bar = parent.document.querySelector(".app-nav");
       const over = bar && cs.getPropertyValue("--nav-w").trim() === "0px" ? Math.max(0, frameElement.getBoundingClientRect().bottom - bar.getBoundingClientRect().top) : 0;
-      apply(Object.fromEntries(["--safe-t", "--safe-r", "--safe-b", "--safe-l"].map((k) => [k, cs.getPropertyValue(k)])), over);
+      const r = frameElement.getBoundingClientRect(); // 枠の中での位置（base.css の body::before のぼかしを枠の背景にそろえる）
+      apply({ ...Object.fromEntries(["--safe-t", "--safe-r", "--safe-b", "--safe-l"].map((k) => [k, cs.getPropertyValue(k)])), "--frame-x": `${Math.round(r.left)}px`, "--frame-y": `${Math.round(r.top)}px` }, over);
     } catch {}
   };
   sync();

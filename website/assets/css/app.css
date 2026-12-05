@@ -16,7 +16,7 @@ html, body { height: 100%; overflow: hidden; }
   width: 100%;
   height: calc(100% - var(--view-b, 0px));
   border: 0;
-  background: var(--col-paper);
+  background: var(--col-secondary-lighter);
 }
 
 .app-nav__item {
@@ -95,7 +95,7 @@ html, body { height: 100%; overflow: hidden; }
     gap: var(--gap);
     width: calc(var(--nav-w) + var(--gap));
     max-height: 100dvh;
-    padding: calc(var(--gap) + var(--safe-t)) var(--gap) calc(var(--gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l));
+    padding: var(--pad-t) var(--gap) calc(var(--gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l));
     overflow-y: auto;
     scrollbar-width: none;
     pointer-events: none; /* 右の余白（時間割の上）は押せるように */
@@ -107,7 +107,7 @@ html, body { height: 100%; overflow: hidden; }
   .app-nav__icon { width: 24px; height: 24px; }
 }
 @media (min-width: 1024px) and (max-height: 500px) {
-  .app-nav { padding-top: calc(var(--gap) / 2 + var(--safe-t)); padding-bottom: calc(var(--gap) / 2 + var(--safe-b)); }
+  .app-nav { padding-top: var(--pad-t); padding-bottom: calc(var(--gap) / 2 + var(--safe-b)); }
 }
 /* 下に横のバー（スマホと、幅が1023px以下の2カラム）で共通 */
 @media (max-width: 1023px) {
