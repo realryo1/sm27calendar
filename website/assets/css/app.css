@@ -65,10 +65,12 @@ html, body { height: 100%; overflow: hidden; }
 /* 外部ページ（運行情報など、embed.js で親の安全な余白を同期できない iframe）は、親側でパンチホール・ノッチを避ける。
    背景のぼかしは向こうが、ずれた分（nav.js の sendInset が送る frame）だけ外へ広げてこちらにそろえる */
 .app-view--ext { padding: var(--safe-t) var(--safe-r) 0 max(var(--nav-w), var(--safe-l)); }
-/* 2カラム以上は向こうが上に --gap を空けるので、その分を差し引き、上端を --pad-t（base.css。縦バー・カレンダーと同じ）にそろえる */
+/* 2カラム以上は画面の上端から出し（右の列のスクロールが画面の端まで流れるように）、上の隙間は向こうが空ける（nav.js の sendInset が送る padT。base.css の --pad-t） */
 @media (min-width: 641px) {
-  .app-view--ext { padding-top: max(0px, calc(var(--pad-t) - var(--gap))); }
+  .app-view--ext { padding-top: 0; }
 }
+/* --pad-t を px で測る（nav.js） */
+.app-pad-probe { position: fixed; top: 0; left: 0; width: 0; height: var(--pad-t); visibility: hidden; pointer-events: none; }
 .app-view.is-open { z-index: 26; visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .18s; }
 /* 次の表示がフェードインし終わるまで、不透明のまま下に残る（nav.js） */
 .app-view.is-behind { transition: opacity 0s .18s, visibility 0s .18s; }

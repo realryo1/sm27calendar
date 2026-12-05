@@ -97,6 +97,7 @@
   // スマホで下のバーに重なる高さを postMessage で伝える（向こうが受け取らなくても無害）。
   // パッケージ版（file://）では、中のページ（カレンダー・マップ・グッズ）もこちらを読めないので、安全な余白（--safe-*）もつけて送る（embed.js が受け取る）
   const extFrames = []; // [iframe, 宛先, 安全な余白も送るか]
+  let padProbe;
   const sendInset = (f, origin, withSafe) => {
     const cs = getComputedStyle(document.documentElement);
     const navH = cs.getPropertyValue("--nav-w").trim() === "0px" ? Math.round(Math.max(0, f.getBoundingClientRect().bottom - $nav.getBoundingClientRect().top)) : 0;
@@ -106,7 +107,10 @@
     // 枠（.app-view）の中での iframe のずれ。向こうが背景のぼかしを枠の背景（app.css）にそろえるのに使う
     const p = f.parentElement.getBoundingClientRect();
     const frame = { t: Math.round(r.top - p.top), r: Math.round(p.right - r.right), l: Math.round(r.left - p.left) };
-    f.contentWindow?.postMessage({ sm27: "embed", navH, safe, theme, frame }, origin);
+    // 2カラム以上の上の隙間（base.css の --pad-t。縦バー・カレンダーの上端）。向こうが上端をそろえるのに使う
+    if (!padProbe) document.body.append(padProbe = Object.assign(document.createElement("div"), { className: "app-pad-probe" }));
+    const padT = Math.round(padProbe.getBoundingClientRect().height);
+    f.contentWindow?.postMessage({ sm27: "embed", navH, safe, theme, frame, padT }, origin);
   };
   const watchInset = (f, origin, withSafe) => {
     extFrames.push([f, origin, withSafe]);
