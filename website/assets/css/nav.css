@@ -35,7 +35,7 @@
   font-size: .78rem;
   line-height: 1.2;
   letter-spacing: 0;
-  color: var(--col-paper);
+  color: var(--col-on-accent);
 }
 .day-chip--train .day-chip__label,
 .day-chip--train .day-chip__week {
@@ -132,7 +132,7 @@
   background: var(--glass-dark-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 2px 8px rgb(79 69 143 / .25);
+  box-shadow: var(--glass-dark-shadow);
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
 }
@@ -142,3 +142,7 @@
 [data-wd="weekday"] { color: var(--col-weekday); }
 [data-wd="sat"] { color: var(--col-sat); }
 [data-wd="sun"] { color: var(--col-sun); }
+
+@media (prefers-color-scheme: dark) {
+  .day-chip--train .day-chip__week { color: rgb(255 255 255 / .78); }
+}

@@ -2,10 +2,12 @@
    運行情報（hokkaido_delay）のデザインは向こうで決めるので、ここを変えても向こうは直さない */
 /* 配色は SNOW MIKU 2027 公式サイトのパレットに準拠 */
 :root {
+  color-scheme: light dark;
   --col-ink: #4F458F;
   --col-ink-primary: #DD67E2;
   --col-paper: #FFFFFF;
   --col-paper-muted: #F8F8F8;
+  --col-on-accent: #FFFFFF;
   --col-primary: #e9a1eb;
   --col-primary-light: #F7BFFF;
   --col-primary-dark: #873890;
@@ -19,7 +21,14 @@
   --col-gold-dark: #736B32;
   --col-gold: #D9CA5E;
   --col-fan: #C2354F;
-  --brand-gradient: linear-gradient(135deg, #9185de 0%, #e9a1eb 100%); /* 公式サイト準拠 */
+  --col-border: #ece8fb;
+  --col-border-dashed: #e6e1fb;
+  --col-muted: #8b8b96;
+  --col-shadow: rgb(79 69 143 / .08);
+  --col-shadow-strong: rgb(79 69 143 / .3);
+  --col-backdrop: rgb(79 69 143 / .35);
+  --brand-gradient-light: linear-gradient(135deg, #9185de 0%, #e9a1eb 100%); /* 公式サイト準拠 */
+  --brand-gradient: var(--brand-gradient-light);
   --gold-gradient: linear-gradient(to right, #736B32 0%, #D9CA5E 20%, #FFFFFF 30%, #D9CA5E 50%, #736B32 90%);
   /* ページの隙間（画面の端・時間割と会場一覧の間・時間割の上下・下のバーとの間など）。ここだけ変えればそろって変わる。
      グッズ（goods/）と会場マップ（map/）も base.css を読むので同じ値になる。持ち手の位置の計算（app.js・goods/goods.js）もこれを読む */
@@ -37,6 +46,9 @@
   --glass-knob-bg: rgb(255 255 255 / .7); /* 選んでいるボタンの下の板 */
   --glass-knob-drag-bg: rgb(255 255 255 / .45); /* 押したまま動かしている間の板 */
   --glass-knob-blur: blur(6px) saturate(1.8);
+  --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 1px 1px rgb(255 255 255 / .8), 0 2px 8px rgb(79 69 143 / .16);
+  --glass-glider-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 -1px 2px rgb(79 69 143 / .08), 0 2px 10px rgb(79 69 143 / .16);
+  --glass-dark-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 2px 8px rgb(79 69 143 / .25);
   --glass-h: 50px;
   --glass-radius: 999px;
   /* 曜日の色（app.js が曜日の文字に付ける [data-wd]。ファイルの最後で当てる） */
@@ -64,13 +76,59 @@
   }
 }
 
-/* 会場ごとのテーマ色 */
-.theme-pink   { --c: #DD67E2; --c-dark: #873890; --c-light: #F7BFFF; --c-tint: #fcecfd; }
-.theme-violet { --c: #9185DE; --c-dark: #6E63B3; --c-light: #BFB5FF; --c-tint: #f4f1ff; }
-.theme-orange { --c: #D08100; --c-dark: #8f5900; --c-light: #ffc567; --c-tint: #fff4dc; }
-.theme-gold   { --c: #b5a43a; --c-dark: #736B32; --c-light: #D9CA5E; --c-tint: #f8f4d8; }
-.theme-indigo { --c: #4F458F; --c-dark: #352d6b; --c-light: #9185DE; --c-tint: #ecebf7; }
-.theme-teal   { --c: #2E9CAA; --c-dark: #1d6571; --c-light: #8edbe6; --c-tint: #e6f6f8; }
+/* 会場ごとのテーマ色（--c-base / --c-base-light はライト・ダーク共通の基準色、--c-deep は予定ブロック下部のグラデ・目印ラベルなど白抜き文字の背景用） */
+.theme-pink   { --c-base: #DD67E2; --c-base-light: #F7BFFF; --c: var(--c-base); --c-dark: #873890; --c-deep: #873890; --c-light: var(--c-base-light); --c-tint: #fcecfd; }
+.theme-violet { --c-base: #9185DE; --c-base-light: #BFB5FF; --c: var(--c-base); --c-dark: #6E63B3; --c-deep: #6E63B3; --c-light: var(--c-base-light); --c-tint: #f4f1ff; }
+.theme-orange { --c-base: #D08100; --c-base-light: #ffc567; --c: var(--c-base); --c-dark: #8f5900; --c-deep: #8f5900; --c-light: var(--c-base-light); --c-tint: #fff4dc; }
+.theme-gold   { --c-base: #b5a43a; --c-base-light: #D9CA5E; --c: var(--c-base); --c-dark: #736B32; --c-deep: #736B32; --c-light: var(--c-base-light); --c-tint: #f8f4d8; }
+.theme-indigo { --c-base: #4F458F; --c-base-light: #9185DE; --c: var(--c-base); --c-dark: #352d6b; --c-deep: #352d6b; --c-light: var(--c-base-light); --c-tint: #ecebf7; }
+.theme-teal   { --c-base: #2E9CAA; --c-base-light: #8edbe6; --c: var(--c-base); --c-dark: #1d6571; --c-deep: #1d6571; --c-light: var(--c-base-light); --c-tint: #e6f6f8; }
+
+/* ダークモード（OSの設定に自動追従。2027公式パレットに調和する深い紺紫基調） */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --col-ink: #eae6ff;
+    --col-ink-primary: #f29ef7;
+    --col-paper: #1c1830;
+    --col-paper-muted: #24203b;
+    --col-primary: #df85e3;
+    --col-primary-light: #5c2c66;
+    --col-primary-dark: #f2a8f5;
+    --col-secondary: #a99ef0;
+    --col-secondary-light: #433b6e;
+    --col-secondary-lighter: #120f21;
+    --col-secondary-dark: #bfb7f2;
+    --col-link: #f5b342;
+    --col-link-light: #a66a0c;
+    --col-link-lighter: #593d12;
+    --col-gold-dark: #e5d87e;
+    --col-gold: #c7b64a;
+    --col-fan: #f26b83;
+    --col-border: #312b52;
+    --col-border-dashed: #352f59;
+    --col-muted: #9c99b3;
+    --col-shadow: rgb(4 2 14 / .45);
+    --col-shadow-strong: rgb(4 2 14 / .6);
+    --col-backdrop: rgb(6 4 18 / .65);
+    --brand-gradient: linear-gradient(135deg, #6e60c4 0%, #c45bc9 100%);
+    --glass-bg: rgb(32 27 56 / .86);
+    --glass-dark-bg: rgb(96 82 184 / .9);
+    --glass-knob-bg: rgb(255 255 255 / .14);
+    --glass-knob-drag-bg: rgb(255 255 255 / .22);
+    --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), inset 0 1px 1px rgb(255 255 255 / .18), 0 2px 10px rgb(4 2 14 / .45);
+    --glass-glider-shadow: inset 0 1px 1px rgb(255 255 255 / .24), inset 0 -1px 2px rgb(4 2 14 / .25), 0 2px 10px rgb(4 2 14 / .35);
+    --glass-dark-shadow: inset 0 1px 1px rgb(255 255 255 / .22), 0 2px 10px rgb(4 2 14 / .45);
+    --col-weekday: #a8a4be;
+    --col-sat: #74aef7;
+    --col-sun: #f47a8e;
+  }
+  .theme-pink   { --c: #c952ce; --c-dark: #f7b3fa; --c-deep: #873090; --c-light: #6e3575; --c-tint: #2d1b33; }
+  .theme-violet { --c: #7c70cc; --c-dark: #cfc8ff; --c-deep: #554a9e; --c-light: #4e4685; --c-tint: #231f3b; }
+  .theme-orange { --c: #c47a08; --c-dark: #ffd185; --c-deep: #8c5400; --c-light: #754e16; --c-tint: #2e2318; }
+  .theme-gold   { --c: #a3922e; --c-dark: #ede18c; --c-deep: #6e6320; --c-light: #665d28; --c-tint: #2a2719; }
+  .theme-indigo { --c: #675cb5; --c-dark: #c9c3f7; --c-deep: #433a82; --c-light: #4a4280; --c-tint: #201e36; }
+  .theme-teal   { --c: #288f9c; --c-dark: #94e2ec; --c-deep: #1a626e; --c-light: #26606b; --c-tint: #172930; }
+}
 
 *,
 *::before,
@@ -131,10 +189,7 @@ button { font: inherit; color: inherit; }
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / .55),
-    inset 0 1px 1px rgb(255 255 255 / .8),
-    0 2px 8px rgb(79 69 143 / .16); /* PCの縦バーは外側の余白（--gap）で切れるので、影はその中に収める */
+  box-shadow: var(--glass-shadow); /* PCの縦バーは外側の余白（--gap）で切れるので、影はその中に収める */
   pointer-events: auto;
   touch-action: none; /* 押したまま動かすのに使う */
   user-select: none;
@@ -159,10 +214,7 @@ button { font: inherit; color: inherit; }
   -webkit-backdrop-filter: var(--glass-knob-blur);
   backdrop-filter: var(--glass-knob-blur);
   /* 上の縁の照り返しと、下の淡い影でガラスの厚みを出す */
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / .95),
-    inset 0 -1px 2px rgb(79 69 143 / .08),
-    0 2px 10px rgb(79 69 143 / .16);
+  box-shadow: var(--glass-glider-shadow);
   transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), scale .25s cubic-bezier(.3, 1.35, .5, 1), background-color .2s;
 }
 .is-dragging > .glass-glider { background-color: var(--glass-knob-drag-bg); transition: scale .25s cubic-bezier(.3, 1.35, .5, 1), background-color .2s; }

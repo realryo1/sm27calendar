@@ -2,7 +2,7 @@
 
 プロジェクト全体のタスクと進み具合だけを書く。一般向け概要はREADME.md、アプリ全体の構成・技術仕様・注意は`technicalSpec.md`、作業のルールはAGENTS.md。運行情報は別リポジトリ（`hokkaido_delay/`）なのでここには書かない。
 
-最終更新：2026-12-06（カレンダー・マップの拡大縮小をGPU合成へ最適化）
+最終更新：2026-12-06（ダークモード対応）
 
 ## これから
 
@@ -34,6 +34,8 @@
 どれかに寄せずに挙げ、判断を待つ（AGENTS.md）。決まったら「解決」へ移す。
 
 ## 解決
+
+- [x] ダークモードに対応した（OSの`prefers-color-scheme`に自動追従、2027公式パレットに調和する深い紺紫基調）：各HTMLに`<meta name="color-scheme" content="light dark">`とライト／ダーク別の`theme-color`を追加、`base.css`に`color-scheme: light dark`・白抜き文字用`--col-on-accent`・予定ブロック下部用`--c-deep`とダーク用カラー・ガラスバー・テーマ色を追加し、枠・ナビ（`nav.css`・`app.css`）・カレンダー・雪ミク電車（`calendar/style.css`）・グッズ・ほしいものリスト（`goods/common.css`・`goods/goods.css`・`goods/list.css`。印刷・画像保存用の`.gm-wishprint`は白地を維持）・会場マップ（`map/map.css`）・周辺の地図（`map/map.js`にAppleマップのダークモード風配色`APPLE_PAINT_DARK`と`change`イベント動的切替を追加）を対応（`sw.js` v97）
 
 - [x] カレンダー・マップの拡大縮小を低スペック端末でも滑らかに動作するよう最適化（端末判別なし）：カレンダーはピンチ中に`--hour`・`--colmin`やスクロールを触らず`.tt`の`transform`のみでGPU合成しつつ画面内の日付帯・会場見出し（文字含む）・時刻軸（数字含む）・予定カード文字を`will-change: transform`の独立レイヤー上で逆変換して固定・等倍維持し離したときに確定・`.board`に`contain: layout style`、会場マップはピンチ中および`fitAll`・`straighten`中は台やスクロール・詳細段階を触らず`.gm-plate`の`transform`のみでGPU合成し完了時に確定・`wingbay2F.svg`等のSVG画像はピンチ・アニメーション中のみ軽量PNGへ差し替え静止時は元のベクターSVGで高画質維持（`prepareSvgImages`・`setSvgRaster`）・`wingbay2F.svg`自体も画面外パス・不要クリップ削除とSVGOで230KB→88KB（834→322パス）に軽量化（`precache.js`画像版2）、周辺の地図は路線図を1ソース・最小レイヤーへ統合しズーム／回転ハンドラのDOM操作とピンの`contain`を最適化（Rakuten Mini実機確認済み）
 

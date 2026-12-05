@@ -57,7 +57,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }
 
   // ---------- 会場マップ ----------
+  const FLOOR_DARK = true; // ダークモード時に会場マップの中身（床・区画・ブース）も暗くするか（false でライト配色）
   const $map = $("gmMap");
+  $map.classList.toggle("is-floor-light", !FLOOR_DARK);
   let floor = D.floors[0];
   let setFloorIndex = () => {};
   const tileOf = (f) => f.tile ?? [57, 35]; // ブースの大きさ（フロアごとのデータ。無ければ公式の会場マップのブースと同じ）
@@ -433,6 +435,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const rasterUrl = new Map();
   const rasterLoading = new Set();
   function prepareSvgImages($root) {
+    if (location.protocol === "file:") return;
     for (const el of $root.querySelectorAll("image.gm-image")) {
       const href = el.getAttribute("href");
       if (!href || !/\.svg(\?|$)/i.test(href)) continue;
@@ -932,26 +935,52 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }));
   };
   // 地図の見た目（スタイル）：道路名（「○○通」など）は消し、残る地名は日本語だけにする
+  const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => darkMQ.matches;
+  const paintOf = (dark) => (dark ? APPLE_PAINT_DARK : APPLE_PAINT);
   const loadStyle = async () => {
+    const dark = isDark();
     const style = await (await fetch(MAPLIBRE.style)).json();
     style.layers = style.layers.filter((l) => !["highway-name-major", "highway-name-minor", "highway-name-path"].includes(l.id));
     // 町名の地名（place）は、区（suburb）だけ残す。「南2条西6丁目」のような丁目・街区（neighbourhood・quarter）は出さない
     const other = style.layers.find((l) => l.id === "label_other");
     if (other) other.filter = ["match", ["get", "class"], ["suburb", "island"], true, false];
     for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name:nonlatin")) l.layout["text-field"] = ["coalesce", ["get", "name:ja"], ["get", "name"]];
-    // 配色：Positron の灰色を、Apple マップ風に（クリーム色の地面・緑の公園・水色の水・白い道・緑の高速道路・ベージュの学校・紺がかった灰色の文字）
+    // 配色：Positron の灰色を、Apple マップ風（ライト／ダーク）に上書きする
+    const table = paintOf(dark);
     for (const l of style.layers) {
-      const paint = APPLE_PAINT[l.id];
+      const paint = table[l.id];
       if (paint) l.paint = { ...l.paint, ...paint };
     }
     // 道路番号の看板は、高速道路（E5 など）と1〜2桁の国道（5・12・36 など。日本の OSM では国道が trunk）だけにする。3桁の国道や道道（230・89・9901 など）は出さない
     const shield = style.layers.find((l) => l.id === "highway-shield-non-us");
     if (shield) shield.filter = ["all", shield.filter, ["any", ["==", ["get", "class"], "motorway"], ["all", ["==", ["get", "class"], "trunk"], ["<=", ["get", "ref_length"], 2]]]];
-    // 学校・大学の敷地：Positron には無いので、住宅地のすぐ上にベージュの面を足す
+    // 学校・大学の敷地：Positron には無いので、住宅地のすぐ上に面を足す
     const at = style.layers.findIndex((l) => l.id === "landuse_residential") + 1;
-    style.layers.splice(at, 0, { id: "landuse_school", type: "fill", source: "openmaptiles", "source-layer": "landuse", filter: ["match", ["get", "class"], ["school", "university", "college", "kindergarten", "education"], true, false], paint: { "fill-color": "#e9dcc0" } });
+    style.layers.splice(at, 0, { id: "landuse_school", type: "fill", source: "openmaptiles", "source-layer": "landuse", filter: ["match", ["get", "class"], ["school", "university", "college", "kindergarten", "education"], true, false], paint: { "fill-color": dark ? "#252734" : "#e9dcc0" } });
     return style;
   };
+  // OS のライト／ダーク切り替え時に、生成済みの地図の配色をそのまま差し替える
+  function applyOsmTheme(map, dark) {
+    if (!map?.isStyleLoaded()) return;
+    const table = paintOf(dark);
+    for (const [id, paint] of Object.entries(table)) {
+      if (!map.getLayer(id)) continue;
+      for (const [prop, val] of Object.entries(paint)) map.setPaintProperty(id, prop, val);
+    }
+    if (map.getLayer("landuse_school")) map.setPaintProperty("landuse_school", "fill-color", dark ? "#252734" : "#e9dcc0");
+    if (map.getLayer("chika-area")) map.setPaintProperty("chika-area", "fill-color", dark ? "#4a2d36" : "#f9cdc8");
+    if (map.getLayer("chika-line")) map.setPaintProperty("chika-line", "line-color", dark ? "#4a2d36" : "#f9cdc8");
+    if (map.getLayer("cache-range")) map.setPaintProperty("cache-range", "line-color", dark ? "#4a5166" : "#bbb");
+    if (map.getLayer("rail-jr-dash")) map.setPaintProperty("rail-jr-dash", "line-color", dark ? "#1c2029" : "#fff");
+    if (map.getLayer("rail-stations-dot")) map.setPaintProperty("rail-stations-dot", "circle-stroke-color", dark ? "#1c2029" : "#fff");
+    if (map.getLayer("rail-stations-name")) {
+      map.setPaintProperty("rail-stations-name", "text-color", dark ? "#eef2f7" : "#1f2836");
+      map.setPaintProperty("rail-stations-name", "text-halo-color", dark ? "#1c2029" : "#fff");
+    }
+    if (map.getLayer("rail-name")) map.setPaintProperty("rail-name", "text-halo-color", dark ? "#1c2029" : "#fff");
+  }
+  darkMQ.addEventListener("change", () => lmap && applyOsmTheme(lmap, isDark()));
   // 高速道路：緑の細い線（Positron の幅は寄ると太すぎるので、拡大率に合わせて細めに）
   const MOTORWAY = { "line-color": "#7cc576", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 10, 1.6, 14, 2.8, 18, 5.6] };
   const MOTORWAY_CASING = { "line-color": "#62ad5e", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.3, 10, 2.4, 14, 4, 18, 7.6] };
@@ -978,19 +1007,79 @@ window.GM_MAP = (D, L, { onActivate }) => {
     tunnel_motorway_casing: { ...MOTORWAY_CASING, "line-color": "#7fbd7a" },
     tunnel_motorway_inner: { ...MOTORWAY, "line-color": "#a8d7a3" },
     railway_transit: { "line-color": "#d9d3c7" },
+    railway_transit_dashline: { "line-color": "#fafafa" },
     railway_service: { "line-color": "#d9d3c7" },
+    railway_service_dashline: { "line-color": "#fafafa" },
     railway: { "line-color": "#d9d3c7" },
+    railway_dashline: { "line-color": "#fafafa" },
+    "aeroway-area": { "fill-color": "#ffffff" },
+    "aeroway-runway-casing": { "line-color": "#e0e0e0" },
+    "aeroway-runway": { "line-color": "#ffffff" },
+    "aeroway-taxiway": { "line-color": "#e0e0e0" },
+    landcover_ice_shelf: { "fill-color": "#fafafa" },
+    landcover_glacier: { "fill-color": "#fafafa" },
     boundary_3: { "line-color": "#c9c1d6" },
     boundary_2: { "line-color": "#c9c1d6" },
-    waterway_line_label: { "text-color": "#4a86c5" },
-    water_name_point_label: { "text-color": "#4a86c5" },
-    water_name_line_label: { "text-color": "#4a86c5" },
-    airport: { "text-color": "#5b6573" },
-    label_other: { "text-color": "#6f7581" },
-    label_village: { "text-color": "#1f2836" },
-    label_town: { "text-color": "#1f2836" },
-    label_city: { "text-color": "#1f2836" },
-    label_city_capital: { "text-color": "#1f2836" },
+    boundary_disputed: { "line-color": "#c9c1d6" },
+    waterway_line_label: { "text-color": "#4a86c5", "text-halo-color": "#fff" },
+    water_name_point_label: { "text-color": "#4a86c5", "text-halo-color": "#fff" },
+    water_name_line_label: { "text-color": "#4a86c5", "text-halo-color": "#fff" },
+    airport: { "text-color": "#5b6573", "text-halo-color": "#fff" },
+    label_other: { "text-color": "#6f7581", "text-halo-color": "#fff" },
+    label_village: { "text-color": "#1f2836", "text-halo-color": "#fff" },
+    label_town: { "text-color": "#1f2836", "text-halo-color": "#fff" },
+    label_city: { "text-color": "#1f2836", "text-halo-color": "#fff" },
+    label_city_capital: { "text-color": "#1f2836", "text-halo-color": "#fff" },
+  };
+  // Apple マップのダークモード風配色（深いスレート紺の地面・暗い緑の公園・深い青の水・明るい白文字）
+  const MOTORWAY_DARK = { ...MOTORWAY, "line-color": "#2e7d53" };
+  const MOTORWAY_DARK_CASING = { ...MOTORWAY_CASING, "line-color": "#1d5437" };
+  const APPLE_PAINT_DARK = {
+    background: { "background-color": "#1c2029" },
+    landuse_residential: { "fill-color": "#20242e" },
+    park: { "fill-color": "#1c352d" },
+    landcover_wood: { "fill-color": "#172e27" },
+    water: { "fill-color": "#12273d" },
+    waterway: { "line-color": "#12273d" },
+    building: { "fill-color": "#262b38", "fill-outline-color": "#303645" },
+    road_area_pier: { "fill-color": "#1c2029" },
+    road_pier: { "line-color": "#1c2029" },
+    highway_path: { "line-color": "#2e3444" },
+    highway_minor: { "line-color": "#333a4b" },
+    highway_major_casing: { "line-color": "#252a38" },
+    highway_major_inner: { "line-color": "#434c61" },
+    highway_major_subtle: { "line-color": "#3b4357" },
+    highway_motorway_casing: MOTORWAY_DARK_CASING,
+    highway_motorway_inner: MOTORWAY_DARK,
+    highway_motorway_subtle: MOTORWAY_DARK,
+    highway_motorway_bridge_casing: MOTORWAY_DARK_CASING,
+    highway_motorway_bridge_inner: MOTORWAY_DARK,
+    tunnel_motorway_casing: { ...MOTORWAY_DARK_CASING, "line-color": "#1a422d" },
+    tunnel_motorway_inner: { ...MOTORWAY_DARK, "line-color": "#276644" },
+    railway_transit: { "line-color": "#394052" },
+    railway_transit_dashline: { "line-color": "#222633" },
+    railway_service: { "line-color": "#394052" },
+    railway_service_dashline: { "line-color": "#222633" },
+    railway: { "line-color": "#394052" },
+    railway_dashline: { "line-color": "#222633" },
+    "aeroway-area": { "fill-color": "#252a36" },
+    "aeroway-runway-casing": { "line-color": "#232836" },
+    "aeroway-runway": { "line-color": "#3c4459" },
+    "aeroway-taxiway": { "line-color": "#32394b" },
+    landcover_ice_shelf: { "fill-color": "#252c3b" },
+    landcover_glacier: { "fill-color": "#252c3b" },
+    boundary_3: { "line-color": "#4b536b" },
+    boundary_2: { "line-color": "#4b536b" },
+    boundary_disputed: { "line-color": "#4b536b" },
+    waterway_line_label: { "text-color": "#6ba7e6", "text-halo-color": "#12273d" },
+    water_name_point_label: { "text-color": "#6ba7e6", "text-halo-color": "#12273d" },
+    water_name_line_label: { "text-color": "#6ba7e6", "text-halo-color": "#12273d" },
+    airport: { "text-color": "#9aa5b8", "text-halo-color": "#1c2029" },
+    label_other: { "text-color": "#8e98ab", "text-halo-color": "#1c2029" },
+    label_village: { "text-color": "#eef2f7", "text-halo-color": "#1c2029" },
+    label_town: { "text-color": "#eef2f7", "text-halo-color": "#1c2029" },
+    label_city: { "text-color": "#eef2f7", "text-halo-color": "#1c2029" },
+    label_city_capital: { "text-color": "#eef2f7", "text-halo-color": "#1c2029" },
   };
   // 路線図：JR・札幌市営地下鉄・札幌市電を、路線の色で地図の道路の上・地名の下に重ねる（座標と色は rail.js）。JR は白い破線の入った線、市電は細め。路線名は線に沿って出す
   // 全路線を1つの GeoJSON ソースと最小限のレイヤーにまとめ、ドローコールとワーカー負荷を抑える
@@ -1029,24 +1118,26 @@ window.GM_MAP = (D, L, { onActivate }) => {
         minzoom: 13,
         filter: ["==", ["get", "kind"], "jr"],
         paint: {
-          "line-color": "#fff",
+          "line-color": isDark() ? "#1c2029" : "#fff",
           "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.3 * 0.45, 11, 1.9 * 0.45, 14, 2.6 * 0.45, 18, 5.5 * 0.45],
           "line-dasharray": [2, 2],
         },
       },
       under
     );
-    // 駅：路線の色の点に白いふち。駅名は寄ったときだけ横に
+    // 駅：路線の色の点にふち。駅名は寄ったときだけ横に
+    const dark = isDark();
+    const halo = dark ? "#1c2029" : "#fff";
     const stations = rails.flatMap((r) => (r.stations ?? []).map((s) => ({ type: "Feature", properties: { name: s.name, color: r.color }, geometry: { type: "Point", coordinates: s.at } })));
     map.addSource("rail-stations", { type: "geojson", data: { type: "FeatureCollection", features: stations } });
-    map.addLayer({ id: "rail-stations-dot", type: "circle", source: "rail-stations", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.8, 14, 3.5, 18, 5.5], "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 14, 0.9, 18, 1.3] } }, under);
+    map.addLayer({ id: "rail-stations-dot", type: "circle", source: "rail-stations", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.8, 14, 3.5, 18, 5.5], "circle-color": ["get", "color"], "circle-stroke-color": halo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 14, 0.9, 18, 1.3] } }, under);
     map.addLayer({
       id: "rail-stations-name",
       type: "symbol",
       source: "rail-stations",
       minzoom: 13,
       layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 16, 15], "text-anchor": "left", "text-offset": [0.6, 0], "text-optional": true },
-      paint: { "text-color": "#1f2836", "text-halo-color": "#fff", "text-halo-width": 1.5 },
+      paint: { "text-color": dark ? "#eef2f7" : "#1f2836", "text-halo-color": halo, "text-halo-width": 1.5 },
     });
     map.addLayer({
       id: "rail-name",
@@ -1054,18 +1145,19 @@ window.GM_MAP = (D, L, { onActivate }) => {
       source: "rail",
       minzoom: 12,
       layout: { "symbol-placement": "line", "symbol-spacing": 420, "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-keep-upright": true },
-      paint: { "text-color": ["get", "color"], "text-halo-color": "#fff", "text-halo-width": 2 },
+      paint: { "text-color": ["get", "color"], "text-halo-color": halo, "text-halo-width": 2 },
     });
   }
-  // 地下街・地下通路（chika.js）：寄ったときだけ、薄い赤で。PLATEAU の床の形と OSM のモールは面、OSM の通路は幅のある帯（拡大率に合わせて実際の幅くらいに）。路線・地名より下
+  // 地下街・地下通路（chika.js）：寄ったときだけ。PLATEAU の床の形と OSM のモールは面、OSM の通路は幅のある帯（拡大率に合わせて実際の幅くらいに）。路線・地名より下
   function addChika(map) {
     const C = window.GM_CHIKA;
     if (!C) return;
     const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
-    // 透かすと帯どうし・面と重なったところが濃くなるので、不透明な薄い赤で塗る
+    const chikaColor = isDark() ? "#4a2d36" : "#f9cdc8";
+    // 透かすと帯どうし・面と重なったところが濃くなるので、不透明な色で塗る
     map.addSource("chika", { type: "geojson", data: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: C.lines } }, { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: [...C.areas.map((a) => [a]), ...(C.plateau ?? [])] } }] } });
-    map.addLayer({ id: "chika-area", type: "fill", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#f9cdc8" } }, under);
-    map.addLayer({ id: "chika-line", type: "line", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f9cdc8", "line-width": ["interpolate", ["exponential", 2], ["zoom"], 14, 3, 18, 36] } }, under);
+    map.addLayer({ id: "chika-area", type: "fill", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": chikaColor } }, under);
+    map.addLayer({ id: "chika-line", type: "line", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": chikaColor, "line-width": ["interpolate", ["exponential", 2], ["zoom"], 14, 3, 18, 36] } }, under);
   }
   // 地図を保存する範囲（sw.js が保存する、tiles.js の MAP_TILES。拡大率14のタイル）の外周を、薄い灰色の線で描く。
   // タイルの4辺のうち、となりのタイルを選んでいない辺だけを線にする
@@ -1085,7 +1177,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }
     const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
     map.addSource("cache-range", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines } } });
-    map.addLayer({ id: "cache-range", type: "line", source: "cache-range", layout: { "line-cap": "round" }, paint: { "line-color": "#bbb", "line-width": 1.5 } }, under);
+    map.addLayer({ id: "cache-range", type: "line", source: "cache-range", layout: { "line-cap": "round" }, paint: { "line-color": isDark() ? "#4a5166" : "#bbb", "line-width": 1.5 } }, under);
   }
   const $osm = $("gmOsm");
   // 周辺の地図のボタン：マップの下の帯（会場マップの「回転・－・全体・＋」の場所・同じ形。map.css の .gm-osmtools）に、周辺の地図のタブのときだけ出す。

@@ -34,7 +34,7 @@ html, body { height: 100%; overflow: hidden; }
 }
 .app-nav__item:hover { background: var(--col-secondary-lighter); }
 .app-nav__item[aria-current="page"] {
-  color: var(--col-paper);
+  color: var(--col-on-accent);
   background: var(--brand-gradient);
 }
 .app-nav__icon {
@@ -183,7 +183,7 @@ html, body { height: 100%; overflow: hidden; }
   overflow: hidden;
   border-radius: 16px;
   background: var(--col-paper);
-  box-shadow: 0 10px 30px rgb(79 69 143 / .3);
+  box-shadow: 0 10px 30px var(--col-shadow-strong);
   animation: install-in .3s ease-out;
 }
 .install[hidden] { display: none; }
@@ -226,7 +226,7 @@ html, body { height: 100%; overflow: hidden; }
   border-radius: 999px;
   font-weight: 900;
   font-size: .85rem;
-  color: var(--col-paper);
+  color: var(--col-on-accent);
   background: var(--brand-gradient);
   cursor: pointer;
 }
@@ -269,7 +269,7 @@ html, body { height: 100%; overflow: hidden; }
   display: grid;
   place-items: center;
   padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
-  background: rgb(79 69 143 / .45);
+  background: var(--col-backdrop);
   animation: install-in .3s ease-out;
 }
 .migrate__card {
@@ -279,7 +279,7 @@ html, body { height: 100%; overflow: hidden; }
   border-radius: 16px;
   text-align: center;
   background: var(--col-paper);
-  box-shadow: 0 10px 30px rgb(79 69 143 / .3);
+  box-shadow: 0 10px 30px var(--col-shadow-strong);
 }
 .migrate__title { margin: 0 24px 8px; font-size: 1.05rem; font-weight: 900; line-height: 1.4; color: var(--col-primary-dark); }
 /* 今のアイコン ⇒ 新しいアイコン */
@@ -293,7 +293,7 @@ html, body { height: 100%; overflow: hidden; }
   border-radius: 999px;
   font: inherit;
   font-weight: 900;
-  color: var(--col-paper);
+  color: var(--col-on-accent);
   text-decoration: none;
   background: var(--brand-gradient);
   cursor: pointer;
