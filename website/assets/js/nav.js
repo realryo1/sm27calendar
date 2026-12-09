@@ -149,7 +149,8 @@
       $v.innerHTML = `<p class="app-view__off">オフラインのため、${esc(e.label)}は表示できません。</p>`;
       return;
     }
-    $v.innerHTML = `<iframe class="app-view__frame" allow="geolocation" src="${esc(e.src)}" title="${esc(e.label)}"></iframe>`;
+    // clipboard-write：運行情報の「AIに聞く」で質問文をコピーするため（別オリジンの iframe は許可がないと書き込めない）
+    $v.innerHTML = `<iframe class="app-view__frame" allow="geolocation; clipboard-write" src="${esc(e.src)}" title="${esc(e.label)}"></iframe>`;
     watchInset($v.firstElementChild, e.origin, false);
   };
   window.addEventListener("online", () => views.forEach(($v) => fillExt($v)));
