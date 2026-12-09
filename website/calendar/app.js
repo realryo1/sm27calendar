@@ -45,18 +45,25 @@
   };
   const boardVenues = () => orderedVenues().filter((v) => !pref.hidden.includes(v.letter));
 
+  const $main = document.querySelector(".main");
+  const $side = $main.querySelector(".main__inner");
   const $dayNav = document.getElementById("dayNav");
   const $scroll = document.getElementById("ttScroll");
   const $tt = document.getElementById("tt");
   const $venueList = document.getElementById("venueList");
-  const $toBoard = document.getElementById("toBoard");
   // 2カラム（641px〜）か。幅の測定は2カラムのときだけ行う（1カラムでは要らないのに、読み込み中のレイアウトを強制するため）
   const twoCol = window.matchMedia("(min-width: 641px)");
+  // 1カラム（スマホ）では入れ子スクロールをやめ、時間割（$scroll）の1本の中に会場一覧（$side）を縦に続ける。2カラムでは右列（$main 直下）へ戻す
+  const syncLayout = () => {
+    const target = twoCol.matches ? $main : $scroll;
+    if ($side.parentElement !== target) target.append($side);
+  };
+  syncLayout();
   // 2カラムのタッチ：時間割（左）と会場一覧（右。2カラムでは自分の枠の中でスクロールする。style.css）を、別々の指で独立して動かせるようにする（util.js の touchPan）
   TT_UTIL.touchPan($scroll, { axis: "xy", enabled: () => twoCol.matches });
-  TT_UTIL.touchPan(document.querySelector(".main__inner"), { enabled: () => twoCol.matches });
-  // この表の上で始まった指だけ（ev.touches は画面全体の指。右の列の指を数えると、別の列の指でピンチになってしまう）
-  const mine = (ev) => [...ev.touches].filter((t) => $scroll.contains(t.target));
+  TT_UTIL.touchPan($side, { enabled: () => twoCol.matches });
+  // この表の上で始まった指だけ（ev.touches は画面全体の指。会場一覧や右の列の指を数えると、別の領域の指でピンチになってしまう）
+  const mine = (ev) => [...ev.touches].filter((t) => $tt.contains(t.target));
   // 画面の大きさが変わったときに持ち手の幅と時間割の高さを合わせる処理（下の持ち手の中で入れる。resize のまとめ処理が呼ぶ）
   let syncSplit = null;
 
@@ -64,10 +71,8 @@
   // 幅の下限は px で決める（2カラムは幅641px〜。横向きのスマホやiPad miniでも、時間割・会場一覧とも読める幅を残す）
   const $split = document.getElementById("split");
   if ($split) {
-    const $main = $split.parentElement;
     // ドラッグ中は会場カードの枠だけを幅に合わせ、中身は押した時の幅のまま組み直さない（時間割だけを毎フレーム組み直す。style.css の .is-frozen）。
     // 動かす手を止めたら、その幅で中身も組み直す
-    const $side = $main.querySelector(".main__inner");
     const freeze = () => {
       if ($side.classList.contains("is-frozen")) return;
       $side.querySelectorAll(".venue-card").forEach((card) => {
@@ -153,7 +158,6 @@
     const $repo = document.getElementById("repoLink");
     $repo.href = site.repo.url;
     $repo.innerHTML = `${br(site.repo.label)} ↗`;
-    set("toBoard", br(site.toBoard));
     const mark = {
       open: '<span class="legend__open"></span>',
       wait: '<span class="legend__wait"></span>',
@@ -538,7 +542,7 @@
     const el = $venueList.querySelector(`[data-ids~="${CSS.escape(id)}"]`);
     if (!el) return;
     window.TT_TRAIN_ENSURE?.();
-    el.closest(".venue-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    el.closest(".venue-card").scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
     el.classList.remove("is-flash");
     void el.offsetWidth;
     el.classList.add("is-flash");
@@ -549,7 +553,7 @@
     if (!el) return;
     el.open = true;
     window.TT_TRAIN_ENSURE?.();
-    el.closest(".venue-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    el.closest(".venue-card").scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
   }
 
   // 現在時刻ライン（イベント期間中のみ表示）
@@ -578,7 +582,8 @@
     const list = axes();
     const bandH = $tt.querySelector(".tt-day").offsetHeight;
     const headH = $tt.querySelector(".tt-head-cell").offsetHeight;
-    return (measured = { bands: $tt.querySelectorAll(".tt-day"), tops: list.map((a) => a.offsetTop), bandH, headH, sticky: headH + bandH });
+    const safeT = parseFloat(getComputedStyle($tt).paddingTop) || 0;
+    return (measured = { bands: $tt.querySelectorAll(".tt-day"), tops: list.map((a) => a.offsetTop), bandH, headH, safeT, sticky: headH + bandH + safeT });
   };
   const stickyOffset = () => measure().sticky;
 
@@ -649,13 +654,15 @@
   let shownChip = -1;
   function updateActiveChip() {
     const top = $scroll.scrollTop;
-    const { tops, sticky } = measure();
+    const { tops, sticky, safeT } = measure();
     let active = 0;
     tops.forEach((t, i) => {
       if (t - sticky <= top + 1) active = i;
     });
-    // 下端まで来ていれば最後の日
-    if ($scroll.scrollTop + $scroll.clientHeight >= $scroll.scrollHeight - 2) active = tops.length - 1;
+    // 2カラム時は下端まで来ていれば最後の日（1カラム時は下に会場一覧が続くため offsetTop 判定だけで最後の日になる）
+    if (twoCol.matches && $scroll.scrollTop + $scroll.clientHeight >= $scroll.scrollHeight - 2) active = tops.length - 1;
+    // 1カラム時の上端ぼかし（html.is-scrolled）は、時間割が上へ抜けて会場一覧がステータスバー裏に入ったときだけ付ける（日付帯にぼかしを重ねない）
+    if (!twoCol.matches) document.documentElement.classList.toggle("is-scrolled", top >= $tt.offsetHeight - safeT);
     if (pinnedDay != null) active = pinnedDay; // 日付ボタンで移動中は、着いてからではなく押した時点から日付バーを動かす
     setLabelDay(active);
     if (active !== shownChip) {
@@ -720,10 +727,27 @@
     }
   });
 
-  // 表が画面外にあるときだけ「表へ戻る」ボタンを出す
+  // 会場一覧を見ている間は時間割向けのヒント（.board__hint）だけ隠す（日付バーは常時表示し、押せば該当日の時間割へ戻れる）
   const $board = document.querySelector(".board");
-  new IntersectionObserver(([entry]) => ($toBoard.hidden = entry.isIntersecting), { threshold: 0.15 }).observe($board);
-  $toBoard.addEventListener("click", () => $board.scrollIntoView({ behavior: "smooth" }));
+  new IntersectionObserver(
+    ([entry]) => $board.classList.toggle("is-venues", !twoCol.matches && !entry.isIntersecting),
+    { root: $scroll, threshold: 0.05 }
+  ).observe($tt);
+  document.getElementById("trainChip")?.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    window.TT_TRAIN_ENSURE?.();
+    document.getElementById("train-live")?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+  });
+  twoCol.addEventListener("change", () => {
+    syncLayout();
+    if (twoCol.matches) {
+      $board.classList.remove("is-venues");
+      document.documentElement.classList.toggle("is-scrolled", scrollY >= 1);
+    }
+    invalidate();
+    fitTail();
+    updateActiveChip();
+  });
 
   // ---------- 拡大縮小（縦ピンチ＝時間方向、横ピンチ＝会場列の幅。リロードで元に戻る） ----------
   const ZOOM = { hour: [28, 220], col: [75, 420] };
@@ -740,8 +764,15 @@
   const hourPx = () => cssPx("--hour");
 
   // 最後の日が画面より短いと、下端で止まって日付帯が上端まで届かない。
-  // 最後の日の先頭を上端に出せるだけ、次の日（ghost）で下を埋める。1日分でも足りない高い画面では、残りを余白にする
+  // 2カラム時は最後の日の先頭を上端に出せるだけ次の日（ghost）で下を埋める。1カラム時は直下に会場一覧が続くため埋め草は置かない
   const fitTail = () => {
+    if (!twoCol.matches) {
+      $tt.classList.add("no-ghost");
+      $tt.style.setProperty("--ghost-band", "0px");
+      $tt.style.setProperty("--ghost", "0px");
+      $tt.style.paddingBottom = "12px";
+      return;
+    }
     const last = axes().at(-1);
     const bandH = measure().bandH;
     const fill = Math.ceil($scroll.clientHeight - stickyOffset() - last.offsetHeight - bandH);

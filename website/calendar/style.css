@@ -10,6 +10,7 @@
   --axis: 26px; /* 時刻軸は画面の幅に関係なく、時の数字だけの細い軸（.tt-axis__h） */
   --axis-bleed: 4px; /* 時刻軸・左上の角が右の列の間隔へはみ出す量（両者の右端をそろえる）。.tt の column-gap を超えると列に重なる */
   --colmin: 96px;
+  --tt-top: 0px; /* 時間割の sticky 上端位置（1カラム時のみ --safe-t にしてノッチ・パンチホールを避ける） */
 }
 
 /* スマホ表示の切り替え幅は 640px に統一（ボトムバー・操作ヒント・会場列の横スクロール）。
@@ -25,6 +26,7 @@
     --head: 66px;
     --divider: 39px;
     --colmin: 112px;
+    --tt-top: var(--safe-t);
   }
 }
 
@@ -45,9 +47,41 @@
   contain: layout style;
 }
 @media (max-width: 640px) {
-  /* 上左右の余白をなくし、表を画面いっぱいに使う（パンチホール・ノッチの分だけは白地のまま空ける） */
-  .board { padding: var(--safe-t) var(--safe-r) 8px var(--safe-l); }
-  /* 1カラムはページ全体がスクロールするので、予定タップ・市電いまどこでジャンプした先がパンチホールに隠れないようにする */
+  /* 1カラムは .tt-scroll の1本だけで縦横スクロールする（ページ全体はスクロールさせない） */
+  html, body { height: 100%; overflow: hidden; }
+  /* 上端の安全域（パンチホール・ノッチ）は .tt の上余白と sticky の top で避け、会場一覧スクロール時は画面最上端まで流してぼかす */
+  .board {
+    height: var(--app-h, 100dvh);
+    padding: 0;
+    background: transparent;
+  }
+  .tt {
+    padding-top: var(--tt-top);
+    padding-left: var(--safe-l);
+    padding-right: var(--safe-r);
+  }
+  /* 時間割を見ている間はステータスバー裏（0〜--safe-t）を白地で覆い、予定や押し出された日付ラベルが透けないようにする（.tt が抜けると一緒に消える） */
+  .tt-day-tools::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--safe-l));
+    right: calc(-1 * var(--safe-r));
+    bottom: 100%;
+    height: var(--tt-top);
+    background: var(--col-paper);
+  }
+  /* 会場一覧を .tt-scroll の中に縦に続け、時間割の横スクロール位置に関わらず画面幅いっぱいに固定する */
+  .tt-scroll > .main__inner {
+    position: sticky;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: var(--gap) calc(var(--gap) + var(--safe-r)) var(--gap) calc(var(--gap) + var(--safe-l));
+    touch-action: pan-y; /* 会場一覧上のスワイプで時間割が横にブレないようにする */
+  }
+  .has-nav .tt-scroll > .main__inner { padding-bottom: calc(var(--nav-h) + var(--glass-h) + var(--glass-gap)); }
+  /* 予定タップ・市電いまどこでジャンプした先がパンチホールに隠れないようにする */
   .venues,
   .venue-card,
   .vc-ev,
@@ -229,9 +263,6 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   color: var(--col-ink-primary);
   letter-spacing: .08em;
 }
-@media (min-width: 641px) {
-  .to-board { display: none; } /* 表は常に左に見えているので不要 */
-}
 /* 2カラムで画面の高さが低いとき（横向きのスマホ）：上下の隙間を半分に */
 @media (min-width: 641px) and (max-height: 500px) {
   /* 上の隙間（--pad-t）は base.css で半分になる */
@@ -260,8 +291,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   touch-action: pan-x pan-y; /* ピンチはページ全体ではなく表の拡大縮小に使う */
   min-height: 0;
   overflow: auto;
-  overscroll-behavior-x: none; /* 横の端でのバウンスやブラウザの戻るジェスチャー等を防ぐ */
-  overscroll-behavior-y: auto; /* 1カラム（スマホ）では縦の端からページ側（会場一覧）へブラウザ標準のスクロールチェーンでつなぐ */
+  overscroll-behavior: none; /* 1カラムは会場一覧まで含めてこの枠1本でスクロールするため、上下左右とも端でピタッと止める */
   scrollbar-width: thin;
 }
 /* 2カラム表示のときだけ、時間割のスクロールバーをピンクにする。
@@ -308,7 +338,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
 .tt-corner {
   grid-row: 2;
   position: sticky;
-  top: var(--divider);
+  top: calc(var(--divider) + var(--tt-top));
   left: 0;
   z-index: 5;
   margin-right: calc(-1 * var(--axis-bleed));
@@ -317,7 +347,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
 .tt-head-cell {
   grid-row: 2; /* 日付帯（1行目）の下 */
   position: sticky;
-  top: var(--divider); /* 日付帯の直下に貼り付く */
+  top: calc(var(--divider) + var(--tt-top)); /* 日付帯の直下に貼り付く */
   z-index: 4;
   background: var(--col-paper);
 }
@@ -430,7 +460,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   align-items: center;
   height: var(--divider);
   position: sticky; /* 日ごとの帯が上に貼り付く。次の帯が来ると前の帯は押し上げられる（app.js） */
-  top: 0;
+  top: var(--tt-top);
   z-index: 6; /* 時刻軸（2）・会場見出し（4）・左上の角（5）より前に出し、日付を優先して重なる分は隠す */
   pointer-events: none;
 }
@@ -450,7 +480,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   grid-column: 1 / -1;
   grid-row: 1;
   position: sticky;
-  top: 0;
+  top: var(--tt-top);
   z-index: 7;
   display: flex;
   align-items: center;
@@ -669,7 +699,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .ev__inner {
   position: sticky;
   z-index: 1; /* 終演側のグラデーション（::after）より前に出す */
-  top: calc(var(--head) + var(--divider) + 4px); /* 会場見出し・日付帯の直下に貼り付き、長い予定でもタイトルが隠れない */
+  top: calc(var(--head) + var(--divider) + var(--tt-top) + 4px); /* 会場見出し・日付帯の直下に貼り付き、長い予定でもタイトルが隠れない */
   flex: none;
   display: flex;
   flex-direction: column;
@@ -1557,26 +1587,6 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 .vc-image img { display: block; width: 100%; height: auto; }
 
-/* 表へ戻るボタン */
-.to-board {
-  position: fixed;
-  right: var(--gap);
-  bottom: var(--gap);
-  z-index: 20;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 999px;
-  font-weight: 900;
-  font-size: .85rem;
-  color: var(--col-on-accent);
-  background: var(--brand-gradient);
-  box-shadow: 0 6px 18px var(--col-shadow-strong);
-  cursor: pointer;
-  transition: opacity .2s, transform .2s;
-}
-.to-board:hover { filter: brightness(1.05); } /* ほしいものリストのボタン（goods/list.css の .gm-wishfab）と同じ */
-.to-board[hidden] { display: block; opacity: 0; transform: translateY(12px); pointer-events: none; }
-
 @media (max-width: 640px) {
   .board__hint { display: block; }
 }
@@ -1588,12 +1598,12 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 @media (min-width: 1024px) {
   .has-nav body { padding-left: var(--nav-w); }
 }
-@media (max-width: 1023px) {
+@media (min-width: 641px) and (max-width: 1023px) {
   .has-nav body { padding-bottom: var(--nav-h); } /* フッターの最後が隠れないように */
 }
 /* スマホ（1カラム） */
 @media (max-width: 640px) {
-  /* 日付ボタンのバーは時間割の下端（下のバーの上）に重ねる（枠・白い背景は持たない）。「市電いまどこ」は日付のバーの右に置く */
+  /* 日付ボタンのバーは画面下端（下のバーの上）に常時重ねる（枠・白い背景は持たない）。「市電いまどこ」は日付のバーの右に置く */
   .has-nav .day-nav {
     position: absolute;
     left: 0;
@@ -1601,13 +1611,13 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
     bottom: var(--nav-h);
     z-index: 20;
     padding: 0 calc(var(--gap) + var(--safe-r)) 0 calc(var(--gap) + var(--safe-l));
-    pointer-events: none; /* バーの外は時間割を押せる */
+    pointer-events: none; /* バーの外は下を押せる */
   }
-  /* 時間割は画面の下端（下のバー・ホームバーの裏）まで伸ばし、日付ボタンのバーと案内（.board__hint）は下のバーの上に重ねる。
-     バーのすぐ上で切ると、バーの裏に会場一覧の見出しが透けて見えた。100svh だと、iPhone でアドレスバーが縮んだときやホームバーの余白の分、
-     時間割の下に会場一覧が見えた。高さは app.js が innerHeight から入れる（--app-h）。
-     ページをスクロールすると、バーの裏に隠れていた時間割の最後の余白が日付のバーの下に空白として見えるが、
-     スクロールに合わせて余白を縮めるとがくがく動いたので、空白のままにしている */
+  /* 会場一覧を見ている間は時間割向けのヒントだけ隠す */
+  .board.is-venues .board__hint {
+    opacity: 0;
+    transform: translateY(12px);
+  }
   .has-nav .board { height: var(--app-h, 100dvh); }
   .has-nav .board__hint {
     position: absolute;
@@ -1623,21 +1633,8 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     pointer-events: none;
+    transition: opacity .2s, transform .2s;
   }
-  /* 重ねたバーの裏に隠れる分だけ、時間割の最後をさらに送れるようにする */
-  .has-nav .tt-scroll { padding-bottom: calc(var(--nav-h) + var(--glass-h) + 32px); } /* 下のバー・日付のバー・案内の分 */
-  /* 「▲ カレンダーへ」は、画面の一番上で「市電いまどこ」がある位置・大きさにそろえる（色はいつものグラデーションのまま） */
-  .has-nav .to-board {
-    right: calc(var(--gap) + var(--safe-r));
-    bottom: var(--nav-h);
-    display: flex;
-    align-items: center;
-    height: var(--glass-h);
-    padding: 0 calc(var(--glass-h) * .28);
-    font-size: .78rem;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .has-nav .to-board[hidden] { display: flex; }
 }
 /* 幅が1023px以下の2カラム：枠の下の帯（日付のバー・市電いまどこ・切り替えバー）は内容に重ねず、時間割・会場一覧の下に置く
    （重ねると、横に長いバーが両方の列の下端を広く隠すため） */

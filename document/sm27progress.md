@@ -39,7 +39,7 @@
 
 ## 解決
 
-- [x] スマホのカレンダー（時間割）から下の会場一覧へ移る際の独自スクロール実装（タッチの`window.scrollBy`引き継ぎ・自前慣性、ホイールの自前引き継ぎ・補間）を廃止し、`overscroll-behavior-x: none; overscroll-behavior-y: auto`（2カラム時は`contain`）によるブラウザ標準のスクロールチェーンへ移行した（`calendar/app.js`・`calendar/style.css`）
+- [x] スマホ（1カラム）のカレンダー（時間割）から下の会場一覧への入れ子スクロールと独自スクロール実装を廃止し、`.tt-scroll`（`overscroll-behavior: none`）の1本の中に時間割と会場一覧（`position: sticky; left: 0; width: 100%; touch-action: pan-y`）を縦に並べる単一スクロール構造へ移行した。あわせて「▲カレンダーへ」ボタンを削除し日付バーを常時表示にした（`calendar/index.html`・`calendar/app.js`・`calendar/style.css`・`assets/js/config.js`）
 
 - [x] ダークモードに対応し、将来の切替ボタン用の内部土台を整備した（既定はOS追従、2027公式パレットに調和する深い紺紫基調）：共通テーマ管理`assets/js/theme.js`（`window.SM27_THEME`、`localStorage`の`sm27-theme`、親枠⇄iframe間の`postMessage`、`storage`イベント、`<meta name="color-scheme">`／`<meta name="theme-color">`同期）を全ページへ組み込み、全CSSを`html[data-theme="dark"]`、周辺の地図（`map/map.js`の`APPLE_PAINT_DARK`）を`sm27-theme`イベントへ連動（`sw.js` v100）
 

@@ -17,7 +17,6 @@ window.TT_DATA = {
     fanTitle: "非公式イベント",
     // フッター（免責の下）に出すリポジトリへのリンク
     repo: { label: "GitHub リポジトリ", url: "https://github.com/realryo1/sm27calendar" },
-    toBoard: "▲ カレンダーへ",
     // 予定のバッジ名
     badges: { official: "公式", fan: "非公式", tentative: "時間仮" },
     // 予定カード・会場カードの見出しやラベル
