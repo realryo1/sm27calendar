@@ -2,7 +2,7 @@
 
 プロジェクト全体のタスクと進み具合だけを書く。一般向け概要はREADME.md、アプリ全体の構成・技術仕様・注意は`technicalSpec.md`、作業のルールはAGENTS.md。運行情報は別リポジトリ（`hokkaido_delay/`）なのでここには書かない。
 
-最終更新：2026-12-06（ダークモード対応）
+最終更新：2026-12-10（スマホのカレンダー→予定表スクロールをブラウザ標準へ）
 
 ## これから
 
@@ -38,6 +38,8 @@
 どれかに寄せずに挙げ、判断を待つ（AGENTS.md）。決まったら「解決」へ移す。
 
 ## 解決
+
+- [x] スマホのカレンダー（時間割）から下の会場一覧へ移る際の独自スクロール実装（タッチの`window.scrollBy`引き継ぎ・自前慣性、ホイールの自前引き継ぎ・補間）を廃止し、`overscroll-behavior-x: none; overscroll-behavior-y: auto`（2カラム時は`contain`）によるブラウザ標準のスクロールチェーンへ移行した（`calendar/app.js`・`calendar/style.css`）
 
 - [x] ダークモードに対応し、将来の切替ボタン用の内部土台を整備した（既定はOS追従、2027公式パレットに調和する深い紺紫基調）：共通テーマ管理`assets/js/theme.js`（`window.SM27_THEME`、`localStorage`の`sm27-theme`、親枠⇄iframe間の`postMessage`、`storage`イベント、`<meta name="color-scheme">`／`<meta name="theme-color">`同期）を全ページへ組み込み、全CSSを`html[data-theme="dark"]`、周辺の地図（`map/map.js`の`APPLE_PAINT_DARK`）を`sm27-theme`イベントへ連動（`sw.js` v100）
 

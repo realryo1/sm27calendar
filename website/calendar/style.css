@@ -260,14 +260,15 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   touch-action: pan-x pan-y; /* ピンチはページ全体ではなく表の拡大縮小に使う */
   min-height: 0;
   overflow: auto;
-  overscroll-behavior: none; /* 端で止める。下端からページ側へのつなぎは app.js が行う（iOS は標準だと跳ね返りを待つため） */
-  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: none; /* 横の端でのバウンスやブラウザの戻るジェスチャー等を防ぐ */
+  overscroll-behavior-y: auto; /* 1カラム（スマホ）では縦の端からページ側（会場一覧）へブラウザ標準のスクロールチェーンでつなぐ */
   scrollbar-width: thin;
 }
 /* 2カラム表示のときだけ、時間割のスクロールバーをピンクにする。
    Chrome・Edge・Safari は ::-webkit-scrollbar で形まで作る。scrollbar-color や scrollbar-width を指定するとこちらが無視されるので、
    .tt-scroll の scrollbar-width: thin はここでは外し、scrollbar-color は Firefox だけに分ける */
 @media (min-width: 641px) {
+  .tt-scroll { overscroll-behavior: contain; } /* 2カラムでは右カラムが独立スクロールなので縦も端で止める */
   @supports selector(::-webkit-scrollbar) {
     .tt-scroll { scrollbar-width: auto; }
   }
