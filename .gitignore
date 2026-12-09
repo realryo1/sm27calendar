@@ -1,6 +1,8 @@
 official
 # パッケージ版（tools/build-package.mjs の出力）
 dist/
+# ティザーの生成素材（tools/teaser/ のスクリプトで再生成可能）
+tools/teaser/assets/
 # 姉妹プロジェクト（北海道運行情報）の別リポジトリ
 hokkaido_delay/
 website/serif.txt

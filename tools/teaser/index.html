@@ -1,0 +1,1595 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNOWMIKU2027非公式アプリ — 15秒ティザー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@500;700;900&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #4F458F;
+    --ink-deep: #2C2459;
+    --pink: #DD67E2;
+    --pink-l: #F7BFFF;
+    --violet: #9185DE;
+    --violet-l: #BFB5FF;
+    --violet-ll: #F4F1FF;
+    --orange: #F2A31B;
+    --teal: #2E9CAA;
+    --gold: #D9CA5E;
+    --gold-grad: linear-gradient(90deg, #736B32 0%, #D9CA5E 22%, #FFFFFF 35%, #D9CA5E 55%, #736B32 92%);
+    --brand-grad: linear-gradient(135deg, #9185DE 0%, #DD67E2 100%);
+    --glass: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.88);
+    --font-display: "Dela Gothic One", "Noto Sans JP", sans-serif;
+    --font-sans: "Noto Sans JP", sans-serif;
+    --font-en: "Outfit", "Noto Sans JP", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #eae6fb;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "palt";
+  }
+
+  body.is-render {
+    background: #fff;
+  }
+
+  /* 16:9 ステージをウィンドウ中央にフィットさせるラッパー */
+  .viewport {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    /* HP（website/assets/css/base.css）そのままの背景グラデーション */
+    background:
+      radial-gradient(circle at 10% 0%, #F7BFFF 0, transparent 40%),
+      radial-gradient(circle at 100% 20%, #BFB5FF 0, transparent 35%),
+      #f4f1ff;
+    transform-origin: center center;
+    box-shadow: 0 30px 90px rgba(79, 69, 143, 0.22);
+  }
+
+  body.is-render .stage {
+    box-shadow: none;
+  }
+
+  /* ダークモード集合シーン用の全体暗転レイヤー（base.css の html[data-theme="dark"] そのままの背景） */
+  .dark-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(circle at 10% 0%, #5c2c66 0, transparent 42%),
+      radial-gradient(circle at 100% 20%, #433b6e 0, transparent 38%),
+      #120f21;
+    will-change: opacity;
+  }
+
+  #bgCanvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+    z-index: 1;
+  }
+
+  /* 共通シーンレイヤー */
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  /* 上下の繊細なシネマティック・フレーム装飾 */
+  .hud-frame {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .hud-top-left {
+    position: absolute;
+    top: 42px;
+    left: 56px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--font-en);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: rgba(79, 69, 143, 0.55);
+  }
+  .hud-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--brand-grad);
+    box-shadow: 0 0 12px rgba(221, 103, 226, 0.7);
+  }
+  .hud-top-right {
+    position: absolute;
+    top: 42px;
+    right: 56px;
+    font-family: var(--font-en);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: rgba(79, 69, 143, 0.45);
+  }
+  .hud-gold-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 8px;
+    background: var(--gold-grad);
+    opacity: 0.9;
+  }
+
+  /* ---------- Scene 1: Crystal Awakening ---------- */
+  #s1 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .s1-line {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1400px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(145, 133, 222, 0.55), #D9CA5E, rgba(221, 103, 226, 0.55), transparent);
+    transform: translate(-50%, -50%) scaleX(0);
+  }
+  .s1-date-pill {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 13px 38px;
+    border-radius: 999px;
+    background: var(--brand-grad);
+    color: #fff;
+    font-family: var(--font-en);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    box-shadow: 0 14px 36px rgba(145, 133, 222, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+    margin-bottom: 34px;
+  }
+  .s1-date-pill small {
+    font-size: 18px;
+    opacity: 0.9;
+    letter-spacing: 0.16em;
+  }
+  .s1-title-mask {
+    overflow: hidden;
+    padding: 8px 24px;
+  }
+  .s1-title {
+    font-family: var(--font-display);
+    font-size: 134px;
+    line-height: 1.06;
+    letter-spacing: 0.08em;
+    display: inline-block;
+    transform-origin: center center;
+    background: linear-gradient(90deg, #6E63B3 0%, #9185DE 45%, #DD67E2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 12px 28px rgba(145, 133, 222, 0.22));
+  }
+  .s1-sub-mask {
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .s1-sub {
+    font-size: 62px;
+    font-weight: 900;
+    letter-spacing: 0.26em;
+    padding-left: 0.26em;
+    color: var(--ink-deep);
+  }
+  .s1-lead {
+    margin-top: 34px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: rgba(79, 69, 143, 0.78);
+    padding: 12px 34px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid rgba(191, 181, 255, 0.7);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px rgba(79, 69, 143, 0.08);
+  }
+
+  /* ---------- 共通：機能紹介レイアウト（Scene 2, 3, 4） ---------- */
+  .feature-copy {
+    position: absolute;
+    top: 50%;
+    width: 820px;
+    transform: translateY(-50%);
+  }
+  .feature-copy.left { left: 130px; }
+  .feature-copy.right { right: 110px; }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: var(--font-en);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    color: var(--pink);
+    margin-bottom: 24px;
+  }
+  .kicker::before {
+    content: "";
+    width: 48px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--brand-grad);
+  }
+  .kicker.violet { color: var(--violet); }
+  .kicker.orange { color: #D08100; }
+  .kicker.orange::before { background: linear-gradient(90deg, #F2A31B, #DD67E2); }
+
+  .headline-line {
+    overflow: hidden;
+    padding: 4px 0;
+  }
+  .headline {
+    font-size: 76px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.03em;
+    color: var(--ink-deep);
+  }
+  .headline .accent-pink { color: var(--pink); }
+  .headline .accent-violet { color: var(--violet); }
+  .headline .accent-orange { color: #D08100; }
+
+  .desc {
+    margin-top: 26px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.7;
+    color: rgba(79, 69, 143, 0.8);
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 36px;
+  }
+  .pill {
+    padding: 13px 26px;
+    border-radius: 999px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.84);
+    border: 2px solid rgba(191, 181, 255, 0.8);
+    box-shadow: 0 10px 26px rgba(79, 69, 143, 0.09), inset 0 1px 0 #fff;
+    backdrop-filter: blur(12px);
+  }
+  .pill.pink { border-color: rgba(221, 103, 226, 0.55); color: #873890; }
+  .pill.violet { border-color: rgba(145, 133, 222, 0.65); color: #4F458F; }
+  .pill.orange { border-color: rgba(242, 163, 27, 0.65); color: #9C5E00; }
+
+  /* ---------- プレミアム3Dスマホモックアップ ---------- */
+  .phone-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    perspective: 1800px;
+  }
+
+  .phone-wrap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 398px;
+    height: 872px;
+    margin-left: -199px;
+    margin-top: -436px;
+    transform-style: preserve-3d;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .phone-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 60px;
+    padding: 14px;
+    background: linear-gradient(145deg, #ffffff 0%, #ece7ff 45%, #dfd7fb 100%);
+    box-shadow:
+      0 42px 95px rgba(79, 69, 143, 0.26),
+      0 14px 32px rgba(79, 69, 143, 0.14),
+      inset 0 2px 4px rgba(255, 255, 255, 0.98),
+      inset 0 -3px 8px rgba(145, 133, 222, 0.35),
+      0 0 0 2px rgba(255, 255, 255, 0.9);
+  }
+
+  .phone-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 47px;
+    overflow: hidden;
+    background: #f4f1ff;
+    box-shadow: inset 0 0 0 1px rgba(79, 69, 143, 0.12);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 実機と同じくステータスバー＋ノッチをアプリ表示領域の上に独立配置（重ならない） */
+  .phone-statusbar {
+    position: relative;
+    height: 44px;
+    flex-shrink: 0;
+    background: #f8f6ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 24px 0;
+    z-index: 6;
+    font-family: var(--font-en);
+    font-size: 13px;
+    font-weight: 800;
+    color: #2C2459;
+  }
+  .phone-notch {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 96px;
+    height: 25px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #18142b;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12);
+  }
+  .phone-status-icons {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .phone-status-icons svg {
+    display: block;
+  }
+
+  .phone-viewport {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .phone-viewport img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  /* タブタップ時のクリスタル波紋インジケータ */
+  .tap-ripple {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    margin-left: -36px;
+    margin-top: -36px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9;
+    opacity: 0;
+    background: radial-gradient(circle, rgba(221, 103, 226, 0.45) 0%, rgba(145, 133, 222, 0.2) 55%, transparent 72%);
+    box-shadow: 0 0 0 2px rgba(221, 103, 226, 0.75), 0 0 16px rgba(221, 103, 226, 0.4);
+    will-change: transform, opacity;
+  }
+
+  /* 実機アプリの Liquid Glass タブノブ（.glass-glider）の滑走再現 */
+  .tab-glider {
+    position: absolute;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.95),
+      inset 0 -1px 2px rgba(79, 69, 143, 0.08),
+      0 3px 12px rgba(79, 69, 143, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+    z-index: 8;
+    opacity: 0;
+    will-change: transform, opacity, left, width;
+  }
+
+  .phone-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: 47px;
+    background: linear-gradient(118deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.10) 24%, transparent 46%, rgba(247, 191, 255, 0.10) 85%, rgba(255, 255, 255, 0.28) 100%);
+    z-index: 7;
+    pointer-events: none;
+  }
+
+  /* ---------- Scene 6A: 4画面収束（ライト＆ダークモード対応） ---------- */
+  .trio-head {
+    position: absolute;
+    top: 98px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 22;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .trio-kicker {
+    font-family: var(--font-en);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    color: #BFB5FF;
+    margin-bottom: 8px;
+  }
+  .trio-title-mask {
+    overflow: hidden;
+    padding: 4px 16px;
+  }
+  .trio-title {
+    font-size: 56px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #eae6ff;
+    line-height: 1.15;
+    text-shadow: 0 8px 28px rgba(18, 15, 33, 0.55);
+    will-change: transform;
+  }
+  .trio-title .accent {
+    background: linear-gradient(90deg, #BFB5FF 0%, #F7BFFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .trio-phone {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 324px;
+    height: 676px;
+    margin-left: -162px;
+    margin-top: -278px;
+    border-radius: 48px;
+    padding: 11px;
+    background: linear-gradient(145deg, #fff, #e8e2ff);
+    box-shadow: 0 36px 80px rgba(79, 69, 143, 0.24), inset 0 2px 3px #fff;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .trio-phone.is-dark {
+    background: linear-gradient(145deg, #3b3266 0%, #241e42 52%, #17132b 100%);
+    box-shadow:
+      0 36px 84px rgba(18, 15, 33, 0.42),
+      inset 0 1.5px 3px rgba(191, 181, 255, 0.45),
+      0 0 0 1.5px rgba(145, 133, 222, 0.32);
+  }
+  .trio-phone img {
+    width: 100%;
+    height: 100%;
+    border-radius: 40px;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+
+  /* ---------- Scene 5B: Grand Finale（アプリアイコン完成＋URL） ---------- */
+  #s5 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 92px;
+  }
+  .finale-icon-box {
+    width: 440px;
+    height: 440px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 28px 60px rgba(79, 69, 143, 0.26));
+  }
+  .finale-icon-box svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .finale-icon-box .t {
+    font-family: var(--font-display);
+  }
+  .finale-text {
+    width: 840px;
+    text-align: left;
+  }
+  .finale-brand {
+    font-family: var(--font-display);
+    font-size: 86px;
+    line-height: 1.08;
+    letter-spacing: 0.06em;
+    background: linear-gradient(130deg, #6E63B3 0%, #9185DE 35%, #DD67E2 80%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .finale-sub {
+    margin-top: 8px;
+    font-size: 52px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--ink-deep);
+  }
+  .finale-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .finale-chip {
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid rgba(191, 181, 255, 0.8);
+    box-shadow: 0 8px 20px rgba(79, 69, 143, 0.08);
+  }
+  .finale-url-wrap {
+    margin-top: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 40px;
+    border-radius: 999px;
+    background: var(--brand-grad);
+    color: #fff;
+    font-family: var(--font-en);
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    box-shadow: 0 18px 44px rgba(145, 133, 222, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+  }
+  .finale-url-badge {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 900;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    letter-spacing: 0.08em;
+  }
+  .finale-credit {
+    position: absolute;
+    bottom: 34px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: rgba(79, 69, 143, 0.62);
+  }
+
+  /* シーン切替クリスタルフラッシュ */
+  .flash-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 28;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.96), rgba(247, 191, 255, 0.45) 60%, transparent 100%);
+    opacity: 0;
+  }
+
+  /* ブラウザ再生用コントロールバー（?render=1 時は非表示） */
+  .player-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1.5px solid rgba(191, 181, 255, 0.85);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 34px rgba(79, 69, 143, 0.2);
+    color: var(--ink);
+    font-family: var(--font-en);
+  }
+  body.is-render .player-bar { display: none; }
+  .player-bar button {
+    appearance: none;
+    border: none;
+    background: var(--brand-grad);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .player-bar button.sec {
+    background: #f4f1ff;
+    color: var(--ink);
+  }
+  .player-bar button:hover { transform: scale(1.04); }
+  .player-bar input[type="range"] {
+    width: 240px;
+    accent-color: #9185DE;
+    cursor: pointer;
+  }
+  .player-time {
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 96px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+<div class="viewport">
+  <div class="stage" id="stage">
+    <div class="dark-backdrop" id="darkBackdrop"></div>
+    <canvas id="bgCanvas" width="1920" height="1080"></canvas>
+
+    <!-- HUDフレーム -->
+    <div class="hud-frame">
+      <div class="hud-top-left" id="hudLeft">
+        <span class="hud-dot"></span>
+        <span>SNOWMIKU 2027 UNOFFICIAL APP</span>
+      </div>
+      <div class="hud-top-right" id="hudRight">00.00 / 15.00</div>
+      <div class="hud-gold-bar" id="hudGoldBar"></div>
+    </div>
+
+    <!-- Scene 1: Crystal Awakening (0.00 - 2.8125s) -->
+    <section class="scene" id="s1">
+      <div class="s1-line" id="s1Line"></div>
+      <div class="s1-date-pill" id="s1Date">2027.2.4 <small>THU</small> — 2.7 <small>SUN</small></div>
+      <div class="s1-title-mask"><div class="s1-title" id="s1Title">SNOW MIKU 2027</div></div>
+      <div class="s1-sub-mask"><div class="s1-sub" id="s1Sub">非公式アプリ</div></div>
+      <div class="s1-lead" id="s1Lead">予定も、地図も、グッズも。これひとつで。</div>
+    </section>
+
+    <!-- Scene 2: Timetable (2.34375 - 4.6875s) -->
+    <section class="scene" id="s2">
+      <div class="feature-copy right" id="s2Copy">
+        <div class="kicker">01 / TIMETABLE</div>
+        <div class="headline-line"><div class="headline" id="s2H1">全会場の予定を、</div></div>
+        <div class="headline-line"><div class="headline" id="s2H2"><span class="accent-pink">ひと目で</span>把握。</div></div>
+        <p class="desc" id="s2Desc">小樽本祭からLIVE、Digital Stars、チ・カ・ホまで。<br>時間軸で並べて、拡大縮小も思いのまま。</p>
+        <div class="pills" id="s2Pills">
+          <span class="pill pink">ウイングベイ小樽</span>
+          <span class="pill violet">LIVE</span>
+          <span class="pill orange">Digital Stars</span>
+          <span class="pill">チ・カ・ホ</span>
+          <span class="pill">雪ミク電車</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 3: Map & Tram (4.6875 - 7.03125s) -->
+    <section class="scene" id="s3">
+      <div class="feature-copy right" id="s3Copy">
+        <div class="kicker violet">02 / MAP &amp; TRAM</div>
+        <div class="headline-line"><div class="headline" id="s3H1">雪ミク電車、</div></div>
+        <div class="headline-line"><div class="headline" id="s3H2"><span class="accent-violet">いまどこ</span>を走ってる？</div></div>
+        <p class="desc" id="s3Desc">公式ダイヤをもとに札幌市電の現在位置を予測表示。<br>周辺地図や会場フロアマップもオフラインで閲覧可能。</p>
+        <div class="pills" id="s3Pills">
+          <span class="pill violet">在線予測</span>
+          <span class="pill pink">会場フロアマップ</span>
+          <span class="pill">オフライン地図保存</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 4: Wingbay Venue Map (7.03125 - 9.375s) -->
+    <section class="scene" id="s4w">
+      <div class="feature-copy right" id="s4wCopy">
+        <div class="kicker">03 / VENUE MAP</div>
+        <div class="headline-line"><div class="headline" id="s4wH1">ウイングベイ小樽、</div></div>
+        <div class="headline-line"><div class="headline" id="s4wH2"><span class="accent-pink">迷わず</span>回る。</div></div>
+        <p class="desc" id="s4wDesc">5番街2F物販エリア・3番街2F展示エリアを収録。<br>回転・拡大縮小やブース番号からの移動に対応。</p>
+        <div class="pills" id="s4wPills">
+          <span class="pill pink">5番街2F 物販</span>
+          <span class="pill violet">3番街2F 展示</span>
+          <span class="pill">拡大・回転対応</span>
+          <span class="pill">オフライン閲覧</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 5: Goods & Wishlist (9.375 - 11.71875s) -->
+    <section class="scene" id="s4">
+      <div class="feature-copy right" id="s4Copy">
+        <div class="kicker orange">04 / GOODS &amp; LIST</div>
+        <div class="headline-line"><div class="headline" id="s4H1">ほしいもの、</div></div>
+        <div class="headline-line"><div class="headline" id="s4H2"><span class="accent-orange">ぜんぶ</span>スマートに管理。</div></div>
+        <p class="desc" id="s4Desc">売り場・出展企業ごとにチェックして合計金額を自動計算。<br>QRコード付きPDFや画像保存、リンク共有にも対応。</p>
+        <div class="pills" id="s4Pills">
+          <span class="pill orange">合計金額を自動計算</span>
+          <span class="pill pink">QR・画像で保存</span>
+          <span class="pill violet">リンク共有</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 共通の3Dスマホモックアップ（Scene 2 -> 3 -> 4 で連続モーフィング） -->
+    <div class="phone-stage">
+      <div class="phone-wrap" id="heroPhone">
+        <div class="phone-shell">
+          <div class="phone-screen">
+            <div class="phone-statusbar">
+              <span>9:41</span>
+              <div class="phone-notch"></div>
+              <div class="phone-status-icons" aria-hidden="true">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+                  <rect x="0" y="7" width="3" height="4" rx="0.8"/>
+                  <rect x="4.3" y="5" width="3" height="6" rx="0.8"/>
+                  <rect x="8.6" y="2.5" width="3" height="8.5" rx="0.8"/>
+                  <rect x="13" y="0" width="3" height="11" rx="0.8"/>
+                </svg>
+                <svg width="22" height="11" viewBox="0 0 22 11" fill="none">
+                  <rect x="0.7" y="0.7" width="18.2" height="9.6" rx="2.5" stroke="currentColor" stroke-width="1.3"/>
+                  <rect x="2.5" y="2.4" width="14.6" height="6.2" rx="1.2" fill="currentColor"/>
+                  <path d="M20.4 3.7v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <div class="phone-viewport">
+              <img id="imgCal" src="assets/screen-calendar.png" alt="">
+              <img id="imgMap" src="assets/screen-map.png" alt="">
+              <img id="imgWingbay" src="assets/screen-wingbay.png" alt="">
+              <img id="imgGoods" src="assets/screen-goods.png" alt="">
+              <div class="tab-glider" id="tabGlider"></div>
+              <div class="tap-ripple" id="tapRipple"></div>
+            </div>
+            <div class="phone-glare"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 6A 4画面収束（画面全体暗転＋全4台ダークモード） -->
+      <div class="trio-head" id="trioHead">
+        <div class="trio-kicker">DARK MODE</div>
+        <div class="trio-title-mask"><div class="trio-title" id="trioTitle"><span class="accent">ダークモード</span>にも対応。</div></div>
+      </div>
+      <div class="trio-phone is-dark" id="trio1"><img src="assets/screen-calendar-dark.png" alt=""></div>
+      <div class="trio-phone is-dark" id="trio2"><img src="assets/screen-map-dark.png" alt=""></div>
+      <div class="trio-phone is-dark" id="trio3"><img src="assets/screen-wingbay-dark.png" alt=""></div>
+      <div class="trio-phone is-dark" id="trio4"><img src="assets/screen-goods-dark.png" alt=""></div>
+    </div>
+
+    <!-- Scene 5B: Grand Finale (12.375 - 15.00s) -->
+    <section class="scene" id="s5">
+      <div class="finale-icon-box" id="finaleIcon">
+        <!-- tools/icon-app.html と同一のピンク〜紫背景・角丸切り抜き＋4タイル＋ゴールド縁♡27アイコン -->
+        <svg viewBox="0 0 100 100">
+          <defs>
+            <clipPath id="f-squircle">
+              <rect x="0" y="0" width="100" height="100" rx="22.5" ry="22.5"/>
+            </clipPath>
+            <linearGradient id="f-bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#DD67E2"/><stop offset="1" stop-color="#9185DE"/>
+            </linearGradient>
+            <radialGradient id="f-glow" cx=".2" cy=".1" r=".55">
+              <stop offset="0" stop-color="#F7BFFF"/><stop offset="1" stop-color="#F7BFFF" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="f-heart" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#E9A1EB"/>
+              <stop offset="1" stop-color="#9F6FD0"/>
+            </linearGradient>
+            <linearGradient id="f-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFF7C8"/>
+              <stop offset=".3" stop-color="#E8D774"/>
+              <stop offset=".6" stop-color="#B9A23C"/>
+              <stop offset=".85" stop-color="#D9CA5E"/>
+              <stop offset="1" stop-color="#F3E79A"/>
+            </linearGradient>
+            <filter id="f-shadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#4F458F" flood-opacity=".3"/>
+            </filter>
+            <g id="fi-calendar"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>
+            <g id="fi-map"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></g>
+            <g id="fi-bag"><path d="M5 8h14l-1 12.5H6L5 8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></g>
+            <g id="fi-train"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M9 13.5h.01M15 13.5h.01M8 21l2-4M16 21l-2-4"/></g>
+          </defs>
+          <g clip-path="url(#f-squircle)">
+            <g id="icBg" style="transform-origin: 50px 50px;">
+              <rect width="100" height="100" fill="url(#f-bg)"/>
+              <rect width="100" height="100" fill="url(#f-glow)"/>
+            </g>
+            <rect id="icBoard" x="15" y="15" width="70" height="70" rx="17" fill="#fff" filter="url(#f-shadow)"/>
+            <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <g id="icT1">
+                <rect x="21" y="21" width="27" height="27" rx="7" fill="#DD67E2" stroke="none"/>
+                <use href="#fi-calendar" transform="translate(25.5 25.5) scale(.75)"/>
+              </g>
+              <g id="icT2">
+                <rect x="52" y="21" width="27" height="27" rx="7" fill="#9185DE" stroke="none"/>
+                <use href="#fi-map" transform="translate(56.5 25.5) scale(.75)"/>
+              </g>
+              <g id="icT3">
+                <rect x="21" y="52" width="27" height="27" rx="7" fill="#F2A31B" stroke="none"/>
+                <use href="#fi-bag" transform="translate(25.5 56.5) scale(.75)"/>
+              </g>
+              <g id="icT4">
+                <rect x="52" y="52" width="27" height="27" rx="7" fill="#4F458F" stroke="none"/>
+                <use href="#fi-train" transform="translate(56.5 56.5) scale(.75)"/>
+              </g>
+            </g>
+            <g id="icHeart" style="transform-origin: 50px 52px;">
+              <path d="M50 68C30 57 29.5 40 39.5 37.2c4.8-1.3 8.4 1.2 10.5 4.3 2.1-3.1 5.7-5.6 10.5-4.3 10 2.8 9.5 19.8-10.5 30.8z" fill="url(#f-heart)" stroke="url(#f-gold)" stroke-width="2.8" stroke-linejoin="round" filter="url(#f-shadow)"/>
+              <text class="t" x="50" y="55.5" font-size="11.5" text-anchor="middle" fill="#fff">27</text>
+              <g fill="#fff">
+                <circle cx="47.4" cy="62.3" r=".85"/><circle cx="50" cy="63.8" r=".85"/><circle cx="52.6" cy="62.3" r=".85"/>
+                <circle cx="55" cy="60.5" r=".85"/><circle cx="57.2" cy="58.5" r=".85"/><circle cx="59.2" cy="56.3" r=".85"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="finale-text" id="finaleText">
+        <div class="finale-brand" id="fBrand">SNOW MIKU 2027</div>
+        <div class="finale-sub" id="fSub">非公式アプリ</div>
+        <div class="finale-features" id="fChips">
+          <span class="finale-chip">会場別カレンダー</span>
+          <span class="finale-chip">雪ミク電車・マップ</span>
+          <span class="finale-chip">グッズ一覧</span>
+          <span class="finale-chip">北海道運行情報</span>
+        </div>
+        <div class="finale-url-wrap" id="fUrl">
+          <span>sm27app.realryo1.jp</span>
+          <span class="finale-url-badge">PWA・オフライン対応</span>
+        </div>
+      </div>
+
+      <div class="finale-credit" id="fCredit">非公式ファンメイド / @realryo1</div>
+    </section>
+
+    <div class="flash-veil" id="flashVeil"></div>
+  </div>
+</div>
+
+<!-- ブラウザプレビュー用コントロール -->
+<div class="player-bar">
+  <button id="btnPlay">▶ 再生</button>
+  <button id="btnReplay" class="sec">↺ 最初から</button>
+  <input id="seek" type="range" min="0" max="15" step="0.01" value="0">
+  <span class="player-time" id="timeLabel">00.00 / 15.00</span>
+  <button id="btnMute" class="sec">🔊 音声ON</button>
+</div>
+<audio id="bgm" src="assets/bgm.mp3" preload="auto"></audio>
+
+<script>
+(() => {
+  const DURATION = 15.0;
+  const BPM = 128.0;
+  const BEAT = 60.0 / BPM; // 0.46875s
+  const IS_RENDER = new URLSearchParams(location.search).has("render");
+  if (IS_RENDER) document.body.classList.add("is-render");
+
+  const stage = document.getElementById("stage");
+  const canvas = document.getElementById("bgCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // ウィンドウに16:9フィット
+  function fitStage() {
+    if (IS_RENDER) {
+      stage.style.transform = "none";
+      return;
+    }
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `scale(${s})`;
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+
+  // ---------- イージング＆補間ユーティリティ ----------
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const inv = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+  const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+  const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const easeOutBack = (x) => {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+
+  // ---------- 決定論的なクリスタル粒子＆雪結晶 ----------
+  const crystals = [];
+  let seed = 20270204;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 46; i++) {
+    crystals.push({
+      x: rand() * 1920,
+      y: rand() * 1080,
+      r: 8 + rand() * 34,
+      vx: -18 - rand() * 36,
+      vy: 14 + rand() * 32,
+      rot: rand() * Math.PI * 2,
+      vrot: (rand() - 0.5) * 0.9,
+      kind: i % 3, // 0: 六角結晶, 1: ダイヤプリズム, 2: ボケ光球
+      color: i % 4 === 0 ? "#DD67E2" : i % 4 === 1 ? "#9185DE" : i % 4 === 2 ? "#D9CA5E" : "#FFFFFF",
+      alpha: 0.14 + rand() * 0.28,
+    });
+  }
+
+  function drawSnowflake(x, y, r, rot, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = Math.max(1.2, r * 0.08);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(r * 0.28, -r * 0.78);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(-r * 0.28, -r * 0.78);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPrism(x, y, r, rot, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(r * 0.62, 0);
+    ctx.lineTo(0, r);
+    ctx.lineTo(-r * 0.62, 0);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBackground(t) {
+    // 1. HPそのままの背景グラデーション（.stage のCSS背景）を透かすためCanvasは透明クリア
+    ctx.clearRect(0, 0, 1920, 1080);
+
+    // 2. 繊細な建築的クリスタルグリッド
+    ctx.save();
+    ctx.strokeStyle = "rgba(145, 133, 222, 0.085)";
+    ctx.lineWidth = 1;
+    const gridOffset = (t * 28) % 96;
+    for (let x = -96 + gridOffset; x < 1920; x += 96) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 1080);
+      ctx.stroke();
+    }
+    for (let y = 0; y < 1080; y += 96) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(1920, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. 斜めのクリスタル光帯（ダークモード集合シーン中は出さない）
+    const slashTimes = [0.05, 5 * BEAT, 10 * BEAT, 15 * BEAT, 20 * BEAT, 27 * BEAT];
+    for (const st of slashTimes) {
+      const dt = t - st;
+      if (dt >= 0 && dt < 0.65 && !(t >= 24 * BEAT - 0.1 && t < 27 * BEAT)) {
+        const p = easeOutExpo(dt / 0.65);
+        const x = lerp(-400, 2320, p);
+        ctx.save();
+        ctx.globalAlpha = (1 - p) * 0.55;
+        const lg = ctx.createLinearGradient(x - 260, 0, x + 260, 0);
+        lg.addColorStop(0, "rgba(255,255,255,0)");
+        lg.addColorStop(0.5, "rgba(255,255,255,0.95)");
+        lg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(x - 260, 0);
+        ctx.lineTo(x + 260, 0);
+        ctx.lineTo(x - 100, 1080);
+        ctx.lineTo(x - 620, 1080);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 5. Scene 1 & Finale の同心円クリスタルリング
+    if (t < 2.5 || t > 12.4) {
+      const baseT = t < 2.5 ? t : t - 27 * BEAT;
+      if (baseT >= 0) {
+        ctx.save();
+        for (let k = 0; k < 3; k++) {
+          const p = clamp((baseT - k * 0.14) / 1.8, 0, 1);
+          if (p <= 0) continue;
+          const r = 120 + easeOutExpo(p) * (760 + k * 140);
+          ctx.beginPath();
+          ctx.arc(960, 540, r, 0, Math.PI * 2);
+          ctx.strokeStyle = k === 1 ? "rgba(217, 202, 94, 0.55)" : "rgba(145, 133, 222, 0.35)";
+          ctx.lineWidth = 2.2 * (1 - p * 0.7);
+          ctx.globalAlpha = (1 - p) * 0.85;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 6. Scene 3（beat 10 - 15: 4.6875s - 7.03125s）専用の札幌市電ループ軌道ライン演出
+    // 実際の札幌市電ループに近い「長方形から右上が飛び出た形状」の閉ループパス
+    if (t >= 4.55 && t <= 7.2) {
+      const a = Math.min(inv(t, 4.55, 5.05), 1 - inv(t, 6.85, 7.2));
+      const p = clamp((t - 10 * BEAT) / (5 * BEAT), 0, 1);
+
+      // 時計回りの頂点（上辺は真っすぐ水平で、右上だけが右へ飛び出た6頂点の閉ループ）
+      const pts = [
+        [185, 960],  // 左下
+        [185, 115],  // 左上
+        [895, 115],  // 右上（上辺が水平のまま右へ飛び出る）
+        [895, 295],  // 右飛び出しの右辺下端
+        [800, 295],  // 内側へ折れる段差
+        [800, 960],  // 右下
+      ];
+      // 角丸ポリライン描画ヘルパー
+      const drawLoopPath = (radius) => {
+        ctx.beginPath();
+        const n = pts.length;
+        for (let i = 0; i < n; i++) {
+          const prev = pts[(i - 1 + n) % n];
+          const curr = pts[i];
+          const next = pts[(i + 1) % n];
+          const dx1 = prev[0] - curr[0], dy1 = prev[1] - curr[1];
+          const dx2 = next[0] - curr[0], dy2 = next[1] - curr[1];
+          const l1 = Math.hypot(dx1, dy1), l2 = Math.hypot(dx2, dy2);
+          const r = Math.min(radius, l1 * 0.42, l2 * 0.42);
+          const p1x = curr[0] + (dx1 / l1) * r, p1y = curr[1] + (dy1 / l1) * r;
+          const p2x = curr[0] + (dx2 / l2) * r, p2y = curr[1] + (dy2 / l2) * r;
+          if (i === 0) ctx.moveTo(p1x, p1y);
+          else ctx.lineTo(p1x, p1y);
+          ctx.quadraticCurveTo(curr[0], curr[1], p2x, p2y);
+        }
+        ctx.closePath();
+      };
+
+      ctx.save();
+      ctx.globalAlpha = a * 0.5;
+      ctx.strokeStyle = "#9185DE";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 12]);
+      drawLoopPath(34);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // パス全長に沿って走る雪ミク電車ドット（右上飛び出し周辺を通過する位置から開始）
+      const segLens = [];
+      let totalLen = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const aPt = pts[i], bPt = pts[(i + 1) % pts.length];
+        const l = Math.hypot(bPt[0] - aPt[0], bPt[1] - aPt[1]);
+        segLens.push(l);
+        totalLen += l;
+      }
+      let d = ((0.30 + p * 0.42) % 1) * totalLen;
+      let px = pts[0][0], py = pts[0][1];
+      for (let i = 0; i < pts.length; i++) {
+        if (d <= segLens[i]) {
+          const r = d / segLens[i];
+          const aPt = pts[i], bPt = pts[(i + 1) % pts.length];
+          px = lerp(aPt[0], bPt[0], r);
+          py = lerp(aPt[1], bPt[1], r);
+          break;
+        }
+        d -= segLens[i];
+      }
+      ctx.globalAlpha = a * 0.92;
+      ctx.fillStyle = "#4F458F";
+      ctx.beginPath();
+      ctx.arc(px, py, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#DD67E2";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px, py, 18 + Math.sin(t * 14) * 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. 浮遊する雪の結晶＆クリスタルプリズム
+    for (const c of crystals) {
+      const x = ((c.x + c.vx * t) % 2040 + 2040) % 2040 - 60;
+      const y = ((c.y + c.vy * t) % 1200 + 1200) % 1200 - 60;
+      const rot = c.rot + c.vrot * t;
+      if (c.kind === 0) {
+        drawSnowflake(x, y, c.r, rot, c.color, c.alpha);
+      } else if (c.kind === 1) {
+        drawPrism(x, y, c.r * 0.72, rot, c.color, c.alpha * 0.85);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = c.alpha * 0.65;
+        const rg = ctx.createRadialGradient(x, y, 0, x, y, c.r * 1.4);
+        rg.addColorStop(0, "#ffffff");
+        rg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(x, y, c.r * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // ---------- DOM参照 ----------
+  const el = (id) => document.getElementById(id);
+  const s1 = el("s1"), s1Line = el("s1Line"), s1Date = el("s1Date"), s1Title = el("s1Title"), s1Sub = el("s1Sub"), s1Lead = el("s1Lead");
+  const s2 = el("s2"), s2H1 = el("s2H1"), s2H2 = el("s2H2"), s2Desc = el("s2Desc"), s2Pills = el("s2Pills");
+  const s3 = el("s3"), s3H1 = el("s3H1"), s3H2 = el("s3H2"), s3Desc = el("s3Desc"), s3Pills = el("s3Pills");
+  const s4w = el("s4w"), s4wH1 = el("s4wH1"), s4wH2 = el("s4wH2"), s4wDesc = el("s4wDesc"), s4wPills = el("s4wPills");
+  const s4 = el("s4"), s4H1 = el("s4H1"), s4H2 = el("s4H2"), s4Desc = el("s4Desc"), s4Pills = el("s4Pills");
+  const s5 = el("s5"), finaleIcon = el("finaleIcon"), finaleText = el("finaleText");
+  const icBoard = el("icBoard"), icT1 = el("icT1"), icT2 = el("icT2"), icT3 = el("icT3"), icT4 = el("icT4"), icHeart = el("icHeart");
+  const fBrand = el("fBrand"), fSub = el("fSub"), fChips = el("fChips"), fUrl = el("fUrl"), fCredit = el("fCredit");
+  const heroPhone = el("heroPhone"), imgCal = el("imgCal"), imgMap = el("imgMap"), imgWingbay = el("imgWingbay"), imgGoods = el("imgGoods"), tapRipple = el("tapRipple"), tabGlider = el("tabGlider");
+  const darkBackdrop = el("darkBackdrop"), hudLeft = el("hudLeft");
+  const trioHead = el("trioHead"), trioTitle = el("trioTitle");
+  const trio1 = el("trio1"), trio2 = el("trio2"), trio3 = el("trio3"), trio4 = el("trio4");
+  const flashVeil = el("flashVeil"), hudRight = el("hudRight");
+
+  const T1 = 5 * BEAT;  // 2.34375s (Scene 2: Timetable)
+  const T2 = 10 * BEAT; // 4.6875s  (Scene 3: Map & Tram)
+  const T3 = 15 * BEAT; // 7.03125s (Scene 4: Wingbay Map)
+  const T4 = 20 * BEAT; // 9.375s   (Scene 5: Goods & List)
+  const T5 = 24 * BEAT; // 11.25s   (Scene 6A: Quad Converge + Dark Mode: 3拍 = 1.406s)
+  const T6 = 27 * BEAT; // 12.65625s (Scene 6B: Finale)
+
+  // ---------- 決定論的フレーム描画関数 window.renderAt(t) ----------
+  function renderAt(rawT) {
+    const t = clamp(rawT, 0, DURATION);
+    drawBackground(t);
+    hudRight.textContent = `${t.toFixed(2).padStart(5, "0")} / 15.00`;
+
+    // ----- Scene 1: 0.00 - T1 (2.34375s) -----
+    {
+      const vis = t < T1 + 0.14;
+      if (!vis) {
+        s1.style.opacity = 0;
+      } else {
+        const outP = easeInOutCubic(inv(t, T1 - 0.32, T1 + 0.05));
+        const op = 1 - outP;
+        const sc = lerp(1, 1.08, outP);
+        s1.style.opacity = op;
+        s1.style.transform = `scale(${sc})`;
+
+        const lp = easeOutExpo(inv(t, 0.0, 0.50));
+        const lFade = 1 - inv(t, 0.42, 0.88);
+        s1Line.style.transform = `translate(-50%, -50%) scaleX(${lp})`;
+        s1Line.style.opacity = lFade;
+
+        const dp = easeOutBack(inv(t, 0.14, 0.62));
+        s1Date.style.opacity = inv(t, 0.14, 0.38);
+        s1Date.style.transform = `translateY(${lerp(28, 0, dp)}px) scale(${lerp(0.9, 1, dp)})`;
+
+        const tp = easeOutExpo(inv(t, 0.20, 0.82));
+        s1Title.style.transform = `translateY(${lerp(150, 0, tp)}px) scale(0.93, 1.08)`;
+        s1Title.style.opacity = inv(t, 0.20, 0.44);
+
+        const sp = easeOutExpo(inv(t, 0.40, 0.96));
+        s1Sub.style.transform = `translateY(${lerp(80, 0, sp)}px)`;
+        s1Sub.style.opacity = inv(t, 0.40, 0.66);
+
+        const leadP = easeOutCubic(inv(t, 0.72, 1.26));
+        s1Lead.style.opacity = leadP;
+        s1Lead.style.transform = `translateY(${lerp(26, 0, leadP)}px)`;
+      }
+    }
+
+    // ----- 共通ヘルパー：機能テキストのシャープな入退場 -----
+    function animateFeatureCopy(sec, h1, h2, desc, pills, tStart, tEnd, slideDir) {
+      if (t < tStart - 0.08 || t > tEnd + 0.12) {
+        sec.style.opacity = 0;
+        return;
+      }
+      const outP = easeInOutCubic(inv(t, tEnd - 0.28, tEnd + 0.04));
+      sec.style.opacity = (1 - outP) * inv(t, tStart, tStart + 0.16);
+      sec.style.transform = `translateX(${lerp(0, slideDir * -56, outP)}px)`;
+
+      const p1 = easeOutExpo(inv(t, tStart + 0.04, tStart + 0.50));
+      const p2 = easeOutExpo(inv(t, tStart + 0.12, tStart + 0.58));
+      const pd = easeOutCubic(inv(t, tStart + 0.22, tStart + 0.68));
+      const pp = easeOutCubic(inv(t, tStart + 0.30, tStart + 0.76));
+
+      h1.style.transform = `translateY(${lerp(92, 0, p1)}px)`;
+      h2.style.transform = `translateY(${lerp(92, 0, p2)}px)`;
+      desc.style.opacity = pd;
+      desc.style.transform = `translateY(${lerp(24, 0, pd)}px)`;
+      pills.style.opacity = pp;
+      pills.style.transform = `translateY(${lerp(22, 0, pp)}px)`;
+    }
+
+    // Scene 2 (Timetable): T1 - T2（右文字固定）
+    animateFeatureCopy(s2, s2H1, s2H2, s2Desc, s2Pills, T1, T2, -1);
+    // Scene 3 (Map & Tram): T2 - T3（右文字固定）
+    animateFeatureCopy(s3, s3H1, s3H2, s3Desc, s3Pills, T2, T3, -1);
+    // Scene 4 (Wingbay Venue Map): T3 - T4（右文字固定）
+    animateFeatureCopy(s4w, s4wH1, s4wH2, s4wDesc, s4wPills, T3, T4, -1);
+    // Scene 5 (Goods & List): T4 - T5（右文字固定）
+    animateFeatureCopy(s4, s4H1, s4H2, s4Desc, s4Pills, T4, T5, -1);
+
+    // ----- ヒーロー3Dスマホ（左固定で出しっぱなし＋タブタップ＆スライド切替アニメーション） -----
+    {
+      if (t < T1 - 0.06 || t > T5 + 0.12) {
+        heroPhone.style.opacity = 0;
+        tapRipple.style.opacity = 0;
+      } else {
+        const enter = easeOutExpo(inv(t, T1 - 0.04, T1 + 0.56));
+        const exit = easeInOutCubic(inv(t, T5 - 0.22, T5 + 0.08));
+
+        // タブ切替の瞬間の微細なタップ反動（気持ちいいスプリング感）
+        let tapKick = 0;
+        for (const sw of [T2, T3, T4]) {
+          const dt = t - (sw - 0.08);
+          if (dt >= 0 && dt < 0.32) {
+            tapKick += Math.sin((dt / 0.32) * Math.PI) * Math.exp(-dt * 4);
+          }
+        }
+
+        // 左側固定（左右に振れない）
+        const px = lerp(-620, -455, enter);
+        const floatY = Math.sin(t * 2.2) * 8;
+        const py = lerp(90, 0, enter) + floatY + lerp(0, -45, exit);
+
+        const ry = lerp(24, 10, enter) + Math.sin(t * 1.4) * 1.0;
+        const rx = 3.0 + Math.cos(t * 1.7) * 1.2;
+        const rz = lerp(-3, 0, enter);
+        const sc = lerp(0.88, 1.0, enter) * lerp(1.0, 0.90, exit) * (1 - tapKick * 0.016);
+
+        heroPhone.style.opacity = inv(t, T1 - 0.04, T1 + 0.22) * (1 - exit);
+        heroPhone.style.transform = `translate3d(${px}px, ${py}px, 0) scale(${sc}) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg)`;
+
+        // タブ切り替えアニメーション（下部バーを固定したまま、Liquid Glass ノブ滑走＋画面クロスフェード）
+        const pCalToMap = easeInOutCubic(inv(t, T2 - 0.02, T2 + 0.28));
+        const pMapToWb = easeInOutCubic(inv(t, T3 - 0.02, T3 + 0.28));
+        const pWbToGoods = easeInOutCubic(inv(t, T4 - 0.02, T4 + 0.28));
+
+        imgCal.style.opacity = 1 - pCalToMap;
+        imgCal.style.transform = "none";
+
+        imgMap.style.opacity = pCalToMap * (1 - pMapToWb);
+        imgMap.style.transform = "none";
+
+        imgWingbay.style.opacity = pMapToWb * (1 - pWbToGoods);
+        imgWingbay.style.transform = "none";
+
+        imgGoods.style.opacity = pWbToGoods;
+        imgGoods.style.transform = "none";
+
+        // 実機 Liquid Glass タブノブ（.glass-glider）のスライド再現
+        // 下部ナビバー（4等分）: bottom 1.8%, height 7.4%, 各タブ幅 22.8%, left: 3.6%, 26.8%, 50.0%
+        // マップフロアタブ（3等分）: bottom 11.4%, height 7.2%, 各タブ幅 30.6%, left: 3.6%, 34.7%
+        const glides = [
+          { at: T2 - 0.08, dur: 0.34, bottom: "1.8%", height: "7.4%", width: "22.8%", fromL: 3.6,  toL: 26.8 },
+          { at: T3 - 0.08, dur: 0.34, bottom: "11.4%", height: "7.2%", width: "30.6%", fromL: 3.6,  toL: 34.7 },
+          { at: T4 - 0.08, dur: 0.34, bottom: "1.8%", height: "7.4%", width: "22.8%", fromL: 26.8, toL: 50.0 },
+        ];
+        let glideActive = false;
+        for (const g of glides) {
+          const dt = t - g.at;
+          if (dt >= 0 && dt < g.dur) {
+            const p = dt / g.dur;
+            const slideP = easeOutBack(clamp(p / 0.82, 0, 1));
+            const curL = lerp(g.fromL, g.toL, slideP);
+            // 滑走中だけ浮き上がり、着地時に本物のタブへ自然に溶け込む
+            const op = Math.min(inv(p, 0, 0.16), 1 - inv(p, 0.72, 1.0));
+            const sx = 1 + Math.sin(p * Math.PI) * 0.08;
+            tabGlider.style.bottom = g.bottom;
+            tabGlider.style.height = g.height;
+            tabGlider.style.width = g.width;
+            tabGlider.style.left = `${curL}%`;
+            tabGlider.style.opacity = op * 0.92;
+            tabGlider.style.transform = `scale(${sx}, 0.96)`;
+            glideActive = true;
+            break;
+          }
+        }
+        if (!glideActive) tabGlider.style.opacity = 0;
+
+        // タブタップのクリスタル波紋インジケータ（実機のタブ位置を正確にタップ）
+        // T2: 下部バー「マップ」タブ (38%, 94.5%)
+        // T3: フロアタブ「ウイングベイ」 (50%, 85%)
+        // T4: 下部バー「グッズ」タブ (61.5%, 94.5%)
+        const taps = [
+          { at: T2 - 0.14, x: "38%",   y: "94.5%" },
+          { at: T3 - 0.14, x: "50%",   y: "85%" },
+          { at: T4 - 0.14, x: "61.5%", y: "94.5%" },
+        ];
+        let tapActive = false;
+        for (const tp of taps) {
+          const dt = t - tp.at;
+          if (dt >= 0 && dt < 0.34) {
+            const p = dt / 0.34;
+            tapRipple.style.left = tp.x;
+            tapRipple.style.top = tp.y;
+            tapRipple.style.opacity = Math.sin(p * Math.PI) * 0.95;
+            tapRipple.style.transform = `scale(${lerp(0.35, 1.35, easeOutCubic(p))})`;
+            tapActive = true;
+            break;
+          }
+        }
+        if (!tapActive) tapRipple.style.opacity = 0;
+      }
+    }
+
+    // ----- Scene 6A: 画面全体暗転＋4画面ダークモード収束（T5 - T6: 11.25s - 12.65625s）→ T6でライトへ復帰 -----
+    {
+      const darkIn = easeOutCubic(inv(t, T5 - 0.08, T5 + 0.24));
+      const darkOut = easeInOutCubic(inv(t, T6 - 0.14, T6 + 0.08));
+      const darkAmt = darkIn * (1 - darkOut);
+      darkBackdrop.style.opacity = darkAmt;
+      // 暗転中はHUD文字も明るい色へ
+      hudLeft.style.color = darkAmt > 0.45 ? "rgba(234, 230, 255, 0.72)" : "rgba(79, 69, 143, 0.55)";
+      hudRight.style.color = darkAmt > 0.45 ? "rgba(234, 230, 255, 0.62)" : "rgba(79, 69, 143, 0.45)";
+
+      if (t >= T5 - 0.02 && t <= T6 + 0.08) {
+        const pInL = easeOutExpo(inv(t, T5, T5 + 0.48));
+        const pInD = easeOutExpo(inv(t, T5 + 0.10, T5 + 0.58));
+        const pConv = easeInOutCubic(inv(t, T6 - 0.42, T6 + 0.04));
+        const opL = inv(t, T5, T5 + 0.16) * (1 - inv(t, T6 - 0.14, T6 + 0.06));
+        const opD = inv(t, T5 + 0.08, T5 + 0.24) * (1 - inv(t, T6 - 0.14, T6 + 0.06));
+
+        // 上部見出し「DARK MODE / ダークモードにも対応。」のトランジション
+        const pHeadIn = easeOutExpo(inv(t, T5 + 0.04, T5 + 0.48));
+        const pHeadOut = easeInOutCubic(inv(t, T6 - 0.34, T6 - 0.02));
+        trioHead.style.opacity = inv(t, T5 + 0.04, T5 + 0.22) * (1 - pHeadOut);
+        trioHead.style.transform = `translateX(-50%) translateY(${lerp(0, -24, pHeadOut)}px)`;
+        trioTitle.style.transform = `translateY(${lerp(68, 0, pHeadIn)}px)`;
+
+        const sOuterL = lerp(630, 505, pInL) * (1 - pConv);
+        const sInnerL = lerp(225, 178, pInL) * (1 - pConv);
+        const sInnerD = lerp(225, 178, pInD) * (1 - pConv);
+        const sOuterD = lerp(630, 505, pInD) * (1 - pConv);
+
+        const scL = lerp(0.76, 0.86, pInL) * lerp(1, 0.38, pConv);
+        const scD = lerp(0.76, 0.86, pInD) * lerp(1, 0.38, pConv);
+        const rotOL = lerp(12, 7.5, pInL) * (1 - pConv);
+        const rotIL = lerp(4.5, 2.2, pInL) * (1 - pConv);
+        const rotID = lerp(4.5, 2.2, pInD) * (1 - pConv);
+        const rotOD = lerp(12, 7.5, pInD) * (1 - pConv);
+
+        trio1.style.opacity = opL;
+        trio1.style.transform = `translate3d(${-sOuterL}px, ${lerp(90, 24, pInL)}px, -90px) rotate(${-rotOL}deg) scale(${scL * 0.93})`;
+
+        trio2.style.opacity = opL;
+        trio2.style.transform = `translate3d(${-sInnerL}px, ${lerp(120, -10, pInL)}px, 20px) rotate(${-rotIL}deg) scale(${scL * 1.0})`;
+
+        trio3.style.opacity = opD;
+        trio3.style.transform = `translate3d(${sInnerD}px, ${lerp(120, -10, pInD)}px, 20px) rotate(${rotID}deg) scale(${scD * 1.0})`;
+
+        trio4.style.opacity = opD;
+        trio4.style.transform = `translate3d(${sOuterD}px, ${lerp(90, 24, pInD)}px, -90px) rotate(${rotOD}deg) scale(${scD * 0.93})`;
+      } else {
+        trioHead.style.opacity = 0;
+        trio1.style.opacity = 0;
+        trio2.style.opacity = 0;
+        trio3.style.opacity = 0;
+        trio4.style.opacity = 0;
+      }
+    }
+
+    // ----- Scene 6B: Grand Finale（T6 - 15.00s: 12.65625s - 15.00s） -----
+    {
+      if (t < T6 - 0.04) {
+        s5.style.opacity = 0;
+      } else {
+        s5.style.opacity = inv(t, T6, T6 + 0.20);
+
+        const pBoard = easeOutExpo(inv(t, T6, T6 + 0.44));
+        icBoard.style.opacity = pBoard;
+        icBoard.style.transformOrigin = "50px 50px";
+        icBoard.style.transform = `scale(${lerp(0.65, 1, pBoard)})`;
+
+        // 4つのタイルが4方向からパチッと集結！
+        const pT1 = easeOutBack(inv(t, T6 + 0.04, T6 + 0.54));
+        const pT2 = easeOutBack(inv(t, T6 + 0.10, T6 + 0.60));
+        const pT3 = easeOutBack(inv(t, T6 + 0.16, T6 + 0.66));
+        const pT4 = easeOutBack(inv(t, T6 + 0.22, T6 + 0.72));
+        icT1.setAttribute("transform", `translate(${lerp(-18, 0, pT1)}, ${lerp(-18, 0, pT1)})`);
+        icT1.style.opacity = inv(t, T6 + 0.04, T6 + 0.20);
+        icT2.setAttribute("transform", `translate(${lerp(18, 0, pT2)}, ${lerp(-18, 0, pT2)})`);
+        icT2.style.opacity = inv(t, T6 + 0.10, T6 + 0.26);
+        icT3.setAttribute("transform", `translate(${lerp(-18, 0, pT3)}, ${lerp(18, 0, pT3)})`);
+        icT3.style.opacity = inv(t, T6 + 0.16, T6 + 0.32);
+        icT4.setAttribute("transform", `translate(${lerp(18, 0, pT4)}, ${lerp(18, 0, pT4)})`);
+        icT4.style.opacity = inv(t, T6 + 0.22, T6 + 0.38);
+
+        // ゴールド縁♡27が中央にポンッと弾けて着地
+        const pH = easeOutBack(inv(t, T6 + 0.30, T6 + 0.84));
+        icHeart.style.opacity = inv(t, T6 + 0.30, T6 + 0.48);
+        icHeart.style.transform = `scale(${lerp(0.2, 1, pH)}) rotate(${lerp(-14, 0, pH)}deg)`;
+
+        // アイコン全体の優雅な微浮遊
+        finaleIcon.style.transform = `rotate(${lerp(-6, 2.5, pBoard) + Math.sin((t - T6) * 2.2) * 1.1}deg) translateY(${Math.sin((t - T6) * 2.4) * 5}px)`;
+
+        // 右側テキスト＆URLのシャープな登場
+        const pTxt = easeOutExpo(inv(t, T6 + 0.12, T6 + 0.72));
+        fBrand.style.opacity = pTxt;
+        fBrand.style.transform = `translateY(${lerp(42, 0, pTxt)}px)`;
+
+        const pSub = easeOutExpo(inv(t, T6 + 0.22, T6 + 0.80));
+        fSub.style.opacity = pSub;
+        fSub.style.transform = `translateY(${lerp(34, 0, pSub)}px)`;
+
+        const pCh = easeOutCubic(inv(t, T6 + 0.34, T6 + 0.90));
+        fChips.style.opacity = pCh;
+        fChips.style.transform = `translateY(${lerp(24, 0, pCh)}px)`;
+
+        const pUrl = easeOutBack(inv(t, T6 + 0.46, T6 + 1.04));
+        fUrl.style.opacity = inv(t, T6 + 0.46, T6 + 0.70);
+        fUrl.style.transform = `translateY(${lerp(28, 0, pUrl)}px) scale(${lerp(0.92, 1, pUrl)})`;
+
+        fCredit.style.opacity = easeOutCubic(inv(t, T6 + 0.70, T6 + 1.25));
+      }
+    }
+
+    // ----- シーン切替フラッシュ -----
+    {
+      let fl = 0;
+      const spikes = [
+        { at: T1, w: 0.22, peak: 0.40 },
+        { at: T2, w: 0.20, peak: 0.32 },
+        { at: T3, w: 0.20, peak: 0.32 },
+        { at: T4, w: 0.20, peak: 0.32 },
+        { at: T6, w: 0.36, peak: 0.76 },
+      ];
+      for (const s of spikes) {
+        const d = Math.abs(t - s.at);
+        if (d < s.w) fl = Math.max(fl, (1 - d / s.w) * (1 - d / s.w) * s.peak);
+      }
+      flashVeil.style.opacity = fl;
+    }
+  }
+
+  window.renderAt = renderAt;
+
+  // ---------- ブラウザ再生プレイヤー（?render=1 時は動かさない） ----------
+  renderAt(0);
+  if (IS_RENDER) return;
+
+  const btnPlay = el("btnPlay");
+  const btnReplay = el("btnReplay");
+  const btnMute = el("btnMute");
+  const seek = el("seek");
+  const timeLabel = el("timeLabel");
+  const bgm = el("bgm");
+
+  let playing = false;
+  let curT = 0;
+  let lastTs = 0;
+
+  function updateUI(t) {
+    seek.value = t.toFixed(2);
+    timeLabel.textContent = `${t.toFixed(2).padStart(5, "0")} / 15.00`;
+  }
+
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+
+    // 音声が再生中なら音声クロックを基準にして完全同期
+    if (!bgm.paused && !bgm.ended && bgm.readyState >= 2) {
+      curT = bgm.currentTime;
+    } else {
+      curT += dt;
+    }
+
+    if (curT >= DURATION) {
+      curT = DURATION;
+      renderAt(curT);
+      updateUI(curT);
+      playing = false;
+      bgm.pause();
+      btnPlay.textContent = "▶ 再生";
+      return;
+    }
+    renderAt(curT);
+    updateUI(curT);
+    requestAnimationFrame(tick);
+  }
+
+  function startPlay(fromStart = false) {
+    if (fromStart || curT >= DURATION - 0.05) curT = 0;
+    playing = true;
+    lastTs = 0;
+    bgm.currentTime = curT;
+    bgm.play().catch(() => {});
+    btnPlay.textContent = "⏸ 一時停止";
+    requestAnimationFrame(tick);
+  }
+
+  function pausePlay() {
+    playing = false;
+    bgm.pause();
+    btnPlay.textContent = "▶ 再生";
+  }
+
+  btnPlay.addEventListener("click", () => (playing ? pausePlay() : startPlay(false)));
+  btnReplay.addEventListener("click", () => startPlay(true));
+  btnMute.addEventListener("click", () => {
+    bgm.muted = !bgm.muted;
+    btnMute.textContent = bgm.muted ? "🔇 ミュート" : "🔊 音声ON";
+  });
+  seek.addEventListener("input", () => {
+    curT = parseFloat(seek.value);
+    bgm.currentTime = curT;
+    renderAt(curT);
+    updateUI(curT);
+  });
+})();
+</script>
+</body>
+</html>
