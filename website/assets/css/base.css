@@ -241,3 +241,40 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .glass-glider { transition: none; }
 }
+
+/* 画面上端（ステータスバー裏）の2層グラデーションぼかし（スマホ640px以下。カレンダー・グッズ・マップで共用。
+   --safe-t が 0px の環境では高さ 0 になり出ない。既定は html.is-scrolled 時のみ表示、.top-blur--always は常時表示） */
+@media (max-width: 640px) {
+  .top-blur::before,
+  .top-blur::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden; /* iOS Safari は opacity:0 でも backdrop-filter のぼかしが残ることがあるので描画ごと切る */
+    transition: opacity .15s, visibility .15s;
+  }
+  html.is-scrolled .top-blur::before,
+  html.is-scrolled .top-blur::after,
+  .top-blur--always::before,
+  .top-blur--always::after { opacity: 1; visibility: visible; }
+  .top-blur--always::before,
+  .top-blur--always::after { position: absolute; z-index: 1; transition: none; }
+  .top-blur::before {
+    height: calc(var(--safe-t) * 1.35);
+    background: linear-gradient(to bottom, var(--top-blur-tint), transparent);
+    -webkit-backdrop-filter: blur(2.5px);
+    backdrop-filter: blur(2.5px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+  .top-blur::after {
+    height: calc(var(--safe-t) * 1.05);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  }
+}
