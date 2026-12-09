@@ -213,7 +213,7 @@
               .filter((e) => e.letter === v.letter)
               .map((e) => renderEvent(e))
               .join("");
-            return `<div class="tt-col theme-${v.theme}${v.fan ? " tt-fan" : ""}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
+            return `<div class="tt-col theme-${v.theme}${v.fan ? " tt-fan" : ""}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" data-day="${i}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
           })
           .join("");
         // 日付帯は日ごとに上へ貼り付く。次の日の帯が下から来て、前の日の帯を押し上げて入れ替わる（updateActiveChip）
@@ -576,7 +576,11 @@
   // 測った値（帯・見出しの高さ、各日の位置）は覚えておき、画面の大きさ・拡大縮小・フォントの読み込みのときだけ測り直す
   // （スクロールのたびに測ると、そのたびにレイアウトを確かめることになる）
   let measured = null;
-  const invalidate = () => (measured = null);
+  let stuckDay = -1; // 会場見出しの真下まで上がった日（updateActiveChip）。描き直しで列が作り直されるので、測り直すときに忘れる
+  const invalidate = () => {
+    measured = null;
+    stuckDay = -1;
+  };
   const measure = () => {
     if (measured) return measured;
     const list = axes();
@@ -659,6 +663,12 @@
     tops.forEach((t, i) => {
       if (t - sticky <= top + 1) active = i;
     });
+    // 会場見出しの真下まで上がった日の列は、上の角を四角にして見出しとつなげる（下端の判定や日付ボタンで選んだ日ではなく、実際の位置で決める）
+    if (active !== stuckDay) {
+      stuckDay = active;
+      $tt.querySelectorAll(".tt-col.is-stuck").forEach((c) => c.classList.remove("is-stuck"));
+      $tt.querySelectorAll(`.tt-col[data-day="${active}"]`).forEach((c) => c.classList.add("is-stuck"));
+    }
     // 2カラム時は下端まで来ていれば最後の日（1カラム時は下に会場一覧が続くため offsetTop 判定だけで最後の日になる）
     if (twoCol.matches && $scroll.scrollTop + $scroll.clientHeight >= $scroll.scrollHeight - 2) active = tops.length - 1;
     // 1カラム時の上端ぼかし（html.is-scrolled）は、時間割が上へ抜けて会場一覧がステータスバー裏に入ったときだけ付ける（日付帯にぼかしを重ねない）

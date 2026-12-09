@@ -636,6 +636,8 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 /* 2日目以降は上に会場見出しがないので、上の角も丸める（1日目は見出しとつながる） */
 .tt-col--round { border-radius: 10px; }
+/* 会場見出しの真下まで上がった日は、上の角を四角にして見出しとつなげる（app.js の updateActiveChip） */
+.tt-col--round.is-stuck { border-radius: 0 0 10px 10px; }
 
 /* ---------- Event block ---------- */
 .ev {
