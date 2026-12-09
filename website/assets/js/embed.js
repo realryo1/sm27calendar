@@ -2,7 +2,7 @@
 // 画面の端の安全な余白（--safe-t/r/b/l）は親のものを使う。iframe の中は env(safe-area-inset-*) が 0 になるので、そのままだとパンチホールや下のバーに重なる
 // （スマホのブラウザは親が 24px。アプリ表示は親も iframe も fullscreen の最低 16px で偶然そろう）
 if (new URLSearchParams(location.search).has("embed")) {
-  document.documentElement.classList.add("is-embed"); // common.css の .is-embed（金の帯を消す・スマホで下を空ける）
+  document.documentElement.classList.add("is-embed"); // base.css の .is-embed（グッズ・マップの金の帯を消す・スマホで下を空ける）
   const st = document.documentElement.style;
   const apply = (safe, over) => {
     for (const [k, v] of Object.entries(safe)) st.setProperty(k, v);

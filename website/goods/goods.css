@@ -1,5 +1,5 @@
 /* グッズ（index.html）の並べ方と一覧の部品：検索欄・売り場のしぼり込み・節・カード・品の行・タグ。
-   配色・フォント・背景・フッターはカレンダーと共通の ../assets/css/base.css、会場マップ（../map/）と共通の部品は common.css、ほしいものリストは wishlist.css を使う。
+   配色・フォント・背景・フッターはカレンダーと共通の ../assets/css/base.css、会場マップ（../map/）と共通の部品も base.css、ほしいものリストは wishlist.css を使う。
    色は base.css の .theme-○○ の --c 系。売り場ごと：公式物販＝.theme-gold、企業ブース＝.theme-pink、ライブ物販・会場の案内＝.theme-violet、売り場の記載なし＝.theme-indigo */
 
 /* ---------- 並べ方 ----------
@@ -350,7 +350,7 @@ button.booth-no:hover { filter: brightness(1.06); }
 .price { justify-self: end; display: inline-block; font-family: var(--font-display); font-size: .98rem; white-space: nowrap; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: right center; }
 .price small { margin-right: 2px; font-family: var(--font-base); font-size: .7rem; font-weight: 700; }
 .price--none { font-family: var(--font-base); font-size: .68rem; font-weight: 700; color: var(--col-muted); }
-/* タグ（catalog.js）。背景の色は--tag-bg（ほしいものリストの見出しの帯・PDFの見出しの行でも使う）。どれも同じ大きさで、品名の前に限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約の順 */
+/* タグ（../assets/js/catalog.js）。背景の色は--tag-bg（ほしいものリストの見出しの帯・PDFの見出しの行でも使う）。どれも同じ大きさで、品名の前に限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約の順 */
 .tag {
   display: inline-block;
   margin-right: 6px;

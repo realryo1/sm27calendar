@@ -21,7 +21,8 @@
 |`website/assets/js/config.js`|年に関係ない設定（`window.TT_DATA`）：最終更新日時`updatedAt`（ここ1か所だけ。デプロイ時に自動で書き換える）・画面の決まった文言・サイドバー`nav`・引っ越しの案内`migrate`。枠とカレンダーが、`assets/2027/data.js`より先に読む|
 |`website/assets/js/train.js`|雪ミク電車の年に関係ないデータ（停留場・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`。カレンダーとマップで共用。`assets/2027/train.js`より先に読む|
 |`website/assets/js/embed.js`|枠の中のiframe（カレンダー・グッズ・マップ）の下ごしらえ。枠から安全な余白（`--safe-*`）と下のバーの重なり（`--embed-nav-h`）をもらい、`.is-embed`を付ける|
-|`website/assets/css/base.css`|共通スタイル土台（配色・ライト／ダークモード対応・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）。枠・カレンダー・グッズ・マップで共用。OSの`prefers-color-scheme`に自動追従し、ダーク時は2027公式パレットに調和する深い紺紫基調に切り替わる|
+|`website/assets/js/catalog.js`|グッズのデータの整理（`window.TT_CATALOG`）。年のデータを売り場・ブースごとに分け、タグ・検索・データの書き写しの確認を持つ。グッズとマップが読む（5.1）|
+|`website/assets/css/base.css`|共通スタイル土台（配色・ライト／ダークモード対応・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）と、グッズ・マップの共通の部品（ページの枠`.shell`・左右の金の帯・選ぶボタン`.chip`・アイコンの変数）。枠・カレンダー・グッズ・マップで共用。OSの`prefers-color-scheme`に自動追従し、ダーク時は2027公式パレットに調和する深い紺紫基調に切り替わる|
 |`website/assets/css/nav.css`|枠とカレンダーで共通：バーの大きさ（`--nav-w`・`--nav-h`など）・向き、日付バーのボタン、曜日の色（各ページのCSSの後に読み込み）|
 |`website/assets/css/app.css`|枠のスタイル（サイドバー・切り替え先iframe・インストール案内・引っ越し案内）|
 |`website/assets/img/`|年に関係ない画像（アイコン・OGP・スクリーンショット）。`app/`は新しいドメインのアイコン（デプロイ時に上書き）|
@@ -31,7 +32,7 @@
 |`website/assets/2027/goods.js`|グッズ・マップのデータ（`window.TT_GOODS`）。グッズとマップが読む|
 |`website/assets/2027/img/`|その年の画像（雪ミク電車の運行ダイヤ`yukimiku_h.png`・`yukimiku_y.png`、早朝待機の案内図`souchou.png`、ウイングベイ2Fの床`wingbay2F.svg`）|
 |`website/calendar/`|カレンダー本体（`index.html`・`app.js`：描画・ピンチ拡大縮小・並べ替え・スマホの日付バー・更新ボタンの吹き出し、`train-view.js`：雪ミク電車の在線予測、`style.css`）。枠の中のiframeとして開き、直接開くと引数と`#日付`を持ったまま枠へ移る|
-|`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`、ページ本体とカード`goods.js`、データの整理`catalog.js`、ほしいものリスト`wishlist.js`・`wishlist.css`、一覧`goods.css`、マップと共通の`common.css`）。`catalog.js`と`common.css`はマップも読む|
+|`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`、ページ本体とカード`goods.js`、ほしいものリスト`wishlist.js`・`wishlist.css`、一覧`goods.css`）。マップと共通のデータの整理は`assets/js/catalog.js`、CSSは`base.css`|
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`chika.js`・`tiles.js`・`offline.js`）|
 |`document/`|技術仕様（本ファイル）とタスクリスト（`sm27progress.md`）|
@@ -95,9 +96,9 @@
 
 ## 4. マップ（`website/map/`）
 
-会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データは`../assets/2027/goods.js`、データの整理（`catalog.js`）と共通CSS（`common.css`）は`../goods/`から、埋め込み処理は`../assets/js/embed.js`を読み込む。`map.js`はグッズの`goods.js`と同じく、ページ1つ分の処理（グッズのページとのやりとり・マップの描画と操作）をまとめて持つ。
+会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データは`../assets/2027/goods.js`、データの整理は`../assets/js/catalog.js`、グッズと共通の部品は`base.css`から、埋め込み処理は`../assets/js/embed.js`を読み込む。`map.js`はグッズの`goods.js`と同じく、ページ1つ分の処理（グッズのページとのやりとり・マップの描画と操作）をまとめて持つ。
 
-- **名前**：グッズとマップは別のページなので、CSSのクラス名・id・CSS変数に接頭辞を付けない（`base.css`の名前とだけ重ねない。ページの枠は`.shell`）。JSのグローバル変数は`window`の既存の名前と重ならないよう、アプリ共通の`TT_`を付ける（`TT_GOODS`・`TT_CATALOG`・`TT_WISH`・`TT_RAIL`・`TT_CHIKA`・`TT_MAP_OFFLINE`・`TT_SYNC`）。
+- **名前**：グッズとマップは別のページなので、CSSのクラス名・id・CSS変数に接頭辞を付けない（`base.css`の名前とだけ重ねない。ページの枠は`.shell`）。`base.css`にあるグッズ・マップの共通の部品はカレンダーと枠も読むので、その名前はカレンダー・枠の名前とも重ねない。JSのグローバル変数は`window`の既存の名前と重ならないよう、アプリ共通の`TT_`を付ける（`TT_GOODS`・`TT_CATALOG`・`TT_WISH`・`TT_RAIL`・`TT_CHIKA`・`TT_MAP_OFFLINE`・`TT_SYNC`）。
 
 - **タブとハッシュ**：データに`osm`があれば先頭に「地図」タブを置き、初期表示にする。続けて`floors`の各フロアタブ（2027年は「ウイングベイ」「チ・カ・ホ」）を画面下端のガラスバーに並べる。`#map-○○`（地図は`#map-osm`）で該当タブ、`#booth-○○`で該当ブースを会場マップ上で表示する。
 - **高さと配置**：`innerHeight`を`--app-h`に反映し、ページ全体はスクロールしない。PCは枠付き、スマホは画面端まで広げる（`?embed=1`時は下部バーの上または裏まで）。スマホで上端の安全域（`--safe-t`）がある場合は、ステータスバー裏に2層のグラデーションぼかし（`base.css`の`.top-blur--always`）を重ねる。
@@ -139,7 +140,7 @@
 
 グッズを売り場（公式物販・企業ブース・ライブ物販・売り場の記載なし・会場案内）ごとに整理し、検索・しぼり込みとほしいものリストを提供するページ（`website/goods/index.html`）。
 
-### 5.1 レイアウトと一覧（`goods.js`・`catalog.js`・`goods.css`）
+### 5.1 レイアウトと一覧（`goods.js`・`assets/js/catalog.js`・`goods.css`）
 
 - **分担**：`catalog.js`（`window.TT_CATALOG(D)`）は年のデータを売り場・ブースごとに分け、タグ・検索の正規化・売り場の名前とデータの書き写しの確認（手元だけ。`[data]`警告）を持つ。グッズ・ほしいものリスト・マップが共通で使い、画面は作らない。品の行・カードはグッズの`goods.js`が作る。
 - **レイアウト**：幅641px以上で2カラム（左：ほしいものリスト常時表示、右：一覧）、640px以下は一覧のみ（ほしいものリストは右下の浮かぶボタン`.wishfab`からdialogで開く。上端の安全域`--safe-t`がある場合はステータスバー裏に2層のグラデーションぼかし（`base.css`の`.top-blur`）を重ねる）。2カラムの持ち手は`util.js`の`splitter`を使用（初期40%、左300px・右320px下限、`localStorage`の`sm27-goods-wish-w`に保存）。タッチ時は`touchPan`で左右独立スクロールに対応。

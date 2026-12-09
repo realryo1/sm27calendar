@@ -49,7 +49,7 @@ window.TT_GOODS = {
     ],
   },
 
-  // 売り場の名前（品名の前のタグ）。タグとカードの中の品は、この順に並べる（../goods/catalog.js の TAG_ORDER）
+  // 売り場の名前（品名の前のタグ）。タグとカードの中の品は、この順に並べる（../js/catalog.js の TAG_ORDER）
   places: { wingbay: "小樽", chikaho: "チカホ", hmv: "HMV", skytown: "空港", live: "ライブ会場" },
   // 会場で売る売り場（places のキー）。ここにある売り場の品は販売として出し、ほかの売り場だけの品はブースの展示・体験として出す
   onSite: ["wingbay", "chikaho"],

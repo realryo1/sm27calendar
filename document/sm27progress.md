@@ -39,6 +39,7 @@
 
 ## 解決
 
+- [x] グッズ・マップの共通の部品`goods/common.css`を`assets/css/base.css`に統合し、データの整理`goods/catalog.js`を`assets/js/catalog.js`へ移した（スマホの下の余白はカレンダーにかからないよう`.shell`のあるページだけ。`sw.js` v103。77/77件OK）
 - [x] グッズ・マップのgoodsmap時代と年のデータを分けたときの名残を整理した：`goodslist.js`をデータの整理`catalog.js`にし、品の行・カードは`goods.js`へ、データの書き写しの確認は`map.js`から`catalog.js`へ移した。`map.js`は部品（`GM_MAP`）とページの開始を1つにまとめ、`goods.js`と同じ形にした。`list.css`は一覧を`goods.css`へ、ほしいものリストを`wishlist.css`へ分けた。公式物販の説明（`spots.official.lead`）と印刷の注記の年をデータから取り、`floor`は`"official"`・`"live"`にした（`archive/`の見本は古い書き方のまま）。CSSのクラス名・id・変数の接頭辞`gm-`・`gd-`を外し、グローバル変数を`TT_`に、グッズ⇄マップのやりとりの名前を`"booth"`に、エディタを`tools/map-editor.html`に変えた（保存した参照画像は名前が変わったので読めなくなる）。見た目は変更前と画素で同じ（PC・スマホ・ダーク・マップ）（`sw.js` v102。77/77件OK）
 
 - [x] スマホ（1カラム）のカレンダー（時間割）から下の会場一覧への入れ子スクロールと独自スクロール実装を廃止し、`.tt-scroll`（`overscroll-behavior: none`）の1本の中に時間割と会場一覧（`position: sticky; left: 0; width: 100%; touch-action: pan-y`）を縦に並べる単一スクロール構造へ移行した。あわせて「▲カレンダーへ」ボタンを削除し日付バーを常時表示にした（`calendar/index.html`・`calendar/app.js`・`calendar/style.css`・`assets/js/config.js`）

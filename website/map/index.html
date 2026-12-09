@@ -8,7 +8,7 @@
     if (/\/[^/.]+$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   </script>
   <!-- カレンダーからはサイドバー（nav.js。github.io では出さない）から ?embed=1 の iframe で開く。オフライン保存は新しいドメインと手元だけ（precache.js の PRECACHE_GOODS） -->
-  <!-- 会場マップ（map.js）。データ（../assets/2027/goods.js）と、その整理（../goods/catalog.js）はグッズのページと共通 -->
+  <!-- 会場マップ（map.js）。データ（../assets/2027/goods.js）と、その整理（../assets/js/catalog.js）はグッズのページと共通 -->
   <title>会場マップ</title>
   <meta name="description" content="ウイングベイ小樽・チ・カ・ホの出展ブースと売り場の場所を、拡大して中身まで見られる非公式の会場マップ。">
   <meta name="color-scheme" content="light dark">
@@ -21,9 +21,8 @@
   <!-- フォントの CSS は表示を止めないよう非同期で読み込む（カレンダーと同じ） -->
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap"></noscript>
-  <!-- 配色・フォント・背景はカレンダーと共通の base.css、グッズと共通の部品は common.css -->
+  <!-- 配色・フォント・背景と、グッズと共通の部品は base.css -->
   <link rel="stylesheet" href="../assets/css/base.css">
-  <link rel="stylesheet" href="../goods/common.css">
   <link rel="stylesheet" href="map.css">
   <!-- アプリの枠の中（?embed=1）の下ごしらえ（カレンダー・グッズと共通） -->
   <script src="../assets/js/embed.js"></script>
@@ -34,7 +33,7 @@
   <script src="../assets/js/train.js" defer></script>
   <script src="../assets/2027/train.js" defer></script>
   <!-- データの整理（window.TT_CATALOG。ブース・グッズを売り場ごとに分ける） -->
-  <script src="../goods/catalog.js" defer></script>
+  <script src="../assets/js/catalog.js" defer></script>
   <!-- 周辺の地図に重ねる路線（JR・地下鉄・市電）の座標と色 -->
   <script src="rail.js" defer></script>
   <script src="chika.js" defer></script>
