@@ -136,7 +136,7 @@
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
 }
-.has-nav .day-nav .day-chip--train:hover { filter: brightness(1.05); } /* ほしいものリストのボタン（goods/list.css の .gm-wishfab）と同じ */
+.has-nav .day-nav .day-chip--train:hover { filter: brightness(1.05); } /* ほしいものリストのボタン（goods/wishlist.css の .wishfab）と同じ */
 
 /* ---------- 曜日の色（平日は灰色、土曜は青、日曜は赤。base.css の --col-weekday・--col-sat・--col-sun）。カレンダーの日付帯でも使うので、最後に当てる ---------- */
 [data-wd="weekday"] { color: var(--col-weekday); }

@@ -225,13 +225,13 @@ async function testApp(cdp) {
   check("画像のキャッシュ（sm27-img）がある", await p.waitFor(`(await caches.keys()).includes("sm27-img")`));
 
   const g = await Page.open(cdp, base + "goods/", browserContextId);
-  check("グッズを直接開いても「戻る」リンクが無い", await g.eval(`!document.querySelector('#gdFooter a[href="../"]') && !document.body.innerText.includes("へ戻る")`));
+  check("グッズを直接開いても「戻る」リンクが無い", await g.eval(`!document.querySelector('#footer a[href="../"]') && !document.body.innerText.includes("へ戻る")`));
 
   state.appDown = true;
   await p.reload().catch(() => {});
   check("オフラインで読み込み直しても表示できる", await p.waitFor(`${CAL_READY} && ${CAL}.querySelector('#tt').children.length > 0`));
   await p.goto(base + "?view=goods").catch(() => {});
-  check("オフラインでグッズ（?view=goods）も表示できる", await p.waitFor(`(() => { const f = [...document.querySelectorAll('iframe')].find((x) => x.src.includes('goods/')); return !!f?.contentDocument?.querySelector('#gdFooter')?.textContent; })()`));
+  check("オフラインでグッズ（?view=goods）も表示できる", await p.waitFor(`(() => { const f = [...document.querySelectorAll('iframe')].find((x) => x.src.includes('goods/')); return !!f?.contentDocument?.querySelector('#footer')?.textContent; })()`));
   // 運行情報（外部URL）は、オフライン（navigator.onLine が false）だと iframe を入れず文言を出し、オンラインに戻ると入れる（nav.js の fillExt）
   const net = (offline) => p.cdp.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, p.sessionId);
   await p.cdp.send("Network.enable", {}, p.sessionId);
@@ -356,15 +356,15 @@ async function testPackage(cdp) {
   check("サイドバーの日付ボタンでカレンダーがその日へ移り、板も合う（postMessage）", await p.waitFor(`document.querySelector('.app-nav [data-day="2027-02-05"]').classList.contains('is-active')`) && (await p.evalIn("/calendar/", `document.querySelector('#dayNav [data-day="2027-02-05"]').classList.contains('is-active')`)));
 
   await p.eval(`document.querySelector('.app-nav [data-view="goods"]').click()`);
-  check("グッズを goods/index.html で開く", await p.waitIn("/goods/index.html", "!!document.querySelector('#gdFooter')?.textContent && !!document.querySelector('[data-map]')"));
+  check("グッズを goods/index.html で開く", await p.waitIn("/goods/index.html", "!!document.querySelector('#footer')?.textContent && !!document.querySelector('[data-map]')"));
   await p.evalIn("/goods/index.html", "document.querySelector('[data-map]').click()");
   check("グッズのブースの番号でマップに切り替わる（グッズ⇄マップの取り次ぎ）", await p.waitFor(`!!document.querySelector('.app-view.is-open iframe[src*="/map/index.html"]')`));
-  check("マップ（map/index.html）が表示される", await p.waitIn("/map/index.html", "document.querySelectorAll('#gmFloors [data-floor]').length > 1"));
-  check("地図の保存のボタンを出さない", await p.evalIn("/map/index.html", "!!document.querySelector('#gmOsmTools [data-osm]') && !document.querySelector('.gm-osmtools__save')"));
+  check("マップ（map/index.html）が表示される", await p.waitIn("/map/index.html", "document.querySelectorAll('#floors [data-floor]').length > 1"));
+  check("地図の保存のボタンを出さない", await p.evalIn("/map/index.html", "!!document.querySelector('#osmTools [data-osm]') && !document.querySelector('.osmtools__save')"));
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, p.sessionId);
   check("スマホの幅では、下のバーの重なりを枠から受け取る（postMessage）", await p.waitIn("/map/index.html", `parseFloat(document.documentElement.style.getPropertyValue('--embed-nav-h')) > 0`));
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, p.sessionId);
-  await p.evalIn("/map/index.html", `document.querySelector('#gmFloors [data-floor="osm"]').click()`);
+  await p.evalIn("/map/index.html", `document.querySelector('#floors [data-floor="osm"]').click()`);
   check("周辺の地図の MapLibre は同梱のものを読む", await p.waitIn("/map/index.html", `[...document.scripts].some((s) => s.src.endsWith("assets/vendor/maplibre-gl.js")) && ![...document.scripts].some((s) => s.src.includes("cdnjs"))`));
 
   const cg = await Page.open(cdp, fileUrl("calendar/index.html?at=2027-02-06T12:00#2027-02-06"), browserContextId);

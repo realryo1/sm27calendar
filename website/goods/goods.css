@@ -1,67 +1,109 @@
-/* グッズ（index.html）の並べ方と、一覧だけの部品（クラス名は gd- で始める）。
-   配色・フォント・背景・フッターはカレンダーと共通の ../assets/css/base.css、会場マップ（../map/）と共通の部品は common.css、カード・品の行・タグ・検索欄・ほしいものリストは list.css を使う。
-   色は売り場ごと：公式物販＝.theme-gold、企業ブース＝.theme-pink、ライブ物販・会場の案内＝.theme-violet、売り場の記載なし＝.theme-indigo */
+/* グッズ（index.html）の並べ方と一覧の部品：検索欄・売り場のしぼり込み・節・カード・品の行・タグ。
+   配色・フォント・背景・フッターはカレンダーと共通の ../assets/css/base.css、会場マップ（../map/）と共通の部品は common.css、ほしいものリストは wishlist.css を使う。
+   色は base.css の .theme-○○ の --c 系。売り場ごと：公式物販＝.theme-gold、企業ブース＝.theme-pink、ライブ物販・会場の案内＝.theme-violet、売り場の記載なし＝.theme-indigo */
 
 /* ---------- 並べ方 ----------
    2カラム（641px〜）はページ全体がスクロールせず、左の列（ほしいものリスト）と、右の一覧がそれぞれスクロールする。
-   スマホ（〜640px）は左の列を隠し、ページ全体をスクロールする。ほしいものリストは浮かぶボタンから dialog で開く */
+   スマホ（〜640px）は左の列を隠し、ページ全体をスクロールする。ほしいものリストは浮かぶボタンから dialog で開く。
+   境目はカレンダーの2カラムと同じ 641px（goods.js の twoCol と合わせる） */
+/* 2カラムで持ち手を選んだとき、持ち手の列が広がる分（動かせるよう型を登録する） */
+@property --split-extra {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 @media (max-width: 640px) {
-  .gd-side,
-  .gm-split { display: none; }
-  .gd-main { max-width: 760px; margin: 0 auto; padding-bottom: var(--gap); }
+  .side,
+  .split { display: none; }
+  .main { max-width: 760px; margin: 0 auto; padding-bottom: var(--gap); }
   /* ページ全体のスクロールバーは消す（ホイール・タッチ・キーではスクロールできる。カレンダーの2カラムと同じ） */
   html { scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }
 }
 @media (min-width: 641px) {
-  .gm {
+  html,
+  body { height: 100%; overflow: hidden; }
+  .shell {
     height: var(--app-h, 100dvh);
-    --gm-pad-b: calc(var(--gap) + var(--safe-b)); /* 下の隙間（右の列はこの分も下へ広げる） */
-    padding: var(--pad-t) calc(var(--gap) + var(--safe-r)) var(--gm-pad-b) calc(var(--gap) + var(--safe-l));
+    --pad-b: calc(var(--gap) + var(--safe-b)); /* 下の隙間（右の列はこの分も下へ広げる） */
+    padding: var(--pad-t) calc(var(--gap) + var(--safe-r)) var(--pad-b) calc(var(--gap) + var(--safe-l));
   }
   /* カレンダーの下に横バーがあるとき（641〜1023px）は、親の枠がすでにバーの上端＋--gap で切れているので --safe-b を重ねない */
-  .is-embed-bar .gm { --gm-pad-b: var(--gap); }
-  .gd-cols {
+  .is-embed-bar .shell { --pad-b: var(--gap); }
+  .cols {
     display: grid;
-    /* 持ち手の列の幅は --gap。左の列の幅（--gd-side-w）は持ち手で変える（goods.js が入れる）。
-       持ち手を選んだときは、持ち手の列が --gm-split-extra だけ広がり、左の列の右端と一覧の左端を半分ずつ押しのける（カレンダーと同じ） */
-    grid-template-columns: calc(var(--gd-side-w, 40%) - var(--gm-split-extra) / 2) calc(var(--gap) + var(--gm-split-extra)) minmax(0, 1fr);
+    /* 持ち手の列の幅は --gap。左の列の幅（--side-w）は持ち手で変える（goods.js が入れる）。
+       持ち手を選んだときは、持ち手の列が --split-extra だけ広がり、左の列の右端と一覧の左端を半分ずつ押しのける（カレンダーと同じ） */
+    grid-template-columns: calc(var(--side-w, 40%) - var(--split-extra) / 2) calc(var(--gap) + var(--split-extra)) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr); /* 行を中身の高さにせず、画面の高さに収める（そうしないと列が伸びて、列ごとのスクロールが効かない） */
-    transition: --gm-split-extra .2s cubic-bezier(.22, 1, .36, 1);
+    transition: --split-extra .2s cubic-bezier(.22, 1, .36, 1);
     gap: 0;
     height: 100%;
   }
   /* カードの影が左右で切れないよう、8px 広げて同じ分だけ内側に戻す（持ち手の列の中央が、左の列とカードの真ん中になる）。
-     上下も .gm の余白の分だけ画面の端まで広げて内側に戻し、スクロールした内容が左の列の上下の端で切れず画面の端まで流れるようにする */
-  .gd-main {
+     上下も .shell の余白の分だけ画面の端まで広げて内側に戻し、スクロールした内容が左の列の上下の端で切れず画面の端まで流れるようにする */
+  .main {
     min-height: 0;
-    margin: calc(-1 * var(--pad-t)) -8px calc(-1 * var(--gm-pad-b));
-    padding: var(--pad-t) 8px calc(var(--gap) + var(--gm-pad-b));
+    margin: calc(-1 * var(--pad-t)) -8px calc(-1 * var(--pad-b));
+    padding: var(--pad-t) 8px calc(var(--gap) + var(--pad-b));
     scroll-padding-top: var(--pad-t);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
   }
-  .gd-main::-webkit-scrollbar { display: none; }
-  .gd-main .gm-card { scroll-margin-top: 4px; }
-  .gd-cols:has(> .gm-split:is(:hover, :focus-visible, .is-dragging)) { --gm-split-extra: 12px; }
+  .main::-webkit-scrollbar { display: none; }
+  .main .card { scroll-margin-top: 4px; }
+  .cols:has(> .split:is(:hover, :focus-visible, .is-dragging)) { --split-extra: 12px; }
   @media (prefers-reduced-motion: reduce) {
-    .gd-cols { transition: none; }
+    .cols { transition: none; }
   }
-  /* 左の列：ほしいものリスト（.gd-drawer）が列の高さいっぱいに入る */
-  .gd-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .gd-drawer { flex: 1; min-height: 0; }
-  .gd-drawer__sheet {
+  /* 持ち手：列の高さいっぱいの縦の帯。中央に縦長のつまみを描く（カレンダーの .split と同じ形） */
+  .split {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .split::before {
+    content: "";
+    width: 6px;
+    height: 48px;
+    border-radius: 999px;
+    background: var(--col-secondary-light);
+    transition: background-color .15s, width .15s, height .15s;
+  }
+  .split:hover::before,
+  .split:focus-visible::before,
+  .split.is-dragging::before { width: 10px; height: 72px; background: var(--col-primary); }
+  /* ドラッグ中のカードは枠だけ幅に合わせ、中身は押した時の幅（--cw、goods.js の freeze）のまま組み直さない。
+     手を止めたら（.is-frozen が外れたら）中身も組み直す（カレンダーの会場カードと同じ） */
+  .is-frozen .card { overflow: clip; min-width: 0; }
+  .is-frozen { min-width: 0; }
+  .is-frozen .card > * { width: var(--cw); }
+  .is-frozen .card > .official__head { width: auto; } /* 公式物販の見出しは帯なので、固定すると右端が組み直すたびに段になって動く。幅に合わせて伸び縮みさせる（中身は1行なので軽い） */
+  /* 一覧は独立したレイヤーにして、横に動いても中身を描き直さない。最初のフレームが重いので、持ち手にマウスが乗った時点で作っておく */
+  .cols:has(> .split:hover) .main,
+  .is-resizing .main { will-change: transform; }
+  /* ドラッグ中は、描き直しが重い動きを止め、離したら戻す（カレンダーの .is-resizing と同じ） */
+  .is-resizing .card.is-flash { animation-play-state: paused; }
+  /* 左の列：ほしいものリスト（.drawer）が列の高さいっぱいに入る */
+  .side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .drawer { flex: 1; min-height: 0; }
+  .drawer__sheet {
     display: flex;
     flex-direction: column;
     height: 100%;
     overflow: hidden;
     border-radius: 16px;
     background: var(--col-paper);
-    box-shadow: var(--gm-shadow);
+    box-shadow: var(--shadow);
   }
   /* 見出し：左に名前、右に「設定・保存」（件数・合計は下のフッターにある） */
-  .gd-drawer__handle {
+  .drawer__handle {
     display: flex;
     flex: none;
     align-items: center;
@@ -70,40 +112,68 @@
     padding: 0 16px;
     color: var(--col-secondary-dark);
   }
-  .gd-drawer__label { flex: none; font-size: 1rem; font-weight: 900; }
-  /* ほしいものリストの枠は dialog（.gm-wishlist）のもの。dialog でないので、出して縦に並べ、板の残りの高さに収める。
+  .drawer__label { flex: none; font-size: 1rem; font-weight: 900; }
+  /* ほしいものリストの枠は dialog（.wishlist）のもの。dialog でないので、出して縦に並べ、板の残りの高さに収める。
      名前は見出しに出しているので、リストの見出しの行（名前・「設定・保存」・×）は出さない */
-  .gd-wish { display: flex; flex: 1; width: auto; max-height: none; flex-direction: column; min-height: 0; overflow: hidden; border-top: 1px solid var(--col-border); border-radius: 0; box-shadow: none; }
-  .gd-wish .gm-wishlist__head { display: none; }
+  .side-wish { display: flex; flex: 1; width: auto; max-height: none; flex-direction: column; min-height: 0; overflow: hidden; border-top: 1px solid var(--col-border); border-radius: 0; box-shadow: none; }
+  .side-wish .wishlist__head { display: none; }
   /* 「設定・保存」は wishlist.js が見出しの右端に移す */
-  .gd-drawer__handle .gm-wishlist__menubtn { height: 32px; margin-left: auto; }
-  .gm-wishfab { display: none; }
+  .drawer__handle .wishlist__menubtn { height: 32px; margin-left: auto; }
+  .wishfab { display: none; }
 }
 @media (min-width: 641px) and (max-height: 500px) {
-  .gm { --gm-pad-b: calc(var(--gap) / 2 + var(--safe-b)); padding-top: var(--pad-t); padding-bottom: var(--gm-pad-b); }
-  .is-embed-bar .gm { --gm-pad-b: var(--gap); padding-bottom: var(--gm-pad-b); }
+  .shell { --pad-b: calc(var(--gap) / 2 + var(--safe-b)); padding-top: var(--pad-t); padding-bottom: var(--pad-b); }
+  .is-embed-bar .shell { --pad-b: var(--gap); padding-bottom: var(--pad-b); }
 }
-.gd-sec[hidden],
-.gm-card[hidden],
-.gm-item[hidden] { display: none; }
+.sec[hidden],
+.card[hidden],
+.item[hidden],
+.block[hidden] { display: none; }
 
 /* ---------- 検索・売り場のしぼり込み ---------- */
-.gd-guide {
+.guide {
   margin: 0 0 14px;
   padding: 14px 16px 12px;
   border-radius: 16px;
   background: var(--col-paper);
-  box-shadow: var(--gm-shadow);
+  box-shadow: var(--shadow);
 }
 @media (max-width: 767px) {
-  .gd-guide { padding: 12px 12px 10px; }
+  .guide { padding: 12px 12px 10px; }
 }
-.gd-guide .gm-search { display: block; margin: 0 0 10px; }
+.search { position: relative; display: block; margin: 0 0 10px; }
+.search__icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  background: var(--col-secondary);
+  -webkit-mask: var(--search) no-repeat center / contain;
+  mask: var(--search) no-repeat center / contain;
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px 0 42px;
+  border: 2px solid var(--col-secondary-light);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px; /* 16px より小さいと、iPhone で入力するときに画面が拡大される */
+  color: var(--col-ink);
+  background: var(--col-paper);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search input::placeholder { color: var(--col-secondary); opacity: 1; }
+.search input:focus { outline: none; border-color: var(--col-ink-primary); box-shadow: 0 0 0 4px rgb(221 103 226 / .15); }
 /* 売り場のボタン（すべて・公式物販・企業ブース・ライブ物販）。色は売り場の .theme-○○、すべてはカレンダーの日付ボタンと同じグラデーション */
-.gd-ats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 /* すべてだけは売り場の色が無いので、紫にする（売り場のボタンは .theme-○○ の色。ここに書くと .theme-○○ を上書きするので、すべてに限る） */
-.gd-at[data-at="all"] { --c: var(--col-secondary); --c-dark: var(--col-ink); --c-light: var(--col-secondary-light); --c-tint: var(--col-secondary-lighter); }
-.gd-at {
+.at[data-at="all"] { --c: var(--col-secondary); --c-dark: var(--col-ink); --c-light: var(--col-secondary-light); --c-tint: var(--col-secondary-lighter); }
+.at {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -120,21 +190,32 @@
   cursor: pointer;
   transition: background .15s, color .15s;
 }
-.gd-at[data-at="all"] { background: var(--col-paper); }
-.gd-at:hover { filter: brightness(.97); }
-.gd-at[aria-pressed="true"] { border-color: transparent; color: var(--col-on-accent); background: var(--c) border-box; }
-.gd-at[data-at="all"][aria-pressed="true"] { background: var(--brand-gradient) border-box; }
-.gd-at__label { font-size: .86rem; font-weight: 900; white-space: nowrap; }
-.gd-at__n { font-size: .66rem; font-weight: 700; white-space: nowrap; }
-.gd-at__n b { display: inline-block; margin-right: 1px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; scale: var(--font-display-scale); }
+.at[data-at="all"] { background: var(--col-paper); }
+.at:hover { filter: brightness(.97); }
+.at[aria-pressed="true"] { border-color: transparent; color: var(--col-on-accent); background: var(--c) border-box; }
+.at[data-at="all"][aria-pressed="true"] { background: var(--brand-gradient) border-box; }
+.at__label { font-size: .86rem; font-weight: 900; white-space: nowrap; }
+.at__n { font-size: .66rem; font-weight: 700; white-space: nowrap; }
+.at__n b { display: inline-block; margin-right: 1px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; scale: var(--font-display-scale); }
 @media (max-width: 360px) {
-  .gd-ats { gap: 4px; }
-  .gd-at__label { font-size: .74rem; }
+  .ats { gap: 4px; }
+  .at__label { font-size: .74rem; }
+}
+.lead:empty { display: none; }
+.lead { margin: 0 0 12px; padding-left: 10px; font-size: .76rem; border-left: 3px solid var(--col-gold); }
+.empty {
+  margin: 0;
+  padding: 20px;
+  border-radius: 16px;
+  font-size: .85rem;
+  font-weight: 700;
+  text-align: center;
+  background: var(--col-paper);
 }
 
-/* ---------- 一覧 ---------- */
-.gd-list { display: grid; gap: 22px; }
-.gd-h {
+/* ---------- 一覧（売り場ごとの節） ---------- */
+.list { display: grid; gap: 22px; }
+.sec-title {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -145,8 +226,274 @@
   font-weight: 900;
   color: var(--c-dark);
 }
-.gd-h__count { display: inline-block; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--c); scale: var(--font-display-scale); transform-origin: left center; }
-.gd-sec .gm-lead { border-left-color: var(--c-light); }
-.gd-none { margin: 10px 0 0; font-size: .82rem; font-weight: 700; color: var(--col-muted); }
+.sec-title__count { display: inline-block; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--c); scale: var(--font-display-scale); transform-origin: left center; }
+.sec .lead { border-left-color: var(--c-light); }
+.none { margin: 10px 0 0; font-size: .82rem; font-weight: 700; color: var(--col-muted); }
 
-:where(html[data-theme="dark"]) .gd-at:hover { filter: brightness(1.1); }
+/* ---------- カード ---------- */
+.booth-list { display: grid; }
+/* カードは、隙間と角丸をなくして、閉じた行の高さをそろえる（幅によらず共通。SE のような小さい画面で縦に長すぎるため） */
+.card {
+  --line: color-mix(in srgb, var(--c) 28%, transparent);
+  padding: 0 12px;
+  box-shadow: inset 0 2px 0 var(--line), inset 0 -2px 0 var(--line); /* 上下の区切り線。border だと左の色の帯（番号）を横切って見える */
+  background: var(--col-paper);
+  scroll-margin-top: calc(12px + var(--safe-t));
+}
+/* 閉じているカードが隙間なく続くときは、上の下線と重ならないよう上線を省く */
+.card:not([open]):not([hidden]) + .card:not([open]) {
+  box-shadow: inset 0 -2px 0 var(--line);
+}
+/* 開いたカードだけ、上下の行から切り離す（上下線は残したまま影をつけ、上下に間を空ける。角丸はなし） */
+.fold[open],
+.official[open] {
+  margin-block: 8px;
+  box-shadow: inset 0 2px 0 var(--line), inset 0 -2px 0 var(--line), var(--shadow);
+}
+/* 開いたカードが続くときは、間を二重に空けない */
+:is(.fold, .official)[open] + :is(.fold, .official)[open] { margin-top: 0; }
+@media (max-width: 640px) {
+  .card { margin-inline: calc(-1 * var(--gap)); } /* スマホは左右の隙間もなくして、画面の端まで */
+}
+.card:not(.official):not(:has(.booth-no)) { border-left: 4px solid var(--c); } /* 番号の帯が無いカードだけ、左に色の線 */
+.fold > summary,
+.official > .official__head { min-height: 48px; padding-top: 6px; padding-bottom: 6px; box-sizing: border-box; border-radius: 0; }
+.fold[open] { padding-bottom: 12px; } /* 開いたとき、いちばん下（リンクのボタンなど）がカードの下端にくっつかないように */
+.links { margin-top: 10px; }
+.fold > summary + .links { margin-top: 2px; } /* ブースのカードは見出しのすぐ下（goods.js の boothCard） */
+.fold > summary .card__title { padding-top: 0; } /* 上の2pxが、行の中身を下に寄せていた */
+.card:not(.fold, .official) { padding-top: 12px; padding-bottom: 12px; }
+.official > .official__head { padding-left: 12px; padding-right: 12px; }
+.official > .official__body { padding: 2px 12px 12px; }
+.card.is-picked { box-shadow: 0 0 0 2px var(--c), var(--shadow); }
+.card.is-flash { animation: flash 1.8s ease-out; }
+@keyframes flash {
+  0%, 30% { box-shadow: 0 0 0 4px var(--col-ink-primary); }
+  100% { box-shadow: 0 0 0 4px transparent; }
+}
+.card__head { display: flex; align-items: flex-start; gap: 10px; }
+.card__title { flex: 1; min-width: 0; padding-top: 2px; }
+.card__name { margin: 0; font-size: 1rem; font-weight: 900; line-height: 1.45; color: var(--c-dark); overflow-wrap: anywhere; }
+.card__org { margin: 1px 0 0; font-size: .72rem; font-weight: 700; color: var(--c); }
+.fold:not([open]) .card__org { display: none; } /* 企業名は開いたときだけ（閉じた行の高さをそろえる） */
+/* ブースの番号（押すとマップでそのブースを示す）。カードの左の色の線の代わりに、行の高さいっぱいの帯の中に番号を入れる。ガチャは文字なので横に伸びる。
+   帯はカードの左端から始まるので、左に -12px（カードの余白の分）、上下に -6px（見出しの余白の分）はみ出させる */
+.booth-no {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  align-self: stretch;
+  box-sizing: border-box;
+  min-width: calc(12px + 3rem); /* 余白込み。1桁・2桁でも幅をそろえる（ガチャなど長い文字だけ伸びる） */
+  margin: -6px 0 -6px -12px;
+  padding: 0 calc(.6rem + 6px) 0 calc(6px + .35rem); /* 数字を左に寄せる分、右を広げて帯の幅は同じ */
+  border: none;
+  border-radius: 0 999px 999px 0; /* 右側面は半円（行の高さの半分が半径） */
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--col-on-accent);
+  background: linear-gradient(135deg, var(--c-light), var(--c));
+}
+button.booth-no { cursor: pointer; }
+button.booth-no:hover { filter: brightness(1.06); }
+/* カードの中の見出し（販売・展示・体験・配布・特典）。カードの幅いっぱいの帯。幅が広いので、地は薄い色（--c-tint）にして文字を濃い色にする */
+.sub {
+  display: block;
+  margin: 12px 0 2px;
+  padding: 1px 10px;
+  border-radius: 4px;
+  font-size: .7rem;
+  font-weight: 900;
+  line-height: 1.6;
+  color: var(--c-dark);
+  background: var(--c-tint);
+}
+.items { margin: 0; padding: 0; list-style: none; }
+/* 品の1行：左に品名と札（品名に続けて折り返す）、右に値段（いつも1行目の右端） */
+.item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 7px 0 7px 20px;
+  border-bottom: 1px dashed var(--col-border-dashed);
+  font-size: .86rem;
+  line-height: 1.55;
+}
+.item:last-child { border-bottom: none; }
+/* キラ星の箇条書き（公式2027の下層ページの星の箇条書きを、2027のテーマのキラキラに寄せた形） */
+.item::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: calc(7px + .78em - 6px);
+  width: 12px;
+  height: 12px;
+  background: var(--c);
+  -webkit-mask: var(--star) no-repeat center / contain;
+  mask: var(--star) no-repeat center / contain;
+}
+.item__name { font-weight: 700; color: var(--col-ink); overflow-wrap: anywhere; }
+.item--text .item__name { font-weight: 500; }
+/* 検索で当たった品は、蛍光ペンで引いたように（太い下線を文字の下半分に重ねる。折り返しても行ごとに引ける） */
+.item.is-hit .item__name {
+  text-decoration: underline;
+  text-decoration-color: var(--col-link-lighter);
+  text-decoration-thickness: .5em;
+  text-underline-offset: -.32em;
+  text-decoration-skip-ink: none;
+}
+/* 右に寄せる：初めから開いたカード（ライブ物販）は、iPhoneのSafariでフォントが届いたあと列の幅が組み直されないことがあり、左寄せだと広がった分が右端からはみ出す */
+.price { justify-self: end; display: inline-block; font-family: var(--font-display); font-size: .98rem; white-space: nowrap; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: right center; }
+.price small { margin-right: 2px; font-family: var(--font-base); font-size: .7rem; font-weight: 700; }
+.price--none { font-family: var(--font-base); font-size: .68rem; font-weight: 700; color: var(--col-muted); }
+/* タグ（catalog.js）。背景の色は--tag-bg（ほしいものリストの見出しの帯・PDFの見出しの行でも使う）。どれも同じ大きさで、品名の前に限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約の順 */
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  vertical-align: .08em;
+  border-radius: 4px;
+  font-size: .68rem;
+  font-weight: 900;
+  line-height: 1.75;
+  white-space: nowrap;
+  color: var(--col-secondary-dark);
+  background: var(--tag-bg, var(--col-secondary-lighter)); /* 色の決まっていない売り場（小樽・チカホ・ライブ会場など）は薄紫 */
+}
+.tag--official { --tag-bg: #f8f4d8; color: var(--col-gold-dark); background: var(--tag-bg); } /* 公式：.theme-gold の色 */
+.tag--maker { --tag-bg: #fcecfd; color: #873890; background: var(--tag-bg); } /* 企業（お品書き）：.theme-pink の色 */
+.tag--hmv { --tag-bg: #ffe2ee; color: #b02a63; background: var(--tag-bg); } /* HMV：ピンク（企業の紫寄りのピンクと見分けるため、赤寄り） */
+.tag--skytown { --tag-bg: #ddf2fc; color: #1a6f9a; background: var(--tag-bg); } /* 空港（新千歳空港の雪ミク スカイタウン）：スカイブルー */
+.tag--no { --tag-bg: #f0f0f3; color: #5c5c66; background: var(--tag-bg); } /* 展示だけの品の「会場では販売なし」など */
+.tag--note { --tag-bg: #fff4dc; color: #8f5900; background: var(--tag-bg); } /* 限定・先行・受注など（データの note） */
+.note { margin: 10px 0 0; padding-left: 10px; font-size: .78rem; border-left: 3px solid var(--col-gold); }
+.note a { margin-left: .4em; color: var(--col-link); font-weight: 700; }
+.links { display: flex; flex-wrap: wrap; gap: 6px;}
+.links a {
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--col-on-accent);
+  background: var(--c);
+}
+.links a:hover { filter: brightness(1.1); }
+
+/* 品の行の♡（行の左端。箇条書きのキラ星の位置）。入れると塗りつぶしのピンク。押したときの動きは wishlist.js */
+:root {
+  --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.3 5.3 3.2 1.6-1.9 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E");
+  --heart-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M12 20s-7-4.3-9-8.6C1.6 8.3 3.5 5 6.8 5c2 0 3.5 1.2 5.2 3.1C13.7 6.2 15.2 5 17.2 5c3.3 0 5.2 3.3 3.8 6.4C19 15.7 12 20 12 20z'/%3E%3C/svg%3E");
+}
+.item--wish { padding-left: 30px; } /* ♡（22px）の右に余白 */
+.item--wish::before { display: none; } /* ♡のある行は、箇条書きのキラ星の代わりに♡ */
+.wish {
+  position: absolute;
+  left: -5px;
+  top: calc(50% - 16px); /* 行の高さのまん中（品名が複数行でも。行の上下の余白は同じなので、1行のときは品名のまん中） */
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.wish::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  background: var(--c); /* 外したときはキラ星と同じ色の線 */
+  -webkit-mask: var(--heart-line) no-repeat center / contain;
+  mask: var(--heart-line) no-repeat center / contain;
+  transition: transform .15s;
+}
+.wish:hover::before { background: var(--col-ink-primary); }
+.wish[aria-pressed="true"]::before { background: var(--col-ink-primary); -webkit-mask-image: var(--heart); mask-image: var(--heart); }
+.wish:active::before { transform: scale(.85); }
+.wish:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
+
+/* 開け閉めできるカード（details.fold）。初めは閉じていて、選んだ・さがした・しぼり込んだときに開く（goods.js）。
+   見出しの行（summary.card__head）を押すと開閉し、名前のすぐ右に件数（.fold__n。公式物販の見出しと同じ位置）、右端に矢印（開いているときは下向き、閉じているときは右向き）。
+   見出しの中のブースの番号（ボタン・リンク）は、押しても開け閉めしない（summary の中の操作できる部品は、それ自体として働くため） */
+.fold > summary,
+.official > summary { list-style: none; cursor: pointer; align-items: center; }
+.fold > summary::-webkit-details-marker,
+.official > summary::-webkit-details-marker { display: none; }
+.fold > summary::after,
+.official > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 auto; /* 右端に寄せる */
+  border-right: 2.5px solid var(--arrow, var(--c)); /* 色はカードの色。公式物販だけ白（--arrow） */
+  border-bottom: 2.5px solid var(--arrow, var(--c));
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .2s;
+}
+.fold:not([open]) > summary::after,
+.official:not([open]) > summary::after { transform: rotate(-45deg); }
+.fold > summary:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: 8px; }
+.fold[open] > summary { margin-bottom: 4px; }
+.fold__n { display: inline-block; margin-left: .5em; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; white-space: nowrap; color: var(--c); scale: var(--font-display-scale); transform-origin: left center; } /* 名前の行の中、すぐ右 */
+@media (prefers-reduced-motion: reduce) {
+  .fold > summary::after,
+  .official > summary::after { transition: none; }
+}
+
+/* 公式物販：見出しは公式2027のチケット欄と同じ向きのグラデーション、中は白 */
+.official { --arrow: var(--col-on-accent); padding: 0; overflow: hidden; border-top: none; }
+.official__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  list-style: none;
+  color: var(--col-on-accent);
+  background: var(--brand-gradient);
+  cursor: pointer;
+}
+.official__head::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: var(--col-on-accent);
+  -webkit-mask: var(--star) no-repeat center / contain;
+  mask: var(--star) no-repeat center / contain;
+}
+.official__title { font-size: 1.05rem; font-weight: 900; letter-spacing: .08em; }
+.official__count { display: inline-block; font-family: var(--font-display); font-size: 1.15rem; opacity: .9; scale: var(--font-display-scale); transform-origin: left center; }
+.official__body { padding: 2px 16px 16px; } /* 地は親の .card（--col-paper）。ここを塗ると親の下線が隠れる */
+.official__maker { margin: 14px 0 0; font-size: .76rem; font-weight: 900; color: var(--col-gold-dark); }
+.loose .card__name { font-size: .92rem; }
+
+/* ---------- フッター ---------- */
+.footer { margin-top: 32px; }
+@media (max-width: 640px) {
+  .footer { margin-bottom: 72px; } /* 一番下まで来ても、スマホの浮かぶボタン（wishlist.css の .wishfab）に隠れないように */
+}
+.footer p { margin: 0 0 6px; }
+.sources a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card.is-flash { animation: none; }
+}
+
+/* ---------- ダークモード固有の調整 ---------- */
+:where(html[data-theme="dark"]) .at:hover { filter: brightness(1.1); }
+:where(html[data-theme="dark"]) .booth-no { background: linear-gradient(135deg, var(--c), var(--c-deep)); }
+:where(html[data-theme="dark"]) .tag { --tag-bg: #2a2447; }
+:where(html[data-theme="dark"]) .tag--official { --tag-bg: #36311c; color: var(--col-gold-dark); }
+:where(html[data-theme="dark"]) .tag--maker { --tag-bg: #381f3f; color: #f7b3fa; }
+:where(html[data-theme="dark"]) .tag--hmv { --tag-bg: #3d1e2e; color: #ff99c2; }
+:where(html[data-theme="dark"]) .tag--skytown { --tag-bg: #183242; color: #87d6fa; }
+:where(html[data-theme="dark"]) .tag--no { --tag-bg: #2c2940; color: #c4c1d6; }
+:where(html[data-theme="dark"]) .tag--note { --tag-bg: #3b2c16; color: #ffd185; }

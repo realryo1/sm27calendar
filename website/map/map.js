@@ -1,11 +1,36 @@
-// 会場マップ（map/index.html）。前半はマップの部品（window.GM_MAP）、最後にページの開始（「ページ」）。
-// データはグッズと同じ../assets/○○○○/goods.jsのwindow.GM_DATA（年ごとに差し替える）。ここは年に関係なく使う。
+// 会場マップ（map/index.html）
+// 年のデータ（グッズと同じ ../assets/2027/goods.js の window.TT_GOODS）を、データの整理（../goods/catalog.js）で分けて使う。ここは年に関係なく使う。
 // 会場マップは公式の画像を使わず、データのブース・売り場の位置からSVGで描く。
 // 一覧・しぼり込みはグッズのページ（../goods/goods.js）が受け持ち、ここはマップの描画と操作（拡大・移動・回す）だけ。
-// 使い方：const M = window.GM_MAP(D, L, { onActivate })
-//   Lは../goods/goodslist.jsの部品、onActivate(id)はマップのブース・売り場を押したとき。
-window.GM_MAP = (D, L, { onActivate }) => {
-  // 書き写しの確認（コンソールの警告）は、手元で開いたときだけ行う。公開版では毎回は行わない
+// ブース・売り場を押すと、グッズのページ（../goods/）のそのカードへ移る（下の「ページどうしのやりとり」）
+(() => {
+  const D = window.TT_GOODS;
+  if (!D) return;
+  const C = window.TT_CATALOG(D);
+
+  // ---------- ページどうしのやりとり ----------
+  // カレンダーの中（iframe）では、親（nav.js）にメッセージを送ってグッズのページに切り替えてもらい、取り次いでもらう（やりとりの中身は ../goods/goods.js の「ページどうしのやりとり」）。
+  //   送る：{ type: "booth", id }（グッズに切り替えてそのカードへ）／{ type: "ready" }（読み込み終わり）
+  //   受ける：{ type: "pick", id, show }（showならそのブースを枠のまん中へ）／{ type: "hits", hits, active }（しぼり込みの結果）
+  // 親が無いとき（このページを直接開いたとき）は、グッズのページを、ブースの番号つきのハッシュ（#booth-○○）で開く
+  const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../assets/js/embed.js が付ける
+  const TALK = "booth"; // nav.js・../goods/goods.js と合わせる
+  const embedded = EMBED && parent !== window;
+  const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
+  const toGoods = (id) => {
+    if (embedded) return tell({ type: "booth", id });
+    const url = TT_UTIL.pageUrl("../goods/");
+    url.search = location.search;
+    url.hash = id ? `#booth-${id}` : "";
+    location.assign(url);
+  };
+
+  // 高さは dvh ではなく innerHeight で決める（map.css の --app-h）
+  const resize = () => document.documentElement.style.setProperty("--app-h", `${innerHeight}px`);
+  window.addEventListener("resize", resize);
+  resize();
+
+  // 拡大したブースの通路の確認（コンソールの警告）は、手元で開いたときだけ行う。公開版では毎回は行わない
   const DEV = ["localhost", "127.0.0.1"].includes(location.hostname);
 
   // 会場のタブ（このデータのフロア）。データに osm があれば、先頭に周辺の地図（OpenStreetMap）を置き、開いたときはそれを出す
@@ -35,30 +60,15 @@ window.GM_MAP = (D, L, { onActivate }) => {
   };
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
-  const { short, yen, onSale, boothBy, goodsAt, info, boothLabel, srcOf, noticeBy } = L;
+  // ブースの種類と色・検索用の文字（boothInfo）などは catalog.js。データの書き写しの確認も catalog.js
+  const { short, yen, onSale, boothBy, goodsAt, boothInfo: info, boothLabel } = C;
   const booths = D.booths;
   // 中にブースがある売り場（ガチャコーナー）。ブース → 売り場
   const spotOf = new Map(Object.entries(D.spots).flatMap(([id, s]) => (s.booths ?? []).map((no) => [no, id])));
 
-  // 書き写しの確認（27年のデータを作るときに、ブースの割り当て漏れ・重複・マップとのずれに気づけるように）。画面には出さない
-  if (DEV) {
-    const warn = (msg) => console.warn(`[map] ${msg}`);
-    const ids = new Set();
-    for (const g of D.goods) {
-      if (ids.has(g.id)) warn(`グッズの id が重複: ${g.id}`);
-      ids.add(g.id);
-      if (g.booth && !boothBy.has(g.booth)) warn(`グッズのブースが一覧に無い: ${g.id} → ${g.booth}`);
-      if (!g.booth && onSale(g) && g.floor && g.floor !== "公式物販" && g.floor !== "ライブ物販") warn(`売り場が「${g.floor}」なのにブースが無い: ${g.id}`);
-      for (const n of srcOf(g)) if (n !== "official" && !noticeBy.has(n)) warn(`グッズの情報元が notices に無い: ${g.id} → ${n}`);
-    }
-    const onMap = new Set(D.floors.flatMap((f) => [...Object.keys(f.booths), ...f.areas.flatMap((a) => D.spots[a.spot]?.booths ?? [])]));
-    for (const b of booths) if (!onMap.has(b.no)) warn(`マップに無いブース: ${b.no}`);
-    for (const no of onMap) if (!boothBy.has(no)) warn(`一覧に無いブースがマップにある: ${no}`);
-  }
-
   // ---------- 会場マップ ----------
   const FLOOR_DARK = true; // ダークモード時に会場マップの中身（床・区画・ブース）も暗くするか（false でライト配色）
-  const $map = $("gmMap");
+  const $map = $("map");
   $map.classList.toggle("is-floor-light", !FLOOR_DARK);
   let floor = D.floors[0];
   let setFloorIndex = () => {};
@@ -122,7 +132,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // マップを右へ90度ずつ回す（rot は回した回数。0〜3）。絵を回すのではなく、データの座標を回してから描くので、文字は立ったまま。
   // 大きくしたブース（grownOf）は回す前のもので計算して一緒に回す（広げる向きが変わらないように）。
   // 横に長かった売り場が縦長になり、名前が横書きで収まらないとき（エスカレーターなど）は縦書きにする（vert）
-  // 二本指で回した角度は rot×90 + tilt。tilt（度、右回り）は 90度ずつに入らない残りで、絵（.gm-plate）ごと傾けるので文字も傾く。
+  // 二本指で回した角度は rot×90 + tilt。tilt（度、右回り）は 90度ずつに入らない残りで、絵（.plate）ごと傾けるので文字も傾く。
   // 45度を超えたら rot を1つ進めて描き直す（文字がその向きで立ち直る。twist）
   let rot = 0;
   let tilt = 0;
@@ -176,7 +186,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   let shown = floor; // 描いているフロア（floor を rot だけ回したもの）
   // 3点 A・B・C を通る円弧（A から B を通って C まで）の SVG の d。3点が一直線なら折れ線。
   // 向き（sweep）は A→B→C が時計回りかどうか、大きい弧か（large）は円の中心が弦 AC から見て B と同じ側かどうか。
-  // tools/goodsmap-editor.html にも同じものがある
+  // tools/map-editor.html にも同じものがある
   function arcPath([[ax, ay], [bx, by], [cx, cy]], closed, f = (v) => v) {
     const z = closed ? "Z" : "";
     const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
@@ -221,7 +231,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const attrs = spot
         ? ` data-pick="${esc(a.spot)}"${lines.length ? ` tabindex="0" role="button" aria-label="${esc(spot.title)}"` : ""}`
         : ' aria-hidden="true"';
-      return `<g class="gm-area gm-area--${a.kind}${spot ? " is-link" : ""}${spot?.booths?.some((no) => boothBy.has(no)) ? " has-booths" : ""}"${attrs}>
+      return `<g class="area area--${a.kind}${spot ? " is-link" : ""}${spot?.booths?.some((no) => boothBy.has(no)) ? " has-booths" : ""}"${attrs}>
         <rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(Math.min(10, h / 3))}"/>
         ${(a.vert ? vert() : lines.map((t, i) => text(t, cx, top + i * size * 1.2))).join("")}
       </g>`;
@@ -234,11 +244,11 @@ window.GM_MAP = (D, L, { onActivate }) => {
       // 元の大きさの四角と、ブース名が出るときの大きい四角（map.css で入れ替える）。
       // 一覧に無いブース（is-bare）は、拡大しても番号だけを出したままにし、押せない（移る先のカードが無いため）
       const attrs = b
-        ? ` data-pick="${esc(no)}" tabindex="0" role="button" aria-label="${esc(`${L.TEXT.boothName(no)}：${b.name}`)}"`
-        : ` role="img" aria-label="${esc(L.TEXT.boothName(no))}"`;
-      return `<g class="gm-tile theme-${info.get(no)?.theme ?? "pink"}${b ? "" : " is-bare"}"${attrs}${tiltAttr(c)}>
-        <rect class="gm-tile__box" x="${x}" y="${y}" width="${tw}" height="${th}" rx="8"/>
-        <rect class="gm-tile__big" x="${r1(g.x)}" y="${r1(g.y)}" width="${r1(g.w)}" height="${r1(g.h)}" rx="8"/>
+        ? ` data-pick="${esc(no)}" tabindex="0" role="button" aria-label="${esc(`${C.TEXT.boothName(no)}：${b.name}`)}"`
+        : ` role="img" aria-label="${esc(C.TEXT.boothName(no))}"`;
+      return `<g class="tile theme-${info.get(no)?.theme ?? "pink"}${b ? "" : " is-bare"}"${attrs}${tiltAttr(c)}>
+        <rect class="tile__box" x="${x}" y="${y}" width="${tw}" height="${th}" rx="8"/>
+        <rect class="tile__big" x="${r1(g.x)}" y="${r1(g.y)}" width="${r1(g.w)}" height="${r1(g.h)}" rx="8"/>
         <text x="${r1(x + tw / 2)}" y="${r1(y + th / 2)}" dy=".36em" font-size="${r1(Math.min(th * 0.55, tw * 0.48))}">${esc(no)}</text>
       </g>`;
     };
@@ -246,7 +256,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // arc なら、3つの点（始点・通る点・終点）を通る円弧にする。ふつうは売り場の上、under なら売り場の下に描く。accent はピンク（画像の拡大した部分を示す枠や線）。
     // color は線の色、fill は閉じた壁の中の色（CSS の色。クラスより強い style で塗る）
     const line = (l) => {
-      const cls = `gm-line${l.accent ? " gm-line--accent" : ""}`;
+      const cls = `line${l.accent ? " line--accent" : ""}`;
       const css = [l.color && `stroke:${esc(l.color)}`, l.closed && l.fill && `fill:${esc(l.fill)}`].filter(Boolean).join(";");
       const fill = css ? ` style="${css}"` : "";
       if (l.arc && l.points.length === 3) return `<path class="${cls}" d="${arcPath(l.points, l.closed, r1)}" stroke-width="${l.width ?? 5}"${fill} aria-hidden="true"/>`;
@@ -262,18 +272,18 @@ window.GM_MAP = (D, L, { onActivate }) => {
       const cy = im.y + im.h / 2;
       const turn = im.turn ? ` transform="rotate(${im.turn} ${r1(cx)} ${r1(cy)})"` : "";
       const label = im.alt ? ` role="img" aria-label="${esc(im.alt)}"` : ' aria-hidden="true"';
-      return `<image class="gm-image" href="../${esc(im.src)}" x="${r1(cx - w / 2)}" y="${r1(cy - h / 2)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="none"${turn}${label}/>`;
+      return `<image class="image" href="../${esc(im.src)}" x="${r1(cx - w / 2)}" y="${r1(cy - h / 2)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="none"${turn}${label}/>`;
     };
     // 大きさは sizeMap が枠に合わせて入れる（width・height を書くと、その大きさが列の最小幅になって画面からはみ出す）
-    return `<svg class="gm-svg" viewBox="${f.view.join(" ")}" width="0" height="0" role="group" aria-label="${esc(`${f.label}${f.sub ? `（${f.sub}）` : ""}の会場マップ`)}">
+    return `<svg class="svg" viewBox="${f.view.join(" ")}" width="0" height="0" role="group" aria-label="${esc(`${f.label}${f.sub ? `（${f.sub}）` : ""}の会場マップ`)}">
       <defs>
-        <pattern id="gmStripe" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" class="gm-svg__stripe-bg"/><rect width="5" height="12" class="gm-svg__stripe"/></pattern>
-        <pattern id="gmHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="10" height="10" class="gm-svg__hatch-bg"/><rect width="2" height="10" class="gm-svg__hatch"/></pattern>
-        <linearGradient id="gmPicked" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-a"/><stop offset="1" class="gm-svg__picked-b"/></linearGradient>
-        <linearGradient id="gmPickedOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="gm-svg__picked-orange-a"/><stop offset="1" class="gm-svg__picked-orange-b"/></linearGradient>
-        <filter id="gmDarkImg" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.494 -1.230 -0.124 0 0.86  -0.366 -0.370 -0.124 0 0.86  -0.366 -1.230 0.736 0 0.86  0 0 0 1 0"/></filter>
+        <pattern id="stripe" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" class="svg__stripe-bg"/><rect width="5" height="12" class="svg__stripe"/></pattern>
+        <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="10" height="10" class="svg__hatch-bg"/><rect width="2" height="10" class="svg__hatch"/></pattern>
+        <linearGradient id="picked" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="svg__picked-a"/><stop offset="1" class="svg__picked-b"/></linearGradient>
+        <linearGradient id="pickedOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="svg__picked-orange-a"/><stop offset="1" class="svg__picked-orange-b"/></linearGradient>
+        <filter id="darkImg" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.494 -1.230 -0.124 0 0.86  -0.366 -0.370 -0.124 0 0.86  -0.366 -1.230 0.736 0 0.86  0 0 0 1 0"/></filter>
       </defs>
-      <rect class="gm-svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"${f.bg ? ` style="fill:${esc(f.bg)}"` : ""}/>
+      <rect class="svg__base" x="${vx}" y="${vy}" width="${vw}" height="${vh}"${f.bg ? ` style="fill:${esc(f.bg)}"` : ""}/>
       ${(f.images ?? []).filter((im) => im.under).map(image).join("")}
       ${(f.lines ?? []).filter((l) => l.under).map(line).join("")}
       ${f.areas.map(area).join("")}
@@ -302,8 +312,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
         const name = miniName(b.short ?? b.name);
         // 名前の文字の大きさ（マップの単位）：2行に収まる大きさ。小さくしすぎると読めないので下限を置き、それでも入らない分は見切れる
         const k = r1(Math.max(9, Math.min(th * 0.2, (2 * (tw - 8)) / [...name].length)));
-        return `<div class="gm-label theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x - vx, vw)};top:${pct(y - vy, vh)};width:${pct(tw, vw)};height:${pct(th, vh)};--nk:${k};--th:${th}${tiltCss(g)}">
-          <b class="gm-label__no">${esc(no)}</b><span class="gm-label__name">${esc(name)}</span>
+        return `<div class="label theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x - vx, vw)};top:${pct(y - vy, vh)};width:${pct(tw, vw)};height:${pct(th, vh)};--nk:${k};--th:${th}${tiltCss(g)}">
+          <b class="label__no">${esc(no)}</b><span class="label__name">${esc(name)}</span>
         </div>`;
       })
       .join("");
@@ -324,9 +334,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
         ...(b.gifts ?? []).map((t) => li(t, "", "theme-orange")),
       ].slice(0, 4);
       const pct = (v, o, all) => `${r1(((v - o) / all) * 1000) / 10}%`;
-      return `<div class="gm-mini theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x, vx, vw)};top:${pct(y, vy, vh)};width:${pct(w + vx, vx, vw)};height:${pct(h + vy, vy, vh)}${tiltCss({ deg })}">
-        <p class="gm-mini__head" style="--hk:${headK(boothLabel(b), miniName(b.short ?? b.name), w)}"><span class="gm-mini__no">${esc(boothLabel(b))}</span><span class="gm-mini__name">${esc(miniName(b.short ?? b.name))}</span></p>
-        <ul class="gm-mini__items">${rows.join("")}</ul>
+      return `<div class="mini theme-${info.get(no).theme}" data-pick="${esc(no)}" style="left:${pct(x, vx, vw)};top:${pct(y, vy, vh)};width:${pct(w + vx, vx, vw)};height:${pct(h + vy, vy, vh)}${tiltCss({ deg })}">
+        <p class="mini__head" style="--hk:${headK(boothLabel(b), miniName(b.short ?? b.name), w)}"><span class="mini__no">${esc(boothLabel(b))}</span><span class="mini__name">${esc(miniName(b.short ?? b.name))}</span></p>
+        <ul class="mini__items">${rows.join("")}</ul>
       </div>`;
     };
     const big = grownOf(f);
@@ -349,18 +359,18 @@ window.GM_MAP = (D, L, { onActivate }) => {
     markTabs();
     // マップの絵（SVG）と、拡大したときにブースの上に出す中身（HTML）を、同じ大きさの台に重ねる
     // ブースの配置が未発表のフロア（データの pending）は、絵をぼかして前にその文言（「準備中」）を出す（map.css の .is-pending）
-    const pending = floor.pending ? `<p class="gm-pending">${esc(floor.pending)}</p>` : "";
-    // フロアの地の色（bg）は、マップの台（.gm-map）の地にも使う（map.css）
-    if (floor.bg) $map.style.setProperty("--gm-bg", floor.bg);
-    else $map.style.removeProperty("--gm-bg");
+    const pending = floor.pending ? `<p class="pending">${esc(floor.pending)}</p>` : "";
+    // フロアの地の色（bg）は、マップの台（.map）の地にも使う（map.css）
+    if (floor.bg) $map.style.setProperty("--bg", floor.bg);
+    else $map.style.removeProperty("--bg");
     const $box = document.createElement("div");
-    $box.innerHTML = `<div class="gm-pan"><div class="gm-canvas${pending ? " is-pending" : ""}"><div class="gm-plate">${mapSvg(shown)}<div class="gm-minis" aria-hidden="true">${labelsHtml(shown)}${minisHtml(shown)}</div></div>${pending}</div></div>`;
+    $box.innerHTML = `<div class="pan"><div class="canvas${pending ? " is-pending" : ""}"><div class="plate">${mapSvg(shown)}<div class="minis" aria-hidden="true">${labelsHtml(shown)}${minisHtml(shown)}</div></div>${pending}</div></div>`;
     // 二本指で回している途中（twist）に描き直すときは、前の絵を捨てずに隠して残す（指を置いた要素を消すと、その指の touchmove が
     // マップまで届かなくなり、回転が止まる）。指を全部離したら捨てる（dropStash）。新しい絵は先頭に置く（同じ id の模様は先にあるほうが使われる）
-    const $old = $map.querySelector(":scope > .gm-pan");
+    const $old = $map.querySelector(":scope > .pan");
     if ($old && pinch) {
-      let $stash = $map.querySelector(":scope > .gm-stash");
-      if (!$stash) $stash = $map.appendChild(Object.assign(document.createElement("div"), { className: "gm-stash", hidden: true }));
+      let $stash = $map.querySelector(":scope > .stash");
+      if (!$stash) $stash = $map.appendChild(Object.assign(document.createElement("div"), { className: "stash", hidden: true }));
       $stash.append($old);
     } else {
       $old?.remove();
@@ -375,7 +385,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
       ...[].concat(D.officialMap ?? []).filter((m) => m.floor === floor.id).map((m) => ({ text: m.label, url: m.url })),
       ...(floor.images ?? []).filter((im) => im.credit).map((im) => ({ text: im.credit, url: im.source })),
     ];
-    const $credit = $("gmCredit");
+    const $credit = $("credit");
     $credit.hidden = !credits.length;
     $credit.open = false;
     $credit.innerHTML = credits.length
@@ -395,8 +405,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
   const DETAIL = 140;
   let zoom = 1;
   const clampZoom = (z) => Math.min(ZOOM.max, Math.max(ZOOM.min, z));
-  // マップの台（.gm-map）は枠いっぱい（スマホは下のバーの裏まで）に広げ、下の帯（ボタンとタブ）はその上に浮かべる（周辺の地図と同じ）。
-  // 帯などで隠れる分は .gm-map の padding にとってあり（map.css）、1倍の大きさ・まん中・右下寄せは、padding の内側（見えている範囲）で決める。
+  // マップの台（.map）は枠いっぱい（スマホは下のバーの裏まで）に広げ、下の帯（ボタンとタブ）はその上に浮かべる（周辺の地図と同じ）。
+  // 帯などで隠れる分は .map の padding にとってあり（map.css）、1倍の大きさ・まん中・右下寄せは、padding の内側（見えている範囲）で決める。
   // padding は大きさが変わったときだけ読む（ピンチのたびに getComputedStyle を呼ばない）
   const pad = { l: 0, t: 0, r: 0, b: 0 };
   const readPad = () => {
@@ -410,9 +420,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
     const m = $map.getBoundingClientRect();
     return { left: m.left + pad.l, top: m.top + pad.t, width: innerW(), height: innerH() };
   };
-  // 帯の高さを .gm-mapbox の --gm-tools-h に入れる（.gm-map の padding-bottom に使う）
-  const $tools = document.querySelector(".gm-maptools");
-  new ResizeObserver(() => $("gmMapbox").style.setProperty("--gm-tools-h", `${$tools.offsetHeight}px`)).observe($tools);
+  // 帯の高さを .mapbox の --tools-h に入れる（.map の padding-bottom に使う）
+  const $tools = document.querySelector(".maptools");
+  new ResizeObserver(() => $("mapbox").style.setProperty("--tools-h", `${$tools.offsetHeight}px`)).observe($tools);
   // 傾けたマップがちょうど収まる四角（マップの単位）。90度ずつ回した分は shown.view の縦横に入っている
   const boundOf = () => {
     const [, , vw, vh] = shown.view;
@@ -426,18 +436,18 @@ window.GM_MAP = (D, L, { onActivate }) => {
     return Math.min(w / bw, hh / bh);
   };
   let unit = 1; // マップの1単位の、画面での px
-  // 拡大率に関係なくマップを動かせるよう、台（.gm-canvas）のまわりに、見えている範囲の SLACK 倍の余白をとってスクロールの範囲にする（.gm-pan）。
+  // 拡大率に関係なくマップを動かせるよう、台（.canvas）のまわりに、見えている範囲の SLACK 倍の余白をとってスクロールの範囲にする（.pan）。
   // 端まで動かしても、マップは見えている範囲の (1 - SLACK) だけ残る
   const SLACK = 0.75;
-  let liveUnit = 0; // ピンチ・アニメーション中に板（.gm-plate）の大きさを固定するための単位
-  const $cv = () => $map.firstElementChild?.firstElementChild; // 台（.gm-pan の中の .gm-canvas）
+  let liveUnit = 0; // ピンチ・アニメーション中に板（.plate）の大きさを固定するための単位
+  const $cv = () => $map.firstElementChild?.firstElementChild; // 台（.pan の中の .canvas）
   // 複雑なSVG画像（wingbay2F.svgなど）は拡大時の回転で毎フレーム再ラスタライズされて重いため、
   // 初回に裏で軽量ビットマップ（blob URL）を用意しておき、ピンチ・アニメーション中だけ差し替え、静止時は元のベクターSVGで高画質表示を保つ
   const rasterUrl = new Map();
   const rasterLoading = new Set();
   function prepareSvgImages($root) {
     if (location.protocol === "file:") return;
-    for (const el of $root.querySelectorAll("image.gm-image")) {
+    for (const el of $root.querySelectorAll("image.image")) {
       const href = el.getAttribute("href");
       if (!href || !/\.svg(\?|$)/i.test(href)) continue;
       el.dataset.svgSrc = href;
@@ -468,7 +478,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }
   }
   function setSvgRaster(on) {
-    for (const el of $map.querySelectorAll("image.gm-image[data-svg-src]")) {
+    for (const el of $map.querySelectorAll("image.image[data-svg-src]")) {
       const src = el.dataset.svgSrc;
       const next = on ? rasterUrl.get(src) ?? src : src;
       if (el.getAttribute("href") !== next) el.setAttribute("href", next);
@@ -494,7 +504,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     $canvas.style.height = `${bh * u}px`;
     if (ox >= 0 && ox !== mx) $map.scrollLeft += mx - ox;
     if (oy >= 0 && oy !== my) $map.scrollTop += my - oy;
-    // 二本指で動かしている途中（pinch）は、板（.gm-plate）の大きさと --u を指を置いたときの値（pu）のまま変えず、transform の scale で合わせる
+    // 二本指で動かしている途中（pinch）は、板（.plate）の大きさと --u を指を置いたときの値（pu）のまま変えず、transform の scale で合わせる
     // （大きさや --u を毎回変えると、全部のブースの文字を組み直して重い）。指を離したら（endPinch → setZoom）本当の大きさで描き直す
     const pu = liveUnit || u;
     const $plate = $canvas.firstElementChild;
@@ -512,11 +522,11 @@ window.GM_MAP = (D, L, { onActivate }) => {
     }
   }
   const markZoomBtns = () =>
-    $("gmZoom")
+    $("zoom")
       .querySelectorAll("[data-zoom]")
       .forEach((b) => (b.disabled = b.dataset.zoom === "in" ? zoom >= ZOOM.max : b.dataset.zoom === "out" && zoom <= ZOOM.min)); // 「全体」はいつでも押せる（位置・回転を戻す）
   // (ax, ay)（枠の左上からの位置）の下にある内容が動かないように、スクロールを直す。
-  // まわりの余白（.gm-pan）も含めて、スクロールの中でのマップの左上の位置で合わせる
+  // まわりの余白（.pan）も含めて、スクロールの中でのマップの左上の位置で合わせる
   function setZoom(z, ax, ay) {
     anchored = false;
     ax ??= pad.l + innerW() / 2;
@@ -538,7 +548,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     markZoomBtns();
   }
   // 画面の位置とマップの位置の変換。マップの位置は、回す前のフロア（floor.view）のまん中からの位置（マップの単位）で表す（回しても変わらない）。
-  // 画面では、台（.gm-canvas）のまん中から、rot×90 + tilt 度回して unit 倍したところにある
+  // 画面では、台（.canvas）のまん中から、rot×90 + tilt 度回して unit 倍したところにある
   const canvasMid = () => {
     const r = $cv().getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];
@@ -628,7 +638,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }).observe($map);
 
   // 二本指で拡大縮小（カレンダーの時間割と同じ操作）と回転。
-  // ピンチ中は台・スクロール位置を触らず板（.gm-plate）の transform（translate3d + rotate + scale）だけでGPU合成し、指を離したときにサイズとスクロールを確定する。
+  // ピンチ中は台・スクロール位置を触らず板（.plate）の transform（translate3d + rotate + scale）だけでGPU合成し、指を離したときにサイズとスクロールを確定する。
   // 回転は、拡大縮小のつもりで指の角度が少しずれても回らないよう、指の向きが SNAP 度変わってから始める（始めたらその角度から指に合わせる）
   const SNAP = 12;
   let pinch = null;
@@ -707,7 +717,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   $map.addEventListener("touchcancel", endPinch);
   // 回している途中に描き直して隠した前の絵（renderMap）は、マップの上の指が無くなったら捨てる
   function dropStash() {
-    $map.querySelector(":scope > .gm-stash")?.remove();
+    $map.querySelector(":scope > .stash")?.remove();
   }
   const endTouches = (ev) => {
     if (!mine(ev).length) dropStash();
@@ -863,18 +873,18 @@ window.GM_MAP = (D, L, { onActivate }) => {
 
   // ---------- 固定の文言 ----------
   function renderStatic() {
-    $("gmZoom").innerHTML =
-      `<button type="button" class="gm-turn" data-turn aria-label="${esc(TEXT.turn[1])}">${esc(TEXT.turn[0])}</button>` +
+    $("zoom").innerHTML =
+      `<button type="button" class="turn" data-turn aria-label="${esc(TEXT.turn[1])}">${esc(TEXT.turn[0])}</button>` +
       Object.entries(TEXT.zoom)
         .map(([z, [label, aria]]) => `<button type="button" data-zoom="${z}" aria-label="${esc(aria)}">${esc(label)}</button>`)
         .join("");
-    const $floors = $("gmFloors");
+    const $floors = $("floors");
     $floors.hidden = TABS.length < 2;
     $floors.setAttribute("role", "tablist");
     $floors.setAttribute("aria-label", TEXT.floors);
     $floors.innerHTML = TABS.map(
       (t) =>
-        `<button type="button" class="gm-chip gm-tab" role="tab" data-floor="${esc(t.floor)}" aria-selected="${t.floor === floor.id}"><span>${esc(t.label)}</span>${t.sub ? `<small>${esc(t.sub)}</small>` : ""}</button>`
+        `<button type="button" class="chip tab" role="tab" data-floor="${esc(t.floor)}" aria-selected="${t.floor === floor.id}"><span>${esc(t.label)}</span>${t.sub ? `<small>${esc(t.sub)}</small>` : ""}</button>`
     ).join("");
     setFloorIndex = glassBar($floors, "[data-floor]", (el) => el.click());
   }
@@ -883,7 +893,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // マップのブース・売り場を押すと、一覧のそのカードへ移る（カレンダーの「予定タップで詳細」と同じ。移るのは goods.js）
   const activate = (el) => {
     pick(el.dataset.pick);
-    onActivate(el.dataset.pick);
+    toGoods(el.dataset.pick);
   };
   $map.addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-pick]");
@@ -895,7 +905,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     ev.preventDefault();
     activate(el);
   });
-  $("gmZoom").addEventListener("click", (ev) => {
+  $("zoom").addEventListener("click", (ev) => {
     if (ev.target.closest("[data-turn]")) return turnMap();
     const el = ev.target.closest("[data-zoom]");
     if (!el) return;
@@ -904,7 +914,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     if (z === "fit") return fitAll();
     setZoom(z === "in" ? zoom * ZOOM.step : zoom / ZOOM.step);
   });
-  $("gmFloors").addEventListener("click", (ev) => {
+  $("floors").addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-floor]");
     if (!el) return;
     setFloor(el.dataset.floor);
@@ -913,7 +923,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 会場のタブとガラスの板を、今のフロア（周辺の地図を出しているときはそのタブ）に合わせる
   function markTabs() {
     const cur = osm ? OSM : floor.id;
-    $("gmFloors")
+    $("floors")
       .querySelectorAll("[data-floor]")
       .forEach((b) => b.setAttribute("aria-selected", b.dataset.floor === cur));
     setFloorIndex(Math.max(0, TABS.findIndex((t) => t.floor === cur)));
@@ -1092,7 +1102,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 路線図：JR・札幌市営地下鉄・札幌市電を、路線の色で地図の道路の上・地名の下に重ねる（座標と色は rail.js）。JR は白い破線の入った線、市電は細め。路線名は線に沿って出す
   // 全路線を1つの GeoJSON ソースと最小限のレイヤーにまとめ、ドローコールとワーカー負荷を抑える
   function addRail(map) {
-    const rails = window.GM_RAIL ?? [];
+    const rails = window.TT_RAIL ?? [];
     const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id; // 地名より下
     const K = { jr: 1.1, subway: 1, tram: 0.8 };
     const order = { jr: 0, subway: 1, tram: 2 };
@@ -1158,12 +1168,12 @@ window.GM_MAP = (D, L, { onActivate }) => {
   }
   // 地下街・地下通路（chika.js）：寄ったときだけ。PLATEAU の床の形と OSM のモールは面、OSM の通路は幅のある帯（拡大率に合わせて実際の幅くらいに）。路線・地名より下
   function addChika(map) {
-    const C = window.GM_CHIKA;
-    if (!C) return;
+    const CH = window.TT_CHIKA;
+    if (!CH) return;
     const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
     const chikaColor = isDark() ? "#4a2d36" : "#f9cdc8";
     // 透かすと帯どうし・面と重なったところが濃くなるので、不透明な色で塗る
-    map.addSource("chika", { type: "geojson", data: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: C.lines } }, { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: [...C.areas.map((a) => [a]), ...(C.plateau ?? [])] } }] } });
+    map.addSource("chika", { type: "geojson", data: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: CH.lines } }, { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: [...CH.areas.map((a) => [a]), ...(CH.plateau ?? [])] } }] } });
     map.addLayer({ id: "chika-area", type: "fill", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": chikaColor } }, under);
     map.addLayer({ id: "chika-line", type: "line", source: "chika", minzoom: 14, filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": chikaColor, "line-width": ["interpolate", ["exponential", 2], ["zoom"], 14, 3, 18, 36] } }, under);
   }
@@ -1187,17 +1197,17 @@ window.GM_MAP = (D, L, { onActivate }) => {
     map.addSource("cache-range", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines } } });
     map.addLayer({ id: "cache-range", type: "line", source: "cache-range", layout: { "line-cap": "round" }, paint: { "line-color": isDark() ? "#4a5166" : "#bbb", "line-width": 1.5 } }, under);
   }
-  const $osm = $("gmOsm");
-  // 周辺の地図のボタン：マップの下の帯（会場マップの「回転・－・全体・＋」の場所・同じ形。map.css の .gm-osmtools）に、周辺の地図のタブのときだけ出す。
+  const $osm = $("osm");
+  // 周辺の地図のボタン：マップの下の帯（会場マップの「回転・－・全体・＋」の場所・同じ形。map.css の .osmtools）に、周辺の地図のタブのときだけ出す。
   // 保存（地図の保存の設定。offline.js。キャッシュの使えないブラウザでは出さない）・現在地・縮小・全体・拡大
-  const $osmTools = $("gmOsmTools");
+  const $osmTools = $("osmTools");
   if ($osmTools) {
     $osmTools.innerHTML =
       `<button type="button" data-osm="geo" aria-pressed="false" aria-label="${esc(TEXT.geo[1])}">${esc(TEXT.geo[0])}</button>` +
       Object.entries(TEXT.zoom)
         .map(([z, [label, aria]]) => `<button type="button" data-osm="${z}" aria-label="${esc(aria)}">${esc(label)}</button>`)
         .join("");
-    if (window.GM_MAP_OFFLINE?.supported) window.GM_MAP_OFFLINE.mount($osmTools);
+    if (window.TT_MAP_OFFLINE?.supported) window.TT_MAP_OFFLINE.mount($osmTools);
     $osmTools.hidden = false;
   }
   let geo = null; // MapLibre の現在地（ボタンは隠し、帯の「現在地」から trigger で動かす）
@@ -1249,14 +1259,14 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 帯とバーに隠れる高さを、地図の中心から外す（setPadding）
   function coverOsm() {
     if (!lmap) return;
-    const tools = document.querySelector(".gm-maptools");
+    const tools = document.querySelector(".maptools");
     const over = getComputedStyle(tools).position === "absolute" ? Math.max(0, $osm.getBoundingClientRect().bottom - tools.getBoundingClientRect().top) : 0;
     lmap.setPadding({ top: 0, right: 0, left: 0, bottom: Math.round(over) });
   }
   let osm = false;
   let lmap = null;
   let osmLoading = false;
-  const osmMessage = () => ($osm.innerHTML = `<p class="gm-osm__off">${esc(TEXT.osmOffline)}</p>`);
+  const osmMessage = () => ($osm.innerHTML = `<p class="osm__off">${esc(TEXT.osmOffline)}</p>`);
   async function fillOsm() {
     if (!osm) return;
     if (lmap) {
@@ -1296,7 +1306,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     geo.on("error", () => pressGeo(false));
     lmap.on("zoom", markOsmZoom);
     lmap.once("load", markOsmZoom);
-    if ($osmTools) new ResizeObserver(coverOsm).observe(document.querySelector(".gm-maptools"));
+    if ($osmTools) new ResizeObserver(coverOsm).observe(document.querySelector(".maptools"));
     coverOsm();
     lmap.once("load", () => {
       addCacheRange(lmap);
@@ -1306,7 +1316,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所。近いピンどうしで文字が重なるときは labelY（px）で文字だけ上下にずらす
     for (const p of D.osm.pins ?? []) {
       const dy = p.labelY ? ` style="--dy:${p.labelY}px"` : "";
-      const el = Object.assign(document.createElement("div"), { className: "gm-pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="gm-pin__label"${dy}>${esc(p.name)}</em>` });
+      const el = Object.assign(document.createElement("div"), { className: "pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="pin__label"${dy}>${esc(p.name)}</em>` });
       new ML.Marker({ element: el, anchor: "top-left", offset: [-14, -34] }).setLngLat([p.at[1], p.at[0]]).addTo(lmap);
     }
     new ResizeObserver(() => {
@@ -1350,9 +1360,9 @@ window.GM_MAP = (D, L, { onActivate }) => {
     // 場所を決まった点で示すピンではなく、動いている現在位置の見た目（まわりに広がる輪と、市電の絵）
     const tram = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 11 4H7a2 2 0 0 0-2 2v9a3 3 0 0 0 2 2.8L5.5 20h2l1-1.5h7l1 1.5h2L17 17.8A3 3 0 0 0 19 15V6a2 2 0 0 0-2-2h-4zM7 7h10v4H7zm2 6.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4m6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4"/></svg>`;
     const name = "雪ミク電車はこのあたり";
-    const el = Object.assign(document.createElement("div"), { className: "gm-train", title: name, innerHTML: `<span class="theme-indigo">${tram}</span><i class="gm-train__dir theme-indigo"></i><em class="gm-pin__label gm-train__label">${name}</em>` });
-    const $dir = el.querySelector(".gm-train__dir");
-    const $label = el.querySelector(".gm-train__label");
+    const el = Object.assign(document.createElement("div"), { className: "train", title: name, innerHTML: `<span class="theme-indigo">${tram}</span><i class="train__dir theme-indigo"></i><em class="pin__label train__label">${name}</em>` });
+    const $dir = el.querySelector(".train__dir");
+    const $label = el.querySelector(".train__label");
     const REST = { name: "雪ミク電車はお休み中", at: [43.03044406507684, 141.3363421890199] };
     let marker = null;
     // ▲の向きは、北からの向き（north）から地図を回した分（bearing）を引く
@@ -1399,7 +1409,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   function setOsm(on) {
     if (on === osm) return;
     osm = on;
-    $("gmMapbox").classList.toggle("is-osm", on);
+    $("mapbox").classList.toggle("is-osm", on);
     markTabs();
     fillOsm();
   }
@@ -1583,7 +1593,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   // 読み込み時に大きさが0だったときは、見えたとき（ResizeObserver）に初めの拡大率（initialZoom）にする
   let inited = false;
   function show() {
-    window.GM_SYNC?.(); // カレンダーの中なら、下のバーに重なる高さを測り直す
+    window.TT_SYNC?.(); // カレンダーの中なら、下のバーに重なる高さを測り直す
     if (!$map.clientWidth) return;
     readPad();
     if (!inited) {
@@ -1601,38 +1611,7 @@ window.GM_MAP = (D, L, { onActivate }) => {
   if (D.osm) setOsm(true);
   show();
 
-  return { pick, showOnMap, onMap, setHits, setFloor, show, isPicked: (id) => picked === id };
-};
-
-// ---------- ページ（map/index.html） ----------
-// 会場マップだけを画面いっぱいに出す。ブース・売り場を押すと、グッズのページ（../goods/）のそのカードへ移る。
-// カレンダーの中（iframe）では、親（nav.js）にメッセージを送ってグッズのページに切り替えてもらい、取り次いでもらう（やりとりの中身は ../goods/goods.js の「ページどうしのやりとり」）。
-//   送る：{ type: "booth", id }（グッズに切り替えてそのカードへ）／{ type: "ready" }（読み込み終わり）
-//   受ける：{ type: "pick", id, show }（showならそのブースを枠のまん中へ）／{ type: "hits", hits, active }（しぼり込みの結果）
-// 親が無いとき（このページを直接開いたとき）は、グッズのページを、ブースの番号つきのハッシュ（#booth-○○）で開く
-(() => {
-  const D = window.GM_DATA;
-  if (!D) return;
-  const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../assets/js/embed.js が付ける
-  const TALK = "goodsmap"; // nav.js・../goods/goods.js と合わせる
-  const embedded = EMBED && parent !== window;
-  const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
-  const toGoods = (id) => {
-    if (embedded) return tell({ type: "booth", id });
-    const url = TT_UTIL.pageUrl("../goods/");
-    url.search = location.search;
-    url.hash = id ? `#booth-${id}` : "";
-    location.assign(url);
-  };
-
-  // 高さは dvh ではなく innerHeight で決める（map.css の --app-h）
-  const resize = () => document.documentElement.style.setProperty("--app-h", `${innerHeight}px`);
-  window.addEventListener("resize", resize);
-  resize();
-
-  // 一覧の部品（../goods/goodslist.js）から、ブース・グッズを整理したデータを受け取る
-  const L = window.GM_LIST(D);
-  const M = window.GM_MAP(D, L, { onActivate: toGoods });
+  // ---------- ハッシュとグッズのページからの知らせ ----------
   // #booth-○○ ならそのブースをマップで示す。#map-○○ ならそのフロアのタブ
   function openHash() {
     let id = "";
@@ -1643,8 +1622,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
     } catch {
       return; // 壊れたハッシュは無視する
     }
-    if (tab) M.setFloor(tab);
-    else if (M.onMap(id)) M.pick(id, { toMap: true });
+    if (tab) setFloor(tab);
+    else if (onMap(id)) pick(id, { toMap: true });
   }
   window.addEventListener("hashchange", openHash);
   openHash();
@@ -1652,8 +1631,8 @@ window.GM_MAP = (D, L, { onActivate }) => {
   addEventListener("message", (ev) => {
     const m = ev.data;
     if (!TT_UTIL.sameOrigin(ev) || ev.source !== parent || m?.sm27 !== TALK) return;
-    if (m.type === "pick") M.onMap(m.id) && M.pick(m.id, { toMap: m.show });
-    else if (m.type === "hits") M.setHits(new Set(m.hits), m.active);
+    if (m.type === "pick") onMap(m.id) && pick(m.id, { toMap: m.show });
+    else if (m.type === "hits") setHits(new Set(m.hits), m.active);
   });
   tell({ type: "ready" });
 })();

@@ -7,7 +7,7 @@
 // ・地図データの日付（タイルの一覧の版）と、まとめてダウンロードした日時
 // ・保存した地図（タイル）を消す
 // 設定は sw.js と共有するため、sm27-map の中の SETTINGS_KEY に JSON で持つ（sw.js の MAP_SETTINGS と同じ URL）
-window.GM_MAP_OFFLINE = (() => {
+window.TT_MAP_OFFLINE = (() => {
   const CACHE = "sm27-map";
   const ORIGIN = "https://tiles.openfreemap.org";
   const STYLE = `${ORIGIN}/styles/positron`; // map.js の MAPLIBRE.style と同じ
@@ -78,7 +78,7 @@ window.GM_MAP_OFFLINE = (() => {
 
   // ---------- 画面 ----------
   const $dlg = document.createElement("dialog");
-  $dlg.className = "gm-mapset";
+  $dlg.className = "mapset";
   $dlg.setAttribute("aria-label", TEXT.title);
   document.body.append($dlg);
   const { esc } = window.TT_UTIL;
@@ -110,47 +110,47 @@ window.GM_MAP_OFFLINE = (() => {
     const pct = (n) => (n / keep.length) * 100;
     const saved = state.tiles.size;
     const fresh = c.dl + c.auto === keep.length;
-    $dlg.innerHTML = `<div class="gm-mapset__inner">
-      <header class="gm-mapset__head">
-        <h2 class="gm-mapset__title">${esc(TEXT.title)}</h2>
-        <button type="button" class="gm-mapset__close" data-close aria-label="${esc(TEXT.close)}"></button>
+    $dlg.innerHTML = `<div class="mapset__inner">
+      <header class="mapset__head">
+        <h2 class="mapset__title">${esc(TEXT.title)}</h2>
+        <button type="button" class="mapset__close" data-close aria-label="${esc(TEXT.close)}"></button>
       </header>
-      <div class="gm-mapset__body">
-        <div class="gm-mapset__row">
+      <div class="mapset__body">
+        <div class="mapset__row">
           <span>${esc(TEXT.auto)}</span>
-          <div class="gm-chips" role="group" aria-label="${esc(TEXT.auto)}">
-            <button type="button" class="gm-chip" data-auto="1" aria-pressed="${state.auto}">${esc(TEXT.on)}</button>
-            <button type="button" class="gm-chip" data-auto="0" aria-pressed="${!state.auto}">${esc(TEXT.off)}</button>
+          <div class="chips" role="group" aria-label="${esc(TEXT.auto)}">
+            <button type="button" class="chip" data-auto="1" aria-pressed="${state.auto}">${esc(TEXT.on)}</button>
+            <button type="button" class="chip" data-auto="0" aria-pressed="${!state.auto}">${esc(TEXT.off)}</button>
           </div>
         </div>
-        <div class="gm-mapset__dl">
-          <p class="gm-mapset__saved"><span>${esc(TEXT.savedLabel)}</span><b>${esc(TEXT.saved(saved, keep.length, mb(c.bytes)))}</b></p>
-          <div class="gm-mapset__bar${job ? " is-busy" : ""}" role="img" aria-label="${esc(["dl", "auto", "old", "none"].map((k) => `${TEXT.kinds[k]} ${c[k]}枚`).join("、"))}">${["dl", "auto", "old"]
+        <div class="mapset__dl">
+          <p class="mapset__saved"><span>${esc(TEXT.savedLabel)}</span><b>${esc(TEXT.saved(saved, keep.length, mb(c.bytes)))}</b></p>
+          <div class="mapset__bar${job ? " is-busy" : ""}" role="img" aria-label="${esc(["dl", "auto", "old", "none"].map((k) => `${TEXT.kinds[k]} ${c[k]}枚`).join("、"))}">${["dl", "auto", "old"]
             .map((k) => (c[k] ? `<i class="is-${k}" style="width:${pct(c[k])}%"></i>` : ""))
             .join("")}</div>
-          <ul class="gm-mapset__legend">${["dl", "auto", "old", "none"]
+          <ul class="mapset__legend">${["dl", "auto", "old", "none"]
             .filter((k) => c[k] || k === "none")
             .map((k) => `<li class="is-${k}"><i></i>${esc(TEXT.kinds[k])}<b>${c[k]}</b></li>`)
             .join("")}</ul>
-          ${(job?.failed ?? lastFailed) ? `<p class="gm-mapset__err">${esc(TEXT.failed(job?.failed ?? lastFailed))}</p>` : ""}
-          ${!job && !navigator.onLine ? `<p class="gm-mapset__err">${esc(TEXT.offline)}</p>` : ""}
-          ${!job && upToDate ? `<p class="gm-mapset__ok">${esc(TEXT.upToDate)}</p>` : ""}
-          ${!job && cancelled ? `<p class="gm-mapset__err">${esc(TEXT.cancelled[cancelled])}</p>` : ""}
+          ${(job?.failed ?? lastFailed) ? `<p class="mapset__err">${esc(TEXT.failed(job?.failed ?? lastFailed))}</p>` : ""}
+          ${!job && !navigator.onLine ? `<p class="mapset__err">${esc(TEXT.offline)}</p>` : ""}
+          ${!job && upToDate ? `<p class="mapset__ok">${esc(TEXT.upToDate)}</p>` : ""}
+          ${!job && cancelled ? `<p class="mapset__err">${esc(TEXT.cancelled[cancelled])}</p>` : ""}
         </div>
-        <dl class="gm-mapset__dates">
+        <dl class="mapset__dates">
           <dt>${esc(TEXT.dataDate)}</dt><dd>${esc(state.dataDate || TEXT.never)}</dd>
           <dt>${esc(TEXT.downloaded)}</dt><dd>${esc(fmtTime(state.downloadedAt))}</dd>
         </dl>
-        <p class="gm-mapset__note">${esc(TEXT.range)}</p>
+        <p class="mapset__note">${esc(TEXT.range)}</p>
       </div>
-      <footer class="gm-mapset__actions">
-        <button type="button" class="gm-mapset__clear" data-clear${job || !saved ? " disabled" : ""}>${esc(TEXT.clear)}</button>
+      <footer class="mapset__actions">
+        <button type="button" class="mapset__clear" data-clear${job || !saved ? " disabled" : ""}>${esc(TEXT.clear)}</button>
         ${
           job
-            ? `<button type="button" class="gm-mapset__main" data-stop>${esc(TEXT.stop)}</button>`
+            ? `<button type="button" class="mapset__main" data-stop>${esc(TEXT.stop)}</button>`
             : c.none || !fresh
-              ? `<button type="button" class="gm-mapset__main" data-download${navigator.onLine ? "" : " disabled"}>${esc(TEXT.download)}</button>`
-              : `<button type="button" class="gm-mapset__main" data-update${navigator.onLine ? "" : " disabled"}>${esc(TEXT.update)}</button>`
+              ? `<button type="button" class="mapset__main" data-download${navigator.onLine ? "" : " disabled"}>${esc(TEXT.download)}</button>`
+              : `<button type="button" class="mapset__main" data-update${navigator.onLine ? "" : " disabled"}>${esc(TEXT.update)}</button>`
         }
       </footer>
     </div>`;
@@ -294,11 +294,11 @@ window.GM_MAP_OFFLINE = (() => {
     }
   }
 
-  // 開くボタン：マップの下の帯（会場マップの拡大・縮小ボタンの場所。map.css の .gm-osmtools）に置く。
+  // 開くボタン：マップの下の帯（会場マップの拡大・縮小ボタンの場所。map.css の .osmtools）に置く。
   // アイコンはカレンダーの下のバー（../assets/js/nav.js）と同じ線の描き方の「ダウンロード」
   // 帯の先頭（現在地・縮小・全体・拡大の左。map.js）に足す
   const mount = ($box) => {
-    $box.insertAdjacentHTML("afterbegin", `<button type="button" class="gm-osmtools__save" aria-label="${esc(TEXT.open)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.5 9.5 12 14l4.5-4.5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>${esc(TEXT.button)}</button>`);
+    $box.insertAdjacentHTML("afterbegin", `<button type="button" class="osmtools__save" aria-label="${esc(TEXT.open)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.5 9.5 12 14l4.5-4.5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>${esc(TEXT.button)}</button>`);
     $box.firstElementChild.addEventListener("click", open);
   };
 

@@ -256,7 +256,7 @@
   // マップのブースを押す→グッズのそのカードへ、カードの番号を押す→マップでそのブースを示す、しぼり込みの結果をマップで濃く出す、を、ここで切り替えと取り次ぎをする
   // （メッセージの中身は goods/goods.js の「ページどうしのやりとり」）。相手がまだ読み込み中なら、読み込み終わり（ready）に渡す
   {
-    const TALK = "goodsmap"; // goods/goods.js・map/map.js と合わせる（グッズとマップのやりとりの名前）
+    const TALK = "booth"; // goods/goods.js・map/map.js と合わせる（グッズとマップのやりとりの名前）
     const PARTS = ["map", "goods"];
     const frameOf = (id) => views.get(id)?.querySelector("iframe");
     const ready = new Set();

@@ -62,7 +62,7 @@
     "// 色：南北線・東西線・市電＝OSM の colour、東豊線＝blue に近い青、JR＝自分で決めた緑（JR北海道の公式の値ではない）",
     "// stations は駅（[経度, 緯度]）。OpenStreetMap の駅を線の上のいちばん近い点へ寄せたもの。線を動かしたら駅は追従しない",
   ];
-  let routes = structuredClone(window.GM_RAIL ?? []);
+  let routes = structuredClone(window.TT_RAIL ?? []);
   let sel = { r: 0, l: -1 };
   let mode = "edit"; // edit | draw
   let dirty = false;
@@ -338,9 +338,9 @@
   });
 
   // ---- 開く・保存 ----
-  const parse = (text) => JSON.parse(text.slice(text.indexOf("window.GM_RAIL =") + 16, text.lastIndexOf(";")));
+  const parse = (text) => JSON.parse(text.slice(text.indexOf("window.TT_RAIL =") + 16, text.lastIndexOf(";")));
   const headerOf = (text) => text.split("\n").filter((l) => l.startsWith("//")).join("\n") + "\n";
-  const out = () => header + "window.GM_RAIL = [\n" + routes.map((r) => "  " + JSON.stringify(r)).join(",\n") + "\n];\n";
+  const out = () => header + "window.TT_RAIL = [\n" + routes.map((r) => "  " + JSON.stringify(r)).join(",\n") + "\n];\n";
   if (!window.showOpenFilePicker) $("open").hidden = true;
   $("open").onclick = async () => {
     try {

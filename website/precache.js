@@ -55,16 +55,16 @@ if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["assets/img/app/icon-maskab
 // github.io はマニフェストを消している（tools/split-sites.sh）ので、更新ボタンで取得しない
 if (self.SM27_SITE === "pages") self.PRECACHE = self.PRECACHE.filter((p) => !p.endsWith(".webmanifest"));
 
-// グッズ（goods/）と会場マップ（map/。データは assets/2027/goods.js、一覧の部品は goods/ のもの）。サイドバーから開く。
+// グッズ（goods/）と会場マップ（map/。データは assets/2027/goods.js、その整理と共通のCSSは goods/ のもの）。サイドバーから開く。
 // github.io ではサイドバーを出さないので、更新ボタンでも取得しない
 self.PRECACHE_GOODS = [
   "assets/2027/goods.js",
   "goods/",
   "goods/index.html",
   "goods/common.css",
-  "goods/list.css",
+  "goods/wishlist.css",
   "goods/goods.css",
-  "goods/goodslist.js",
+  "goods/catalog.js",
   "goods/wishlist.js",
   "goods/goods.js",
   "map/",

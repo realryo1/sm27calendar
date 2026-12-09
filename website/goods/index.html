@@ -24,52 +24,52 @@
   <!-- 配色・フォント・背景・フッターはカレンダーと共通の base.css をそのまま使う（変えたときに、このページも一緒に変わるように） -->
   <link rel="stylesheet" href="../assets/css/base.css">
   <link rel="stylesheet" href="common.css">
-  <link rel="stylesheet" href="list.css">
+  <link rel="stylesheet" href="wishlist.css">
   <link rel="stylesheet" href="goods.css">
   <!-- アプリの枠の中（?embed=1）の下ごしらえ（カレンダー・会場マップと共通） -->
   <script src="../assets/js/embed.js"></script>
   <!-- 27年のデータ（会場マップと共通） -->
   <script src="../assets/2027/goods.js" defer></script>
   <script src="../assets/js/util.js" defer></script>
-  <!-- 一覧の部品（品の行・タグ・カード。window.GM_LIST。会場マップも使う） -->
-  <script src="goodslist.js" defer></script>
-  <!-- ほしいものリスト（window.GM_WISH。一覧を描いたあとに goods.js が呼ぶ） -->
+  <!-- データの整理（売り場ごとに分ける・タグ。window.TT_CATALOG。会場マップも使う） -->
+  <script src="catalog.js" defer></script>
+  <!-- ほしいものリスト（window.TT_WISH。一覧を描いたあとに goods.js が呼ぶ） -->
   <script src="wishlist.js" defer></script>
   <script src="goods.js" defer></script>
 </head>
 <body>
-  <div class="gm top-blur">
+  <div class="shell top-blur">
     <noscript><p>このページはJavaScriptを使います。公式サイトの<a href="https://snowmiku.com/2027/info-venue.html">会場一覧</a>もご覧ください。</p></noscript>
     <!-- 2カラム（641px〜）は、左にほしいものリスト、右に一覧。それぞれの列がスクロールし、ページ全体はスクロールしない。間の持ち手で幅を変える。
          スマホは、ページ全体がスクロールする。ほしいものリストは浮かぶボタンから dialog -->
-    <div class="gd-cols" id="gdCols">
+    <div class="cols" id="cols">
       <!-- 左の列：ほしいものリスト（wishlist.js が描く。スマホは隠す） -->
-      <div class="gd-side" id="gdSide">
-        <div class="gd-drawer" id="gdDrawer">
-          <div class="gd-drawer__sheet">
-            <div class="gd-drawer__handle">
-              <span class="gd-drawer__label" id="gdDrawerLabel"></span>
+      <div class="side">
+        <div class="drawer" id="drawer">
+          <div class="drawer__sheet">
+            <div class="drawer__handle">
+              <span class="drawer__label" id="drawerLabel"></span>
             </div>
-            <aside class="gd-wish gm-wishlist" id="gdWish" aria-label="ほしいものリスト"></aside>
+            <aside class="side-wish wishlist" id="wish" aria-label="ほしいものリスト"></aside>
           </div>
         </div>
       </div>
       <!-- 2カラムのときだけ出る、左の列と一覧の幅を変える持ち手（goods.js） -->
-      <div class="gm-split" id="gdSplit" role="separator" aria-orientation="vertical" aria-label="左の列と一覧の幅" tabindex="0"></div>
-      <main class="gd-main" id="gdMain">
-        <h1 class="gm-visually-hidden">グッズ</h1>
+      <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="左の列と一覧の幅" tabindex="0"></div>
+      <main class="main" id="main">
+        <h1 class="visually-hidden">グッズ</h1>
         <!-- 検索と、売り場（すべて・公式物販・企業ブース・ライブ物販）のしぼり込み -->
-        <section class="gd-guide" aria-label="さがす・しぼり込む">
-          <label class="gm-search">
-            <span class="gm-search__icon" aria-hidden="true"></span>
-            <input type="search" id="gdQuery" autocomplete="off" enterkeyhint="search">
+        <section class="guide" aria-label="さがす・しぼり込む">
+          <label class="search">
+            <span class="search__icon" aria-hidden="true"></span>
+            <input type="search" id="query" autocomplete="off" enterkeyhint="search">
           </label>
-          <div id="gdGuide"></div>
+          <div id="guide"></div>
         </section>
-        <p class="gm-lead" id="gdLead"></p>
-        <div class="gd-list" id="gdList"></div>
-        <p class="gm-empty" id="gdEmpty" hidden></p>
-        <footer class="site-footer gm-footer" id="gdFooter"></footer>
+        <p class="lead" id="lead"></p>
+        <div class="list" id="list"></div>
+        <p class="empty" id="empty" hidden></p>
+        <footer class="site-footer footer" id="footer"></footer>
       </main>
     </div>
   </div>

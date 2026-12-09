@@ -1,0 +1,329 @@
+/* ほしいものリスト（wishlist.js）：浮かぶボタン・リスト（dialog と、2カラムの左の列）・リンクから読み込む確認・画像で保存・印刷用の表。
+   品の行の♡とタグは goods.css。goods.css より先に読む（2カラムの左の列の .side-wish が、ここの .wishlist を上書きするため） */
+:root {
+  /* リストの印（浮かぶボタン）：左に点、右に線を3行 */
+  --list: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='4.5' cy='6' r='2'/%3E%3Ccircle cx='4.5' cy='12' r='2'/%3E%3Ccircle cx='4.5' cy='18' r='2'/%3E%3Cpath d='M9.5 6h11M9.5 12h11M9.5 18h11' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* 浮かぶボタン。スマホは右下（カレンダーの中では、下のバーの上）、2カラム（641px〜）は非表示（goods.css） */
+.wishfab {
+  position: fixed;
+  z-index: 60;
+  right: calc(var(--gap) * 2 + var(--safe-r));
+  bottom: calc(var(--gap) * 2 + var(--safe-b));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px 0 14px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 900;
+  color: var(--col-on-accent);
+  background: var(--brand-gradient);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .45), 0 6px 20px var(--col-shadow-strong); /* 上の縁の照り返し（カレンダーの「市電いまどこ」と同じ形） */
+  cursor: pointer;
+}
+.wishfab:hover { filter: brightness(1.05); }
+.wishfab__icon { width: 20px; height: 20px; background: var(--col-on-accent); -webkit-mask: var(--list) no-repeat center / contain; mask: var(--list) no-repeat center / contain; }
+/* 「ほしいものリスト」と、件数・合計（2行）を同じ場所に重ね、幅は「ほしいものリスト」に合わせる（入れても幅が変わらない） */
+.wishfab__body { display: grid; font-size: .9rem; line-height: 1.2; }
+.wishfab__body > * { grid-area: 1 / 1; place-self: center; }
+.wishfab:not(.is-empty) .wishfab__label { visibility: hidden; }
+.wishfab__nums { display: flex; flex-direction: column; align-items: center; } /* 件数と合計は、上下に重ねてまん中にそろえる */
+@media (max-width: 640px) {
+  /* スマホはカレンダーの「市電いまどこ」（#trainChip）と同じ位置・大きさ：右下、高さと角丸は base.css の --glass-h・--glass-radius */
+  .wishfab {
+    right: calc(var(--gap) + var(--safe-r));
+    bottom: calc(var(--gap) + var(--safe-b));
+    gap: 6px;
+    height: var(--glass-h);
+    padding: 0 calc(var(--glass-h) * .28); /* 「市電いまどこ」と同じ（高さに合わせて左右の余白も変える） */
+    border-radius: var(--glass-radius);
+    white-space: nowrap;
+  }
+  .wishfab__icon { width: 18px; height: 18px; }
+  .wishfab__body { font-size: .78rem; }
+}
+/* カレンダーの中では、下のバーの帯（.app-nav）の上に、帯から--gap空ける。--embed-nav-hはiframeが帯に重なっている高さ（embed.jsが測る。
+   スマホは帯全体、横バーの2カラムは帯の上の余白の分、PCの縦バーは 0）。帯が無いときは、ふつうの2カラムと同じ位置 */
+/* 下に帯があるとき（スマホ・横バーの2カラム）は、カレンダーの「市電いまどこ」と同じ形・大きさで、帯の上端のすぐ上・右端はバーにそろえる。
+   スマホの1カラムでは市電いまどこが帯の上に、横バーの2カラムでは帯の中にあるので、2カラムのこのボタンは帯の上に置く */
+.is-embed-bar .wishfab {
+  right: calc(var(--gap) + var(--safe-r));
+  bottom: var(--embed-nav-h, 0px);
+  gap: 6px;
+  height: var(--glass-h);
+  padding: 0 calc(var(--glass-h) * .28);
+  border-radius: var(--glass-radius);
+  white-space: nowrap;
+}
+.is-embed-bar .wishfab__icon { width: 18px; height: 18px; }
+.is-embed-bar .wishfab__body { font-size: .78rem; }
+@media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
+  .wishfab,
+  .is-embed-bar .wishfab { padding: 0 14px; }
+}
+
+/* リスト（dialog）。画面のまん中に出す（カレンダーの中のスマホは、下のバーより上の部分のまん中） */
+.wishlist {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(86dvh, 860px);
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  color: var(--col-ink);
+  background: var(--col-paper);
+  box-shadow: 0 12px 40px var(--col-shadow-strong);
+}
+dialog.wishlist { border: 2px solid color-mix(in srgb, var(--col-secondary) 28%, transparent); }
+.wishlist[open] { display: flex; flex-direction: column; }
+.wishlist:focus { outline: none; } /* 開いたときに枠そのものにフォーカスの線を出さない（中のボタンには出る） */
+.wishlist::backdrop { background: var(--col-backdrop); }
+@media (max-width: 640px) {
+  /* スマホは幅いっぱいで上下のまん中に出し、角は丸めない。上下は6pxずつ空ける（iPhone SE でもリストを広く見せる。上はパンチホールも避ける） */
+  .wishlist { width: 100%; max-width: none; top: var(--safe-t); max-height: calc(100dvh - var(--safe-t) - 12px); margin: auto 0; padding-bottom: var(--safe-b); border-radius: 0; } /* 下の余白はホームバーの分 */
+  dialog.wishlist { border-inline: none; }
+  .is-embed .wishlist { top: var(--safe-t); bottom: var(--embed-nav-h, 0px); max-height: calc(100dvh - var(--embed-nav-h, 0px) - var(--safe-t) - 12px); padding-bottom: 0; box-shadow: 0 0 24px var(--col-shadow-strong); } /* 下のバー（embed.jsの--embed-nav-h）より上の部分のまん中 */
+  /* リストは中身が少なくても画面の半分の高さにする（画像で保存・読み込みの確認は中身に合わせる） */
+  dialog.wishlist:not(.wishimg, .wishask) { min-height: 50dvh; }
+  /* 画像で保存はリストと違って広さがいらないので、上下に16pxずつ空ける */
+  .wishimg { max-height: calc(100dvh - var(--safe-t) - 32px); padding-bottom: 0; }
+  .is-embed .wishimg { max-height: calc(100dvh - var(--embed-nav-h, 0px) - var(--safe-t) - 32px); }
+}
+.wishlist__inner { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; } /* flex: 1（基準0%）だと、高さの決まっていない dialog の中で Safari が高さ0にして、リストが見えなくなる */
+.wishlist__head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+.wishlist__title { flex: 1; margin: 0; font-size: 1.1rem; font-weight: 900; }
+.wishlist__close {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--col-secondary-lighter);
+  cursor: pointer;
+}
+.wishlist__close::before { content: ""; display: block; width: 14px; height: 14px; margin: auto; background: var(--col-ink); -webkit-mask: var(--close) no-repeat center / contain; mask: var(--close) no-repeat center / contain; }
+/* 見出しの行：左にタイトル、右端に「設定・保存」と × */
+.wishlist__bar { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
+.wishlist__bar .wishlist__title { flex: none; }
+.wishlist__menubtn { display: flex; align-items: center; gap: 6px; flex: none; height: 36px; margin-left: auto; padding: 0 14px; font-size: .82rem; line-height: 1; } /* 右端（× の左）。高さは × と同じ */
+.wishlist__menubtn::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .2s; } /* ▼の形。開いているときは上向き */
+.wishlist__menubtn[aria-expanded="false"] { border-color: transparent; color: var(--col-on-accent); background: var(--brand-gradient) border-box; }
+.wishlist__menubtn[aria-expanded="true"]::after { margin-top: 3px; rotate: -135deg; }
+/* 設定（「設定・保存」で開け閉めする）。上にまとめ方・並び順・表示の3組、下にすべて消す・リンクコピー・PDF・印刷・画像で保存。
+   場所を取らないよう、大きさは2種類だけで低めに：選ぶボタン（.chip）は高さ28px、保存などのボタンは高さ32px。文字はどちらも .78rem。
+   3組は幅が足りる分だけ横に詰めて並べ、4つのボタンは同じ幅で1行（狭ければ2×2） */
+.wishlist__menu { display: grid; gap: 8px; padding: 10px 16px; } /* 上下は同じ（上は見出しの下の線、下は一覧の上の線までの間） */
+.wishlist__menu[hidden] { display: none; }
+/* 設定を開いているときは、見出しとのあいだにも線を引く（閉じているときは一覧の上の線と重なるので引かない） */
+.wishlist__head:has(+ .wishlist__menu:not([hidden])) { border-bottom: 1px solid var(--col-border); } /* 一覧の上の線と同じ、端から端まで */
+.wishlist__opts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.wishlist__opt { display: flex; align-items: center; gap: 6px; }
+.wishlist__opt > span { flex: none; font-size: .72rem; font-weight: 900; color: var(--col-secondary-dark); }
+.wishlist__opt .chips { flex-wrap: nowrap; gap: 4px; }
+.wishlist__menu .chip { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 4em; padding: 0 10px; font-size: .78rem; line-height: 1; white-space: nowrap; }
+.wishlist__inner { container: wishlist / inline-size; } /* リストの幅（画面の幅と一致しない。2カラムでは左の列で、幅を変えられる）で品の行の組み方を変える */
+@media (max-width: 640px) {
+  /* リストを広く見せるため、上（見出し・設定）と下（合計）を詰める */
+  .wishlist__head { padding: 10px 12px 10px 16px; }
+  .wishlist__title { font-size: 1rem; }
+  .wishlist__close { width: 32px; height: 32px; }
+  .wishlist__foot { padding: 8px 16px 10px; }
+  .wishlist__menubtn { height: 32px; } /* × と同じ */
+}
+/* タグでまとめたときの見出しの帯は、そのタグの色（goods.css の .tag--○○ を付ける。文字はふつうの見出しと同じ） */
+.wishlist__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; border-top: 1px solid var(--col-border); border-bottom: 1px solid var(--col-border); }
+/* リストのスクロールバーは、カレンダーの時間割（calendar/style.css の .tt-scroll）と同じピンクのもの。
+   Chrome・Edge・Safari は ::-webkit-scrollbar で形まで作り、Firefox は scrollbar-color だけ（両方を指定すると ::-webkit-scrollbar が無視される） */
+.wishlist__body::-webkit-scrollbar { width: 13px; }
+.wishlist__body::-webkit-scrollbar-track { background: var(--col-paper); }
+.wishlist__body::-webkit-scrollbar-thumb { border: 3px solid var(--col-paper); border-radius: 999px; background: var(--col-primary); } /* 通り道の色で縁取って、つまみを細く見せる */
+.wishlist__body::-webkit-scrollbar-thumb:hover { background: var(--col-ink-primary); }
+@supports not selector(::-webkit-scrollbar) {
+  .wishlist__body { scrollbar-color: var(--col-primary) var(--col-paper); }
+}
+/* マウスのある端末はスクロールバーが場所を取るので、右の余白はその分（13px）を引いて3pxにし、バーの場所は常に空けておく（品が少なくてバーが無いときも左右の余白がそろう）。
+   スマホなどはバーが内容に重なって場所を取らないので、16pxのまま */
+@media (hover: hover) and (pointer: fine) {
+  .wishlist__body { padding-right: 3px; scrollbar-gutter: stable; }
+}
+.wishlist__empty { margin: 20px 0 24px; font-size: .86rem; font-weight: 700; text-align: center; color: var(--col-muted); }
+.wishlist__empty p { margin: 6px 0 0; }
+/* 空のときのイラスト（wishlist.js の EMPTY_ART）：矢印が品の行の♡を押すと♡が塗られる、をくり返す */
+.demo { display: block; width: min(220px, 100%); height: auto; margin: 0 auto; overflow: visible; }
+.demo__row { fill: var(--col-paper); stroke: var(--col-secondary-light); stroke-width: 1.5; }
+.demo__bar { fill: var(--col-secondary-light); }
+.demo__bar--sub { opacity: .6; }
+.demo__line { fill: none; stroke: var(--col-ink-primary); stroke-width: 2.2; stroke-linejoin: round; }
+.demo__fill { fill: var(--col-ink-primary); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.demo__ring { fill: none; stroke: var(--col-ink-primary); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.demo__hand { fill: var(--col-paper); stroke: var(--col-ink); stroke-width: 1.6; stroke-linejoin: round; transform-box: fill-box; transform-origin: 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo__hand { animation: demo-hand 2.8s ease-in-out infinite; }
+  .demo__fill { animation: demo-fill 2.8s ease-out infinite; }
+  .demo__ring { animation: demo-ring 2.8s ease-out infinite; }
+}
+/* 動かさない設定のときは、矢印が♡を指したまま */
+@keyframes demo-hand {
+  0% { transform: translate(34px, 18px); opacity: 0; }
+  15% { opacity: 1; }
+  35%, 40% { transform: translate(0, 0); }
+  45% { transform: translate(0, 0) scale(.85); }
+  52%, 80% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(34px, 18px); opacity: 0; }
+}
+@keyframes demo-fill {
+  0%, 44% { opacity: 0; transform: scale(.6); }
+  52% { opacity: 1; transform: scale(1.2); }
+  60%, 88% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes demo-ring {
+  0%, 44% { opacity: 0; transform: scale(.5); }
+  48% { opacity: .5; }
+  70%, 100% { opacity: 0; transform: scale(1.5); }
+}
+.wishgroup__head { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 2px; padding: 2px 10px; border-radius: 4px; font-size: .78rem; font-weight: 900; }
+:where(.wishgroup__head) { color: var(--col-secondary-dark); background: var(--tag-bg, var(--col-secondary-lighter)); } /* 色の決まっていないタグ（チカホなど）とブースでまとめたときは、.tag と同じ薄紫。:where で詳細度を0にして、.tag--○○ の色を優先する */
+.wishgroup__items { margin: 0 0 6px; padding: 0; list-style: none; }
+.wishitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--col-border-dashed); }
+.wishitem:last-child { border-bottom: none; }
+/* リスト（プレビューではない方）：タグ・品名・値段と個数の3列。subgrid で全部の品の列の幅をそろえ、品名の左端をそろえる。
+   タグの列は、いちばんタグの多い品に合わせる（幅の4割まで。それを超えるとタグを折り返す）。.is-notags（「タグを表示」を外したとき）はタグの列を消す */
+.wishlist__body--list { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; align-content: start; }
+.wishlist__body--list > *,
+.wishlist__body--list .wishgroup > *,
+.wishlist__body--list .wishgroup__items > * { grid-column: 1 / -1; }
+.wishlist__body--list .wishgroup,
+.wishlist__body--list .wishgroup__items,
+.wishlist__body--list .wishitem { display: grid; grid-template-columns: subgrid; }
+.wishlist__body--list .wishitem { column-gap: 0; } /* 列のあいだは下の余白で空ける（タグを消したときに隙間が残らないように） */
+.wishlist__body--list .wishitem > * { grid-column: auto; }
+.wishlist__body--list .wishitem__where { grid-column: 1 / -1; }
+.wishitem__tags { display: flex; flex-wrap: wrap; gap: 4px; padding-right: 10px; }
+.wishitem__tags:empty { padding-right: 0; }
+.wishitem__tags .tag { margin-right: 0; }
+.wishlist__body--list .wishitem__buy { padding-left: 10px; }
+.is-notags .wishitem__tags { display: none; }
+/* リストが狭いときは列をやめ、品ごとに2行（上にタグ、下に品名。値段と個数は右に2行分の高さで。タグでまとめたときのブースはその上に1行） */
+@container wishlist (max-width: 480px) {
+  .wishlist__body--list,
+  .wishlist__body--list .wishgroup,
+  .wishlist__body--list .wishgroup__items { display: block; }
+  .wishlist__body--list .wishitem { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "where where" "tags buy" "name buy"; row-gap: 2px; }
+  .wishlist__body--list .wishitem__where { grid-area: where; }
+  .wishlist__body--list .wishitem__tags { grid-area: tags; padding-right: 0; }
+  .wishlist__body--list .wishitem__name { grid-area: name; }
+  .wishlist__body--list .wishitem__buy { grid-area: buy; }
+}
+/* 全画面のリスト：画面いっぱい（カレンダーの中のスマホは、下のバーより上いっぱい） */
+.wishlist.is-full { width: 100%; max-width: none; top: 0; height: 100dvh; max-height: none; margin: 0; padding-top: var(--safe-t); padding-bottom: var(--safe-b); border: none; border-radius: 0; }
+@media (max-width: 640px) {
+  .is-embed .wishlist.is-full { height: calc(100dvh - var(--embed-nav-h, 0px)); padding-bottom: 0; }
+}
+.wishitem__where { margin: 0 0 2px; font-size: .7rem; font-weight: 700; color: var(--col-secondary-dark); }
+.wishitem__name { margin: 0; font-size: .86rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; color: var(--col-ink); }
+.wishitem__buy { display: flex; align-items: center; justify-content: flex-end; gap: 8px; } /* 値段と個数は横に並べて、1行を低くする。列の幅は全部の品でそろうので、右に寄せて個数の枠の右端と値段の末尾をそろえる */
+.wishitem__price { font-size: .95rem; font-weight: 900; white-space: nowrap; color: var(--col-primary-dark); }
+.wishitem__price small { margin-right: 2px; font-size: .68rem; font-weight: 700; }
+.wishitem__qty { display: flex; align-items: center; gap: 0; font-size: .8rem; border: 1.5px solid var(--col-secondary-light); border-radius: 999px; }
+.wishitem__qty b { display: inline-block; min-width: 1.4em; font-family: var(--font-display); font-weight: 400; text-align: center; scale: var(--font-display-scale); }
+.wishitem__qty button { width: 24px; height: 20px; padding: 0; border: none; border-radius: 999px; font: inherit; font-weight: 900; color: var(--col-ink); background: none; cursor: pointer; }
+.wishitem__qty button:hover { background: var(--col-secondary-lighter); }
+.wishlist__foot { padding: 10px 16px 14px; }
+.wishlist__total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 900; }
+.wishlist__total b { display: inline-block; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--col-primary-dark); scale: var(--font-display-scale); transform-origin: right center; }
+.wishlist__note { margin: 2px 0 0; font-size: .7rem; color: var(--col-muted); }
+.wishlist__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.wishlist__actions button { height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 900; cursor: pointer; }
+.wishlist__actions button:disabled { opacity: .4; cursor: default; }
+.wishlist__clear { border: 2px solid var(--col-secondary-light); color: var(--col-ink); background: var(--col-paper); }
+.wishlist__copy { border: 2px solid var(--col-secondary-light); color: var(--col-ink); background: var(--col-secondary-lighter); }
+.wishlist__print { flex: 1; border: none; color: var(--col-on-accent); background: var(--brand-gradient); }
+.wishlist__menu .wishlist__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 0; } /* 2列×2段。たいていは4列×1段（3つと1つに分かれないように） */
+@container wishlist (min-width: 400px) {
+  .wishlist__menu .wishlist__actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.wishlist__menu .wishlist__actions button { height: 32px; min-width: 0; padding: 0 6px; font-size: .78rem; white-space: nowrap; }
+@media (max-width: 640px) {
+  .wishlist__actions button { flex: 1 1 40%; padding: 0 10px; }
+}
+/* 画像で保存：できた画像を出す（長押し・右クリックで保存。.wishlist と同じ枠） */
+.wishimg__note { margin: 0; padding: 0 16px 10px; font-size: .8rem; font-weight: 700; }
+.wishimg__body { padding: 12px 16px; background: var(--col-secondary-lighter); }
+.wishimg__body img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 2px 10px rgb(79 69 143 / .15); -webkit-touch-callout: default; } /* iPhone の長押しのメニュー（写真に保存）を出す */
+.wishimg__actions { padding: 0 16px 14px; }
+.wishimg__actions a { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 999px; font-weight: 900; text-decoration: none; }
+@media (pointer: coarse) {
+  .wishimg__actions { display: none; } /* スマホは長押しで保存するので、ダウンロードのボタンは出さない */
+}
+/* リンクから読み込むときの確認（.wishlist と同じ枠） */
+.wishask__lead { padding: 0 16px 10px; font-size: .9rem; }
+.wishask__lead p { margin: 0 0 4px; }
+.wishask__actions { flex-direction: column; margin-top: 0; padding: 0 16px 16px; }
+/* プレビューの行：左に売り場（右に今のリストに入っている数）と品名、右に「値段 ×個数」を1段で */
+.wishitem--preview { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "where where" "name buy"; row-gap: 0; padding: 5px 0; }
+.wishitem--preview .wishitem__where { grid-area: where; }
+.wishitem--preview .wishitem__name { grid-area: name; line-height: 1.45; }
+.wishitem--preview .wishitem__buy { grid-area: buy; flex-direction: row; align-items: baseline; gap: 6px; margin: 0; }
+.wishitem__n { display: inline-block; font-family: var(--font-display); font-size: .9rem; scale: var(--font-display-scale); transform-origin: right center; }
+.wishitem__have { margin-left: .5em; font-size: .68rem; font-weight: 500; color: #a3a1b3; white-space: nowrap; } /* 今のリストに入っている数（品名のあとに薄く） */
+.wishask__actions button { width: 100%; flex: none; }
+
+/* 印刷（PDF）：印刷用の表（#wishPrint）だけを、白地に黒で出す。ページの2カラムやスクロールの指定は外す */
+.wishprint { display: none; }
+/* 表の見た目（印刷と、画像で保存のときの両方） */
+.wishprint { color-scheme: light; color: #000; font-size: 10pt; line-height: 1.5; letter-spacing: normal; font-feature-settings: normal; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wishprint * { letter-spacing: inherit; font-feature-settings: inherit; } /* カレンダーの "palt"（全角の記号を詰める）は外す。画像（html2canvas）が対応しておらず、記号が重なったり消えたりするため。PDF と画像で同じ見た目にする */
+.wishprint h1 { margin: 0 0 2pt; font-size: 15pt; }
+.wishprint__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12pt; margin-bottom: 6pt; }
+.wishprint__share { display: flex; align-items: center; gap: 8pt; max-width: 75mm; font-size: 8pt; color: #444; }
+.wishprint__share p { margin: 0; }
+.wishprint__share a { color: #000; font-weight: 700; }
+.wishprint__qr { flex: none; }
+.wishprint__qr svg { display: block; width: 26mm; height: 26mm; }
+.wishprint__meta,
+.wishprint__note { margin: 0 0 8pt; font-size: 8.5pt; color: #444; }
+.wishprint table { width: 100%; border-collapse: collapse; }
+.wishprint th,
+.wishprint td { padding: 4pt 5pt; border-bottom: .5pt solid #999; text-align: left; vertical-align: top; }
+.wishprint th { border-bottom: 1pt solid #000; font-size: 8.5pt; white-space: nowrap; }
+.wishprint th + th,
+.wishprint td + td { border-left: .5pt solid #ccc; } /* 列の区切りの薄い縦線 */
+.wishprint tfoot td { border-top: 1pt solid #000; border-bottom: none; font-weight: 700; }
+.wishprint__group td { padding-top: 7pt; border-bottom: 1pt solid #666; font-weight: 700; color: #000; background: #f2f2f2; }
+.wishprint__group[class*="tag--"] td { background: var(--tag-bg, var(--col-secondary-lighter)); } /* タグでまとめたときは、そのタグの薄い色（文字は黒のまま） */
+.wishprint__group[class*="tag--"] { background: none; }
+.wishprint tr { break-inside: avoid; }
+.wishprint__num { text-align: right !important; white-space: nowrap; }
+.wishprint__check { width: 1em; font-size: 12pt; }
+.wishprint .tag { font-size: 7pt; }
+
+/* 画像で保存：画面の外に、A4 の印刷と同じ幅・余白で出して写す（wishlist.js の saveImage） */
+.wishprint.is-capture { display: block; position: fixed; top: 0; left: -10000px; z-index: -1; box-sizing: content-box; width: 186mm; padding: 12mm; background: #fff; }
+@media print {
+  @page { margin: 12mm; }
+  html,
+  body { height: auto !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  body::before,
+  body::after { display: none !important; }
+  body > :not(.wishprint) { display: none !important; }
+  .wishprint { display: block; }
+}
+
+/* ---------- ダークモード固有の調整 ---------- */
+/* 印刷・画像で保存は白地に黒文字なので、タグもライトモードの色に固定する */
+:where(html[data-theme="dark"]) .wishprint {
+  --col-secondary-lighter: #f4f1ff;
+  --col-secondary-dark: #6E63B3;
+  --col-gold-dark: #736B32;
+}
+:where(html[data-theme="dark"]) .wishprint .tag { --tag-bg: #f4f1ff; color: #6E63B3; }
+:where(html[data-theme="dark"]) .wishprint .tag--official { --tag-bg: #f8f4d8; color: #736B32; }
+:where(html[data-theme="dark"]) .wishprint .tag--maker { --tag-bg: #fcecfd; color: #873890; }
+:where(html[data-theme="dark"]) .wishprint .tag--hmv { --tag-bg: #ffe2ee; color: #b02a63; }
+:where(html[data-theme="dark"]) .wishprint .tag--skytown { --tag-bg: #ddf2fc; color: #1a6f9a; }
+:where(html[data-theme="dark"]) .wishprint .tag--no { --tag-bg: #f0f0f3; color: #5c5c66; }
+:where(html[data-theme="dark"]) .wishprint .tag--note { --tag-bg: #fff4dc; color: #8f5900; }
+:where(html[data-theme="dark"]) .wishitem__have { color: #8f8ca8; }

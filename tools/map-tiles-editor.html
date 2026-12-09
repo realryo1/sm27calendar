@@ -81,7 +81,7 @@
   if (other) other.filter = ["match", ["get", "class"], ["suburb", "island"], true, false];
   for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name:nonlatin")) l.layout["text-field"] = ["coalesce", ["get", "name:ja"], ["get", "name"]];
 
-  const [w, s, e, n] = window.GM_DATA?.osm?.bbox ?? [141.291, 43.028, 141.415, 43.074];
+  const [w, s, e, n] = window.TT_GOODS?.osm?.bbox ?? [141.291, 43.028, 141.415, 43.074];
   const map = new maplibregl.Map({ container: "map", style, bounds: [[w, s], [e, n]], maxZoom: 19, dragRotate: false, boxZoom: false, doubleClickZoom: false });
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -89,9 +89,9 @@
   if (!map.isStyleLoaded()) await new Promise((ok) => map.once("styledata", ok));
 
   // 会場のピンと路線（選ぶときの目安）
-  for (const p of window.GM_DATA?.osm?.pins ?? []) new maplibregl.Marker({ element: Object.assign(document.createElement("div"), { className: "pin", textContent: p.letter, title: p.name }) }).setLngLat([p.at[1], p.at[0]]).addTo(map);
+  for (const p of window.TT_GOODS?.osm?.pins ?? []) new maplibregl.Marker({ element: Object.assign(document.createElement("div"), { className: "pin", textContent: p.letter, title: p.name }) }).setLngLat([p.at[1], p.at[0]]).addTo(map);
   const EMPTY = { type: "FeatureCollection", features: [] };
-  map.addSource("rail", { type: "geojson", data: { type: "FeatureCollection", features: (window.GM_RAIL ?? []).map((r) => ({ type: "Feature", properties: { color: r.color }, geometry: { type: "MultiLineString", coordinates: r.lines } })) } });
+  map.addSource("rail", { type: "geojson", data: { type: "FeatureCollection", features: (window.TT_RAIL ?? []).map((r) => ({ type: "Feature", properties: { color: r.color }, geometry: { type: "MultiLineString", coordinates: r.lines } })) } });
   map.addLayer({ id: "rail", type: "line", source: "rail", paint: { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.6 } });
   map.addSource("sel", { type: "geojson", data: EMPTY });
   map.addSource("grid", { type: "geojson", data: EMPTY });

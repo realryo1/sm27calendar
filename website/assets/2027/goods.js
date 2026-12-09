@@ -5,7 +5,7 @@
 // floors: ページ上部のタブ。1つ目が開いたときのマップ。
 //   ウイングベイは、公式の会場マップ（event-wingbay.html。2026-12-03）の5番街2F 物販エリアと3番街2F 展示エリア。
 //   チ・カ・ホは、札幌駅前通まちづくりの広場マップで見た位置関係（北3条交差点広場（西）は南側の通路、憩いの空間 北1東は北側の通路）。
-window.GM_DATA = {
+window.TT_GOODS = {
   year: 2027,
   // データを書き写した日（公式サイトを見た日）
   updated: "2026-12-03",
@@ -33,7 +33,7 @@ window.GM_DATA = {
     { id: "hmv-news", kind: "maker", booth: "n1", label: "HMVの販売ページ（ねんどろいど）", url: "https://www.hmv.co.jp/news/article/261028138/#figure" },
   ],
 
-  // ライブ（SNOW MIKU LIVE! 2027）のグッズ。グッズは goods に floor: "ライブ物販" で入れ、places に売る場所（ライブ会場は live、チ・カ・ホは chikaho など）。
+  // ライブ（SNOW MIKU LIVE! 2027）のグッズ。グッズは goods に floor: "live" で入れ、places に売る場所（ライブ会場は live、チ・カ・ホは chikaho など）。
   live: {
     title: "SNOW MIKU LIVE! 2027",
     // カードを初めから開いておく（グッズが少ないうちだけ。増えたら消す）
@@ -49,7 +49,7 @@ window.GM_DATA = {
     ],
   },
 
-  // 売り場の名前（品名の前のタグ）。タグとカードの中の品は、この順に並べる（../goods/goodslist.js の TAG_ORDER）
+  // 売り場の名前（品名の前のタグ）。タグとカードの中の品は、この順に並べる（../goods/catalog.js の TAG_ORDER）
   places: { wingbay: "小樽", chikaho: "チカホ", hmv: "HMV", skytown: "空港", live: "ライブ会場" },
   // 会場で売る売り場（places のキー）。ここにある売り場の品は販売として出し、ほかの売り場だけの品はブースの展示・体験として出す
   onSite: ["wingbay", "chikaho"],
@@ -107,7 +107,7 @@ window.GM_DATA = {
         { kind: "text", x: 900, y: 900, w: 550, h: 275, label: ["3番街2F", "展示エリア"], size: 70, color: "#4f458f" },
         { kind: "text", x: 850, y: 1675, w: 700, h: 225, label: ["5番街2F 物販エリア"], size: 70, color: "#dd67e2" },
       ],
-      // エディタ（tools/goodsmap-editor.html）でまとめて動かすグループ（"b"＋ブースの番号、"a"＋areas の番号、"l"＋lines の番号）。マップの表示には使わない
+      // エディタ（tools/map-editor.html）でまとめて動かすグループ（"b"＋ブースの番号、"a"＋areas の番号、"l"＋lines の番号）。マップの表示には使わない
       groups: [
         ["a0", "a1", "a2", "a3", "a4", "l4", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12", "b13", "b14", "b15", "b16", "b17", "b18", "b19", "b20", "b21", "b22", "b23", "b24", "b25", "b26", "b27", "b28"],
         ["i0", "a13", "a14"],
@@ -168,7 +168,8 @@ window.GM_DATA = {
       links: [{ label: "主催展示（公式）", url: "https://snowmiku.com/2027/event-wingbay.html#event-wingbay-exhibition" }],
     },
     nendo: { title: "ねんどろいど引換所", booths: ["n1"] },
-    official: { title: "公式物販", official: true },
+    // 公式物販（グッズは goods に floor: "official" で入れる）。lead はグッズのページのカードの説明
+    official: { title: "公式物販", official: true, lead: "ウイングベイ小樽5番街2Fの公式物販で販売予定の商品です。" },
     "chikaho-goods": {
       title: "チ・カ・ホ：グッズ販売・展示など",
       lines: ["場所は北3条交差点広場（西）", "2/4（木）〜2/7（日）。時間と内容は未発表"],
@@ -206,13 +207,13 @@ window.GM_DATA = {
     { id: "nendoroid-miku", booth: "n1", maker: "株式会社グッドスマイルカンパニー", name: "ねんどろいど 初音ミク Snow Metamorph Ver.", price: 8300, note: "予約", places: ["wingbay"], url: "https://enta-go.com/shop/event/SM2027" },
     // ライブ物販：公式のグッズ一覧（2026-11-19公開。一覧の表示は株式会社ローソンエンタテインメント）。
     // 事前通販（ライブグッズ）：11/20〜12/21の予約（HMV&BOOKS online・@Loppi・HMV店舗）、価格は税込。
-    { id: "live-penlight", maker: "公式", name: "ペンライト", price: 4000, note: "予約", places: [], floor: "ライブ物販", url: "https://snowmiku.com/2027/goods-detail_live-penlight.html" },
-    { id: "live-happi", maker: "公式", name: "ハッピ", price: 7000, note: "予約", places: [], floor: "ライブ物販", url: "https://snowmiku.com/2027/goods-detail_live-happi.html" },
-    { id: "live-ringlight", maker: "公式", name: "リングライト", price: 1500, note: "予約", places: [], floor: "ライブ物販", url: "https://snowmiku.com/2027/goods-detail_live-ringlight.html" },
-    { id: "live-towel", maker: "公式", name: "マフラータオル", price: 2300, note: "予約", places: [], floor: "ライブ物販", url: "https://snowmiku.com/2027/goods-detail_live-towel.html" },
-    { id: "live-tshirt", maker: "公式", name: "Tシャツ（M・L・XL・XXL）", price: 4000, note: "予約", places: [], floor: "ライブ物販", url: "https://snowmiku.com/2027/goods-detail_live-t-shirt.html" },
+    { id: "live-penlight", maker: "公式", name: "ペンライト", price: 4000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-penlight.html" },
+    { id: "live-happi", maker: "公式", name: "ハッピ", price: 7000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-happi.html" },
+    { id: "live-ringlight", maker: "公式", name: "リングライト", price: 1500, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-ringlight.html" },
+    { id: "live-towel", maker: "公式", name: "マフラータオル", price: 2300, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-towel.html" },
+    { id: "live-tshirt", maker: "公式", name: "Tシャツ（M・L・XL・XXL）", price: 4000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-t-shirt.html" },
     // 公式物販：アルバム（KARENT。1/27発売。アニメイト・HMV・Amazon・雪ミクスカイタウンなどと、2/6・2/7の公式物販で売る）
-    { id: "karent-cd", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（限定盤）", price: 2800, places: ["wingbay", "hmv", "skytown"], floor: "公式物販", url: "https://snowmiku.com/2027/goods-detail_karent-cd.html" },
-    { id: "karent-cd-limited", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（2層アクリルボード付限定盤）", price: 5550, places: ["wingbay", "hmv", "skytown"], floor: "公式物販", url: "https://snowmiku.com/2027/goods-detail_karent-cd-limited.html" },
+    { id: "karent-cd", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（限定盤）", price: 2800, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd.html" },
+    { id: "karent-cd-limited", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（2層アクリルボード付限定盤）", price: 5550, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd-limited.html" },
   ],
 };

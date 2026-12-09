@@ -7,7 +7,7 @@ if (new URLSearchParams(location.search).has("embed")) {
   const apply = (safe, over) => {
     for (const [k, v] of Object.entries(safe)) st.setProperty(k, v);
     st.setProperty("--embed-nav-h", `${Math.round(over)}px`);
-    document.documentElement.classList.toggle("is-embed-bar", over > 0); // 下に帯があるとき（list.css の浮かぶボタンの右端をバーにそろえる）
+    document.documentElement.classList.toggle("is-embed-bar", over > 0); // 下に帯があるとき（goods/wishlist.css の浮かぶボタンの右端をバーにそろえる）
   };
   const sync = () => {
     try {
@@ -22,7 +22,7 @@ if (new URLSearchParams(location.search).has("embed")) {
   };
   sync();
   addEventListener("resize", sync);
-  window.GM_SYNC = sync; // 全画面にするとき（map.js の setFull）にも測り直す
+  window.TT_SYNC = sync; // 全画面にするとき（map.js の setFull）にも測り直す
   // パッケージ版（file://）では親のページを読めない（別のオリジンになる）ので、親（nav.js の sendInset）が postMessage で送ってくる値を使う
   addEventListener("message", (ev) => {
     const m = ev.data;

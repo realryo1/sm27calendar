@@ -58,7 +58,7 @@
   const close = (r) => [...r, r[0]];
   const isLoop = (l) => l.length > 2 && l[0][0] === l.at(-1)[0] && l[0][1] === l.at(-1)[1]; // 閉じた通路（終点が始点と同じ）
   const load = (c) => ({ plateau: (c.plateau ?? []).map((p) => p.map(open)), lines: structuredClone(c.lines ?? []), areas: (c.areas ?? []).map(open) });
-  let data = load(window.GM_CHIKA ?? {});
+  let data = load(window.TT_CHIKA ?? {});
   // 保存するときの見出しのコメント（chika.js を開いたら、そのファイルのものに置き換える）
   let header = [
     "// 周辺の地図（map.js）に重ねる、札幌駅〜大通〜すすきのの地下街・地下通路（チ・カ・ホ、ポールタウン、オーロラタウン、北一条地下道、札幌駅前の地下通路、アピアなど）。tools/chika-editor.html で直せる。",
@@ -373,14 +373,14 @@
   });
 
   // ---- 開く・保存 ----
-  const parse = (text) => JSON.parse(text.slice(text.indexOf("window.GM_CHIKA =") + 17, text.lastIndexOf(";")));
+  const parse = (text) => JSON.parse(text.slice(text.indexOf("window.TT_CHIKA =") + 17, text.lastIndexOf(";")));
   const headerOf = (text) => text.split("\n").filter((l) => l.startsWith("//")).join("\n") + "\n";
   // 読みやすいように、1行に1点で書く（中身はJSONのまま）
   const list = (a, f, ind) => (a.length ? "[\n" + a.map((x) => ind + "  " + f(x, ind + "  ")).join(",\n") + "\n" + ind + "]" : "[]");
   const pts = (r, ind) => list(r, (p) => JSON.stringify(p), ind);
   const out = () =>
     header +
-    "window.GM_CHIKA = {\n" +
+    "window.TT_CHIKA = {\n" +
     `  "plateau": ${list(data.plateau, (poly, ind) => list(poly.map(close), pts, ind), "  ")},\n` +
     `  "lines": ${list(data.lines, pts, "  ")},\n` +
     `  "areas": ${list(data.areas.map(close), pts, "  ")}\n` +

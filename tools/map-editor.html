@@ -260,13 +260,13 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   // 好み（グリッドなど）はこのブラウザに覚える
-  const PREF_KEY = "sm27-goodsmap-editor";
+  const PREF_KEY = "sm27-map-editor";
   const pref = { grid: 5, snap: true, guides: true, grown: false };
   try { Object.assign(pref, JSON.parse(localStorage.getItem(PREF_KEY)) ?? {}); } catch {}
   const savePref = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(pref)); } catch {} };
 
   // ---------- データ ----------
-  let D; // window.GM_DATA
+  let D; // window.TT_GOODS
   let fi = 0; // フロアの番号
   // 編集するフロア { floor: {id, label, sub, pending}, view, tile, areas: [{uid, kind, x, y, w, h, …}], booths: [{uid, no, x, y}], groups }
   // uid はエディタの中だけの番号（足す・消す・並べ替え・番号の変更をしても選択とグループが変わらないように）。選択の id は "a"＋uid（売り場）・"b"＋uid（ブース）
@@ -404,8 +404,10 @@
   const evalData = (text) => {
     const w = {};
     new Function("window", text)(w);
-    if (!w.GM_DATA?.floors) throw new Error("GM_DATA.floors が見つかりません");
-    return w.GM_DATA;
+    // 前年の見本（archive/goods/data-2026fix.js）は古い名前の window.GM_DATA のまま
+    const data = w.TT_GOODS ?? w.GM_DATA;
+    if (!data?.floors) throw new Error("TT_GOODS.floors が見つかりません");
+    return data;
   };
 
   function loadData(data) {
@@ -620,7 +622,7 @@
     if (isImage(id)) return `画像（${imageOf(id).src.split("/").pop() || "パスなし"}）`;
     return `ブース${boothOf(id).no}`;
   }
-  // 売り場の種類（website/map/map.css の .gm-area--○○）
+  // 売り場の種類（website/map/map.css の .area--○○）
   const KINDS = { store: "店舗", street: "通り", facility: "設備", entrance: "出入口", void: "吹抜け・外", exhibit: "展示", market: "マーケット", workshop: "ワークショップ", marche: "マルシェ", gacha: "ガチャ", goods: "グッズ販売", official: "公式物販", shop: "ショップ", text: "文字だけ" };
   // ---------- グループ ----------
   const groupOf = (id) => M.groups.findIndex((g) => g.includes(id));
@@ -2144,7 +2146,7 @@
           if (!src.slice(prev, ls).trim().startsWith("//")) break;
           ls = prev;
         }
-        reps.push([ls, ls, `${ind}// エディタ（tools/goodsmap-editor.html）でまとめて動かすグループ（"b"＋ブースの番号、"a"＋areas の番号、"l"＋lines の番号）。マップの表示には使わない\n${ind}groups: ${text},\n`]);
+        reps.push([ls, ls, `${ind}// エディタ（tools/map-editor.html）でまとめて動かすグループ（"b"＋ブースの番号、"a"＋areas の番号、"l"＋lines の番号）。マップの表示には使わない\n${ind}groups: ${text},\n`]);
       }
     }
 
@@ -2169,7 +2171,7 @@
   // ファイルの場所は次に開いたときのために IndexedDB に覚える
   const idb = (mode, fn) =>
     new Promise((ok, ng) => {
-      const r = indexedDB.open("sm27-goodsmap-editor", 1);
+      const r = indexedDB.open("sm27-map-editor", 1);
       r.onupgradeneeded = () => r.result.createObjectStore("kv");
       r.onerror = () => ng(r.error);
       r.onsuccess = () => {
@@ -2181,7 +2183,7 @@
     });
   const HANDLE_KEY = "handle:" + DATA_SRC;
   const pickFile = async () =>
-    (await showOpenFilePicker({ id: "gmdata", types: [{ description: "ブースマップのデータ", accept: { "text/javascript": [".js"] } }] }))[0];
+    (await showOpenFilePicker({ id: "goodsdata", types: [{ description: "ブースマップのデータ", accept: { "text/javascript": [".js"] } }] }))[0];
   async function writable(h) {
     if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return true;
     return (await h.requestPermission({ mode: "readwrite" })) === "granted";
@@ -2304,12 +2306,12 @@
   }
 
   const script = Object.assign(document.createElement("script"), { src: DATA_SRC });
-  script.onload = () => window.GM_DATA ? loadData(window.GM_DATA) : ($("status").textContent = "データが読めません。「開く…」で選んでください");
+  script.onload = () => (window.TT_GOODS ?? window.GM_DATA) ? loadData(window.TT_GOODS ?? window.GM_DATA) : ($("status").textContent = "データが読めません。「開く…」で選んでください");
   script.onerror = () => ($("status").textContent = `${DATA_SRC} が読めません。「開く…」で選んでください`);
   document.head.append(script);
 
   // 書き戻しの確認用（tools の外からは使わない）
-  window.__gmEditor = { patch, evalData, normOf, fileOf, setFloor, addRefFile, setRefMode, get refs() { return refs; }, get M() { return M; }, get nextUid() { return nextUid; }, set nextUid(v) { nextUid = v; } };
+  window.__mapEditor = { patch, evalData, normOf, fileOf, setFloor, addRefFile, setRefMode, get refs() { return refs; }, get M() { return M; }, get nextUid() { return nextUid; }, set nextUid(v) { nextUid = v; } };
 })();
 </script>
 </body>

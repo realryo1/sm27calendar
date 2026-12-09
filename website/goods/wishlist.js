@@ -1,10 +1,10 @@
-// ほしいものリスト（グッズのページ）。品の行の左端の♡（goodslist.js の .gm-wish）で入れ、浮かぶボタンからリストを開く。
+// ほしいものリスト（グッズのページ）。品の行の左端の♡（goods.js の .wish）で入れ、浮かぶボタンからリストを開く。見た目は wishlist.css。
 // リストは年ごとにブラウザ（localStorage の sm27-wish-年）に保存する（別のタブ・カレンダーの中の iframe とは storage イベントで合わせる）。
-// まとめ方（タグ・ブース）と並び順（値段・ブース）、個数を持ち、PDF はブラウザの印刷で、画像は印刷と同じ表を写して PNG で出す（印刷用の表 #gmWishPrint だけを印刷する。list.css の @media print）。
+// まとめ方（タグ・ブース）と並び順（値段・ブース）、個数を持ち、PDF はブラウザの印刷で、画像は印刷と同じ表を写して PNG で出す（印刷用の表 #wishPrint だけを印刷する。wishlist.css の @media print）。
 // リストはリンク（カレンダーの ?view=goods&wish=id.個数,…）にでき、PDF にはそのリンクと QR コードを載せる。リンクを開くと、今のリストに合わせるか置き換えるかを選んで読み込む。
-// 2カラム（641px〜）では、浮かぶボタンの代わりに左カラム（#gdWish）に常時表示する。
-// 使い方：ページの一覧を描いたあとに window.GM_WISH(GM_DATA, GM_LIST の戻り値)
-window.GM_WISH = (D, L) => {
+// 2カラム（641px〜）では、浮かぶボタンの代わりに左カラム（#wish）に常時表示する。
+// 使い方：ページの一覧を描いたあとに window.TT_WISH(TT_GOODS, TT_CATALOG の戻り値)
+window.TT_WISH = (D, C) => {
   const { esc } = window.TT_UTIL;
   const KEY = `sm27-wish-${D.year}`;
   const GROUP_KEY = "sm27-wish-group";
@@ -27,7 +27,7 @@ window.GM_WISH = (D, L) => {
     printOrder: (g, s) => `まとめ方：${g}／並び順：${s}`,
     empty: "まだ入っていません。品の行の♡を押すと入ります。",
     total: "合計",
-    count: (n) => `${n}点`,
+    count: C.TEXT.count,
     noPrice: "価格未定",
     noPriceNote: (n) => `価格未定の品${n}点は合計に含みません`,
     minus: (name) => `${name}を1つ減らす`,
@@ -50,7 +50,7 @@ window.GM_WISH = (D, L) => {
     // 印刷（PDF）
     printTitle: (name) => `ほしいものリスト　${name}`,
     printMade: (d) => `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日に作成`,
-    printNote: "SNOWMIKU2027非公式アプリで作成。価格は税込。売り場・価格は変わることがあります。",
+    printNote: (name) => `${name}非公式アプリで作成。価格は税込。売り場・価格は変わることがあります。`,
     printCols: ["", "売り場", "品名", "単価", "個数", "小計"],
     printFile: (name) => `ほしいものリスト_${name}`,
     printLink: "QRコードかリンクから、このリストをスマホなどで開けます",
@@ -68,25 +68,25 @@ window.GM_WISH = (D, L) => {
   const H2C_SRC = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
   const H2C_SRI = "sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H";
 
-  // リストが空のときのイラスト：品の行（♡・品名・値段を線で）の♡を指（矢印）が押し、♡が塗られる。動きは list.css の gm-demo-○○
-  // ♡の形は list.css の --gm-heart-line・--gm-heart と同じ
-  const EMPTY_ART = `<svg class="gm-demo" viewBox="0 0 220 76" aria-hidden="true">
-    <rect class="gm-demo__row" x="4" y="10" width="212" height="44" rx="10"/>
+  // リストが空のときのイラスト：品の行（♡・品名・値段を線で）の♡を指（矢印）が押し、♡が塗られる。動きは wishlist.css の demo-○○
+  // ♡の形は goods.css の --heart-line・--heart と同じ
+  const EMPTY_ART = `<svg class="demo" viewBox="0 0 220 76" aria-hidden="true">
+    <rect class="demo__row" x="4" y="10" width="212" height="44" rx="10"/>
     <g transform="translate(14 20)">
-      <path class="gm-demo__line" d="M12 20s-7-4.3-9-8.6C1.6 8.3 3.5 5 6.8 5c2 0 3.5 1.2 5.2 3.1C13.7 6.2 15.2 5 17.2 5c3.3 0 5.2 3.3 3.8 6.4C19 15.7 12 20 12 20z"/>
-      <path class="gm-demo__fill" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.3 5.3 3.2 1.6-1.9 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/>
+      <path class="demo__line" d="M12 20s-7-4.3-9-8.6C1.6 8.3 3.5 5 6.8 5c2 0 3.5 1.2 5.2 3.1C13.7 6.2 15.2 5 17.2 5c3.3 0 5.2 3.3 3.8 6.4C19 15.7 12 20 12 20z"/>
+      <path class="demo__fill" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.3 5.3 3.2 1.6-1.9 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/>
     </g>
-    <circle class="gm-demo__ring" cx="26" cy="32" r="14"/>
-    <rect class="gm-demo__bar" x="48" y="22" width="96" height="9" rx="4.5"/>
-    <rect class="gm-demo__bar gm-demo__bar--sub" x="48" y="36" width="56" height="7" rx="3.5"/>
-    <rect class="gm-demo__bar gm-demo__bar--sub" x="166" y="26" width="38" height="11" rx="5.5"/>
+    <circle class="demo__ring" cx="26" cy="32" r="14"/>
+    <rect class="demo__bar" x="48" y="22" width="96" height="9" rx="4.5"/>
+    <rect class="demo__bar demo__bar--sub" x="48" y="36" width="56" height="7" rx="3.5"/>
+    <rect class="demo__bar demo__bar--sub" x="166" y="26" width="38" height="11" rx="5.5"/>
     <g transform="translate(28 36)">
-      <path class="gm-demo__hand" d="M0 0v22l6-5 4 9 4-2-4-9h8z"/>
+      <path class="demo__hand" d="M0 0v22l6-5 4 9 4-2-4-9h8z"/>
     </g>
   </svg>`;
 
   const goodsBy = new Map(D.goods.map((g) => [g.id, g]));
-  const { yen } = L;
+  const { yen } = C;
 
   // ---------- 保存（{ グッズの id: 個数 }。データに無くなった id は捨てる） ----------
   const load = () => {
@@ -146,29 +146,29 @@ window.GM_WISH = (D, L) => {
   // ---------- 並べ替え ----------
   const byPrice = (a, b) => (b.price ?? -1) - (a.price ?? -1);
   const byWhere = (a, b) => {
-    const wa = L.whereOf(a);
-    const wb = L.whereOf(b);
+    const wa = C.whereOf(a);
+    const wb = C.whereOf(b);
     return wa.order - wb.order || wa.sub - wb.sub;
   };
   const tagOpts = (g) => ({ src: !!g.booth });
-  const byTags = (a, b) => L.byTags({ src: true })(a, b);
-  // タグの名前と色（goodslist.js の tagHtml と同じ決まり。タグの無いまとまりは「タグなし」）
-  const tagName = (k) => (!k ? TEXT.noTag : k === "maker" || k === "official" ? L.TEXT.tags[k] : D.places[k] ?? k);
+  const byTags = (a, b) => C.byTags({ src: true })(a, b);
+  // タグの名前と色（catalog.js の tagHtml と同じ決まり。タグの無いまとまりは「タグなし」）
+  const tagName = (k) => (!k ? TEXT.noTag : k === "maker" || k === "official" ? C.TEXT.tags[k] : D.places[k] ?? k);
   const tagKind = (k) => (!k ? "" : k === "maker" || k === "official" || k in D.places ? k : "note");
-  // まとまり（[{ head: 見出しの文字, kind: 見出しの帯の色（タグでまとめたときのタグの色。list.css の .gm-tag--○○）, items }]）。
+  // まとまり（[{ head: 見出しの文字, kind: 見出しの帯の色（タグでまとめたときのタグの色。goods.css の .tag--○○）, items }]）。
   // まとめ方で分け、まとまりの順はタグなら TAG_ORDER、ブースならブースの順。中は並び順で並べる。
   // map は { id: 個数 }（既定は今のリスト。リンクから読み込む前のプレビューでも使う）
   function groupsOf(map = wish) {
     const within = sort === "price" ? (a, b) => byPrice(a, b) || byWhere(a, b) || byTags(a, b) : (a, b) => byWhere(a, b) || byTags(a, b) || byPrice(a, b);
-    const keyOf = group === "tag" ? (g) => L.tagKeys(g, tagOpts(g))[0] ?? "" : (g) => L.whereOf(g).label;
+    const keyOf = group === "tag" ? (g) => C.tagKeys(g, tagOpts(g))[0] ?? "" : (g) => C.whereOf(g).label;
     const groups = new Map();
     for (const id of Object.keys(map)) {
       const g = goodsBy.get(id);
       groups.set(keyOf(g), [...(groups.get(keyOf(g)) ?? []), g]);
     }
     const order = ([k, list]) => {
-      if (group === "tag") return k ? L.rank(k) : Infinity;
-      const w = L.whereOf(list[0]);
+      if (group === "tag") return k ? C.rank(k) : Infinity;
+      const w = C.whereOf(list[0]);
       return w.order * 10000 + w.sub;
     };
     return [...groups]
@@ -191,32 +191,32 @@ window.GM_WISH = (D, L) => {
   // ---------- 浮かぶボタンとリスト（dialog） ----------
   const $fab = document.createElement("button");
   $fab.type = "button";
-  $fab.className = "gm-wishfab";
+  $fab.className = "wishfab";
   const $dlg = document.createElement("dialog");
-  $dlg.className = "gm-wishlist";
+  $dlg.className = "wishlist";
   $dlg.setAttribute("aria-label", TEXT.title);
   const $print = document.createElement("div");
-  $print.className = "gm-wishprint";
-  $print.id = "gmWishPrint";
+  $print.className = "wishprint";
+  $print.id = "wishPrint";
   document.body.append($fab, $dlg, $print);
-  const $panel = document.getElementById("gdWish"); // 2カラムの左カラム（常時表示）。CSSが狭い画面では隠す
-  const $handle = document.querySelector("#gdDrawer .gd-drawer__handle"); // 左カラムの見出し（「設定・保存」もここに置く）
+  const $panel = document.getElementById("wish"); // 2カラムの左カラム（常時表示）。CSSが狭い画面では隠す
+  const $handle = document.querySelector("#drawer .drawer__handle"); // 左カラムの見出し（「設定・保存」もここに置く）
   const wide = window.matchMedia("(min-width: 641px)");
-  // 左カラムに出しているか（2カラム。goods.cssの.gd-wishと同じ条件。スタイルを測らずに分かるようにしている）
+  // 左カラムに出しているか（2カラム。goods.cssの.side-wishと同じ条件。スタイルを測らずに分かるようにしている）
   const inPanel = () => !!$panel && wide.matches;
 
-  const short = (g) => L.short(g.name);
+  const short = (g) => C.short(g.name);
   function rowHtml(g, showWhere) {
     const q = wish[g.id];
     const name = short(g);
-    // タグ・品名・値段と個数の3列（list.css の .gm-wishlist__body--list。列の幅はリスト全体でそろえる）
-    return `<li class="gm-wishitem">
-      ${showWhere ? `<p class="gm-wishitem__where">${esc(L.whereOf(g).label)}</p>` : ""}
-      <span class="gm-wishitem__tags">${L.tagsOf(g, tagOpts(g))}</span>
-      <p class="gm-wishitem__name">${esc(name)}</p>
-      <div class="gm-wishitem__buy">
-        <span class="gm-wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span>
-        <span class="gm-wishitem__qty">
+    // タグ・品名・値段と個数の3列（wishlist.css の .wishlist__body--list。列の幅はリスト全体でそろえる）
+    return `<li class="wishitem">
+      ${showWhere ? `<p class="wishitem__where">${esc(C.whereOf(g).label)}</p>` : ""}
+      <span class="wishitem__tags">${C.tagsOf(g, tagOpts(g))}</span>
+      <p class="wishitem__name">${esc(name)}</p>
+      <div class="wishitem__buy">
+        <span class="wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span>
+        <span class="wishitem__qty">
           <button type="button" data-qty="-1" data-id="${esc(g.id)}" aria-label="${esc(q > 1 ? TEXT.minus(name) : TEXT.remove(name))}">${q > 1 ? "−" : "×"}</button>
           <b>${q}</b>
           <button type="button" data-qty="1" data-id="${esc(g.id)}" aria-label="${esc(TEXT.plus(name))}">＋</button>
@@ -232,52 +232,52 @@ window.GM_WISH = (D, L) => {
       .map((gr) => {
         let prev = null;
         const rows = gr.items.map((g) => {
-          const label = L.whereOf(g).label;
+          const label = C.whereOf(g).label;
           const html = row(g, group === "tag" && label !== prev);
           prev = label;
           return html;
         });
-        return `<section class="gm-wishgroup">
-          <h3 class="gm-wishgroup__head${gr.kind ? ` gm-tag--${esc(gr.kind)}` : ""}"><span>${esc(gr.head)}</span><span>${yen(subOf(gr.items, map))}</span></h3>
-          <ul class="gm-wishgroup__items">${rows.join("")}</ul>
+        return `<section class="wishgroup">
+          <h3 class="wishgroup__head${gr.kind ? ` tag--${esc(gr.kind)}` : ""}"><span>${esc(gr.head)}</span><span>${yen(subOf(gr.items, map))}</span></h3>
+          <ul class="wishgroup__items">${rows.join("")}</ul>
         </section>`;
       })
       .join("");
   }
   const optHtml = (attr, label, list, now) =>
-    `<div class="gm-wishlist__opt"><span>${esc(label)}</span><div class="gm-chips" role="group" aria-label="${esc(label)}">${Object.entries(list)
-      .map(([k, v]) => `<button type="button" class="gm-chip" data-${attr}="${k}" aria-pressed="${k === now}">${esc(v)}</button>`)
+    `<div class="wishlist__opt"><span>${esc(label)}</span><div class="chips" role="group" aria-label="${esc(label)}">${Object.entries(list)
+      .map(([k, v]) => `<button type="button" class="chip" data-${attr}="${k}" aria-pressed="${k === now}">${esc(v)}</button>`)
       .join("")}</div></div>`;
   function renderDialog() {
     const gs = Object.keys(wish);
     const t = totals();
-    const html = `<div class="gm-wishlist__inner">
-      <header class="gm-wishlist__head">
-        <div class="gm-wishlist__bar">
-          <h2 class="gm-wishlist__title">${esc(TEXT.title)}</h2>
-          <button type="button" class="gm-chip gm-wishlist__menubtn" data-menu aria-expanded="${menuOpen}">${esc(TEXT.menu)}</button>
+    const html = `<div class="wishlist__inner">
+      <header class="wishlist__head">
+        <div class="wishlist__bar">
+          <h2 class="wishlist__title">${esc(TEXT.title)}</h2>
+          <button type="button" class="chip wishlist__menubtn" data-menu aria-expanded="${menuOpen}">${esc(TEXT.menu)}</button>
         </div>
-        <button type="button" class="gm-wishlist__close" data-close aria-label="${esc(TEXT.close)}"></button>
+        <button type="button" class="wishlist__close" data-close aria-label="${esc(TEXT.close)}"></button>
       </header>
-      <div class="gm-wishlist__menu"${menuOpen ? "" : " hidden"}>
-        <div class="gm-wishlist__opts">
+      <div class="wishlist__menu"${menuOpen ? "" : " hidden"}>
+        <div class="wishlist__opts">
           ${optHtml("group", TEXT.groupLabel, TEXT.groups, group)}${optHtml("sort", TEXT.sortLabel, TEXT.sorts, sort)}
-          <div class="gm-wishlist__opt"><span>${esc(TEXT.viewLabel)}</span><div class="gm-chips" role="group" aria-label="${esc(TEXT.viewLabel)}">
-            <button type="button" class="gm-chip" data-tags aria-pressed="${showTags}">${esc(TEXT.tagsToggle)}</button>
-            <button type="button" class="gm-chip" data-full aria-pressed="${full}">${esc(TEXT.full)}</button>
+          <div class="wishlist__opt"><span>${esc(TEXT.viewLabel)}</span><div class="chips" role="group" aria-label="${esc(TEXT.viewLabel)}">
+            <button type="button" class="chip" data-tags aria-pressed="${showTags}">${esc(TEXT.tagsToggle)}</button>
+            <button type="button" class="chip" data-full aria-pressed="${full}">${esc(TEXT.full)}</button>
           </div></div>
         </div>
-        <div class="gm-wishlist__actions">
-          <button type="button" class="gm-wishlist__clear" data-clear${gs.length ? "" : " disabled"}>${esc(TEXT.clear)}</button>
-          <button type="button" class="gm-wishlist__copy" data-copy${gs.length ? "" : " disabled"}>${esc(TEXT.copy)}</button>
-          <button type="button" class="gm-wishlist__print" data-print${gs.length ? "" : " disabled"}>${esc(TEXT.print)}</button>
-          <button type="button" class="gm-wishlist__print gm-wishlist__image" data-image${gs.length ? "" : " disabled"}>${esc(TEXT.image)}</button>
+        <div class="wishlist__actions">
+          <button type="button" class="wishlist__clear" data-clear${gs.length ? "" : " disabled"}>${esc(TEXT.clear)}</button>
+          <button type="button" class="wishlist__copy" data-copy${gs.length ? "" : " disabled"}>${esc(TEXT.copy)}</button>
+          <button type="button" class="wishlist__print" data-print${gs.length ? "" : " disabled"}>${esc(TEXT.print)}</button>
+          <button type="button" class="wishlist__print wishlist__image" data-image${gs.length ? "" : " disabled"}>${esc(TEXT.image)}</button>
         </div>
       </div>
-      <div class="gm-wishlist__body gm-wishlist__body--list${showTags ? "" : " is-notags"}">${gs.length ? listHtml() : `<div class="gm-wishlist__empty">${EMPTY_ART}<p>${esc(TEXT.empty)}</p></div>`}</div>
-      <footer class="gm-wishlist__foot">
-        <p class="gm-wishlist__total"><span>${esc(TEXT.total)} ${esc(TEXT.count(t.n))}</span><b>${yen(t.sum)}</b></p>
-        ${t.unpriced ? `<p class="gm-wishlist__note">${esc(TEXT.noPriceNote(t.unpriced))}</p>` : ""}
+      <div class="wishlist__body wishlist__body--list${showTags ? "" : " is-notags"}">${gs.length ? listHtml() : `<div class="wishlist__empty">${EMPTY_ART}<p>${esc(TEXT.empty)}</p></div>`}</div>
+      <footer class="wishlist__foot">
+        <p class="wishlist__total"><span>${esc(TEXT.total)} ${esc(TEXT.count(t.n))}</span><b>${yen(t.sum)}</b></p>
+        ${t.unpriced ? `<p class="wishlist__note">${esc(TEXT.noPriceNote(t.unpriced))}</p>` : ""}
       </footer>
     </div>`;
     $dlg.innerHTML = html;
@@ -299,13 +299,13 @@ window.GM_WISH = (D, L) => {
   // 品の行の♡と、浮かぶボタンの件数・合計を今のリストに合わせる
   // id を渡すと、その品の♡だけ直す（全部の♡を書き直さない）。渡さないときは全部
   function refresh(id) {
-    const sel = id == null ? ".gm-wish[data-wish]" : `.gm-wish[data-wish="${CSS.escape(id)}"]`;
+    const sel = id == null ? ".wish[data-wish]" : `.wish[data-wish="${CSS.escape(id)}"]`;
     document.querySelectorAll(sel).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wish in wish)));
     const t = totals();
     // 何も入れていないときは「ほしいものリスト」、入れたら件数と合計だけ（2行。読み上げにはリストの名前も付ける）。
     // 「ほしいものリスト」は入れたあとも見えないまま重ねておき、ボタンの幅を変えない
-    $fab.innerHTML = `<span class="gm-wishfab__icon" aria-hidden="true"></span><span class="gm-wishfab__body"><span class="gm-wishfab__label">${esc(TEXT.title)}</span>${
-      t.n ? `<span class="gm-wishfab__nums"><span>${esc(TEXT.count(t.n))}</span><span>${yen(t.sum)}</span></span>` : ""
+    $fab.innerHTML = `<span class="wishfab__icon" aria-hidden="true"></span><span class="wishfab__body"><span class="wishfab__label">${esc(TEXT.title)}</span>${
+      t.n ? `<span class="wishfab__nums"><span>${esc(TEXT.count(t.n))}</span><span>${yen(t.sum)}</span></span>` : ""
     }</span>`;
     if (t.n) $fab.setAttribute("aria-label", `${TEXT.title} ${TEXT.count(t.n)} ${yen(t.sum)}`);
     else $fab.removeAttribute("aria-label");
@@ -322,7 +322,7 @@ window.GM_WISH = (D, L) => {
   // ---------- 操作 ----------
   // ♡はどの一覧の行でも（あとから描き直した行でも）効くように、ページ全体で受ける。押すと入れる（1個）／外す
   document.addEventListener("click", (ev) => {
-    const b = ev.target.closest(".gm-wish[data-wish]");
+    const b = ev.target.closest(".wish[data-wish]");
     if (!b) return;
     ev.preventDefault();
     ev.stopPropagation(); // カードの見出しの開け閉め・マップへの移動などに渡さない
@@ -434,7 +434,7 @@ window.GM_WISH = (D, L) => {
       return "";
     }
   }
-  // 印刷用の表（#gmWishPrint）を作る。PDF（印刷）と画像の両方がこれを使う。
+  // 印刷用の表（#wishPrint）を作る。PDF（印刷）と画像の両方がこれを使う。
   // 右上にリストを開くリンクと QR コード（PDF に保存してもリンクは押せる）
   async function buildPrint() {
     const url = shareUrl();
@@ -442,44 +442,44 @@ window.GM_WISH = (D, L) => {
     const t = totals();
     const name = D.event?.name ?? "";
     // まとまりごとに見出しの行（小計つき）と品の行。ブースでまとめたときは見出しがブースなので、売り場の列を出さない。
-    // タグでまとめたときは、見出しの行の背景をそのタグの薄い色にする（list.css の --tag-bg）
+    // タグでまとめたときは、見出しの行の背景をそのタグの薄い色にする（goods.css の --tag-bg）
     const showWhere = group === "tag";
     const cols = TEXT.printCols.filter((_, i) => showWhere || i !== 1);
     const row = (g) => {
       const q = wish[g.id];
       return `<tr>
-          <td class="gm-wishprint__check">□</td>
-          ${showWhere ? `<td>${esc(L.whereOf(g).label)}</td>` : ""}
-          <td>${L.tagsOf(g, tagOpts(g))}${esc(short(g))}</td>
-          <td class="gm-wishprint__num">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? esc(g.unit) : ""}${yen(g.price)}`}</td>
-          <td class="gm-wishprint__num">${q}</td>
-          <td class="gm-wishprint__num">${g.price == null ? "" : yen(g.price * q)}</td>
+          <td class="wishprint__check">□</td>
+          ${showWhere ? `<td>${esc(C.whereOf(g).label)}</td>` : ""}
+          <td>${C.tagsOf(g, tagOpts(g))}${esc(short(g))}</td>
+          <td class="wishprint__num">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? esc(g.unit) : ""}${yen(g.price)}`}</td>
+          <td class="wishprint__num">${q}</td>
+          <td class="wishprint__num">${g.price == null ? "" : yen(g.price * q)}</td>
         </tr>`;
     };
     const bodies = groupsOf()
       .map(
         (gr) => `<tbody>
-          <tr class="gm-wishprint__group${gr.kind ? ` gm-tag--${esc(gr.kind)}` : ""}"><td colspan="${cols.length - 1}">${esc(gr.head)}</td><td class="gm-wishprint__num">${yen(subOf(gr.items, wish))}</td></tr>
+          <tr class="wishprint__group${gr.kind ? ` tag--${esc(gr.kind)}` : ""}"><td colspan="${cols.length - 1}">${esc(gr.head)}</td><td class="wishprint__num">${yen(subOf(gr.items, wish))}</td></tr>
           ${gr.items.map(row).join("")}
         </tbody>`
       )
       .join("");
-    $print.innerHTML = `<header class="gm-wishprint__head">
+    $print.innerHTML = `<header class="wishprint__head">
         <div>
           <h1>${esc(TEXT.printTitle(name))}</h1>
-          <p class="gm-wishprint__meta">${esc(TEXT.printMade(new Date()))}　${esc(TEXT.printOrder(TEXT.groups[group], TEXT.sorts[sort]))}</p>
+          <p class="wishprint__meta">${esc(TEXT.printMade(new Date()))}　${esc(TEXT.printOrder(TEXT.groups[group], TEXT.sorts[sort]))}</p>
         </div>
-        <div class="gm-wishprint__share">
-          ${qr ? `<div class="gm-wishprint__qr">${qr}</div>` : ""}
+        <div class="wishprint__share">
+          ${qr ? `<div class="wishprint__qr">${qr}</div>` : ""}
           <p>${esc(TEXT.printLink)}<br><a href="${esc(url)}">${esc(TEXT.printOpen)}</a></p>
         </div>
       </header>
       <table>
         <thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
         ${bodies}
-        <tfoot><tr><td></td><td colspan="${cols.length - 3}">${esc(TEXT.total)}${t.unpriced ? `（${esc(TEXT.noPriceNote(t.unpriced))}）` : ""}</td><td class="gm-wishprint__num">${t.n}</td><td class="gm-wishprint__num">${yen(t.sum)}</td></tr></tfoot>
+        <tfoot><tr><td></td><td colspan="${cols.length - 3}">${esc(TEXT.total)}${t.unpriced ? `（${esc(TEXT.noPriceNote(t.unpriced))}）` : ""}</td><td class="wishprint__num">${t.n}</td><td class="wishprint__num">${yen(t.sum)}</td></tr></tfoot>
       </table>
-      <p class="gm-wishprint__note">${esc(TEXT.printNote)}</p>`;
+      <p class="wishprint__note">${esc(TEXT.printNote(name))}</p>`;
   }
   // リストを閉じてから印刷する。ファイル名に使われるので、印刷のあいだだけページのタイトルを変える
   async function printList() {
@@ -492,7 +492,7 @@ window.GM_WISH = (D, L) => {
   }
 
   // ---------- 画像で保存 ----------
-  // PDF（印刷）と同じ表（buildPrint）を、画面の外に A4 の幅で出して html2canvas で写し、PNG にする（list.css の .gm-wishprint.is-capture）。
+  // PDF（印刷）と同じ表（buildPrint）を、画面の外に A4 の幅で出して html2canvas で写し、PNG にする（wishlist.css の .wishprint.is-capture）。
   // できた画像はそのまま画面に出し、長押し（パソコンは右クリック）で保存してもらう（共有シートは、ホーム画面に追加した PWA でうまく動かないため）。パソコン向けにダウンロードのボタンも置く
   const loadH2c = loadLib(H2C_SRC, H2C_SRI, "html2canvas");
   async function saveImage($b) {
@@ -514,16 +514,16 @@ window.GM_WISH = (D, L) => {
   // 画像を出す（リストの上に重ねる。× か外側で閉じるとリストに戻る）
   function showImage(src, name) {
     const $img = document.createElement("dialog");
-    $img.className = "gm-wishlist gm-wishimg";
+    $img.className = "wishlist wishimg";
     $img.setAttribute("aria-label", TEXT.image);
-    $img.innerHTML = `<div class="gm-wishlist__inner">
-      <header class="gm-wishlist__head">
-        <h2 class="gm-wishlist__title">${esc(TEXT.image)}</h2>
-        <button type="button" class="gm-wishlist__close" data-close aria-label="${esc(TEXT.close)}"></button>
+    $img.innerHTML = `<div class="wishlist__inner">
+      <header class="wishlist__head">
+        <h2 class="wishlist__title">${esc(TEXT.image)}</h2>
+        <button type="button" class="wishlist__close" data-close aria-label="${esc(TEXT.close)}"></button>
       </header>
-      <p class="gm-wishimg__note">${esc(TEXT.imageNote)}</p>
-      <div class="gm-wishlist__body gm-wishimg__body"><img src="${src}" alt="${esc(TEXT.imageAlt)}"></div>
-      <div class="gm-wishlist__actions gm-wishimg__actions"><a class="gm-wishlist__print" href="${src}" download="${esc(name)}">${esc(TEXT.download)}</a></div>
+      <p class="wishimg__note">${esc(TEXT.imageNote)}</p>
+      <div class="wishlist__body wishimg__body"><img src="${src}" alt="${esc(TEXT.imageAlt)}"></div>
+      <div class="wishlist__actions wishimg__actions"><a class="wishlist__print" href="${src}" download="${esc(name)}">${esc(TEXT.download)}</a></div>
     </div>`;
     document.body.append($img);
     $img.addEventListener("click", (ev) => {
@@ -555,30 +555,30 @@ window.GM_WISH = (D, L) => {
     if (!Object.keys(wish).length) return apply("replace");
     // プレビュー：リンクの品を、リストと同じまとめ方・並び順（listHtml）で並べる。タグ・値段・個数を出し、今のリストに入っている品は品名のあとに薄く「リストに○」（縦を詰めるため、値段と個数は1段）
     const t = totals(got);
-    const previewRow = (g, showWhere) => `<li class="gm-wishitem gm-wishitem--preview">
-        ${showWhere ? `<p class="gm-wishitem__where">${esc(L.whereOf(g).label)}</p>` : ""}
-        <p class="gm-wishitem__name">${L.tagsOf(g, tagOpts(g))}${esc(short(g))}${wish[g.id] ? `<span class="gm-wishitem__have">${esc(TEXT.importHave(wish[g.id]))}</span>` : ""}</p>
-        <p class="gm-wishitem__buy"><span class="gm-wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span><span class="gm-wishitem__n">×${got[g.id]}</span></p>
+    const previewRow = (g, showWhere) => `<li class="wishitem wishitem--preview">
+        ${showWhere ? `<p class="wishitem__where">${esc(C.whereOf(g).label)}</p>` : ""}
+        <p class="wishitem__name">${C.tagsOf(g, tagOpts(g))}${esc(short(g))}${wish[g.id] ? `<span class="wishitem__have">${esc(TEXT.importHave(wish[g.id]))}</span>` : ""}</p>
+        <p class="wishitem__buy"><span class="wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span><span class="wishitem__n">×${got[g.id]}</span></p>
       </li>`;
     const preview = listHtml(previewRow, got);
     const $ask = document.createElement("dialog");
-    $ask.className = "gm-wishlist gm-wishask";
+    $ask.className = "wishlist wishask";
     $ask.setAttribute("aria-label", TEXT.importTitle);
-    $ask.innerHTML = `<div class="gm-wishlist__inner">
-      <header class="gm-wishlist__head"><h2 class="gm-wishlist__title">${esc(TEXT.importTitle)}</h2></header>
-      <div class="gm-wishask__lead">
+    $ask.innerHTML = `<div class="wishlist__inner">
+      <header class="wishlist__head"><h2 class="wishlist__title">${esc(TEXT.importTitle)}</h2></header>
+      <div class="wishask__lead">
         <p>${esc(TEXT.importLead(ids.length, t.n))}</p>
-        ${missing ? `<p class="gm-wishlist__note">${esc(TEXT.importMissing(missing))}</p>` : ""}
+        ${missing ? `<p class="wishlist__note">${esc(TEXT.importMissing(missing))}</p>` : ""}
       </div>
-      <div class="gm-wishlist__body">${preview}</div>
-      <div class="gm-wishlist__foot">
-        <p class="gm-wishlist__total"><span>${esc(TEXT.total)} ${esc(TEXT.count(t.n))}</span><b>${yen(t.sum)}</b></p>
-        ${t.unpriced ? `<p class="gm-wishlist__note">${esc(TEXT.noPriceNote(t.unpriced))}</p>` : ""}
+      <div class="wishlist__body">${preview}</div>
+      <div class="wishlist__foot">
+        <p class="wishlist__total"><span>${esc(TEXT.total)} ${esc(TEXT.count(t.n))}</span><b>${yen(t.sum)}</b></p>
+        ${t.unpriced ? `<p class="wishlist__note">${esc(TEXT.noPriceNote(t.unpriced))}</p>` : ""}
       </div>
-      <div class="gm-wishlist__actions gm-wishask__actions">
-        <button type="button" class="gm-wishlist__print" data-imp="merge">${esc(TEXT.importMerge)}</button>
-        <button type="button" class="gm-wishlist__copy" data-imp="replace">${esc(TEXT.importReplace)}</button>
-        <button type="button" class="gm-wishlist__clear" data-imp="cancel">${esc(TEXT.importCancel)}</button>
+      <div class="wishlist__actions wishask__actions">
+        <button type="button" class="wishlist__print" data-imp="merge">${esc(TEXT.importMerge)}</button>
+        <button type="button" class="wishlist__copy" data-imp="replace">${esc(TEXT.importReplace)}</button>
+        <button type="button" class="wishlist__clear" data-imp="cancel">${esc(TEXT.importCancel)}</button>
       </div>
     </div>`;
     document.body.append($ask);

@@ -3,7 +3,7 @@
 //   入っているのはチ・カ・ホの大通〜北2条あたり・ポールタウン・大通の地下（創成川の手前まで）。2020年度のままなので、そのあとの変化は lines・areas で補う
 // lines・areas：OpenStreetMap（ODbL）の、地下（layer・level が負）の歩行者の道（footway・pedestrian・corridor）を lines に、地下のショッピングモール（shop=mall）を areas に入れた。
 //   PLATEAU の範囲の外（チ・カ・ホの北3条〜札幌駅、札幌駅前の地下、北一条地下道、バスセンター前方面）はこちらだけ。[経度, 緯度]
-window.GM_CHIKA = {
+window.TT_CHIKA = {
   "plateau": [
     [
       [

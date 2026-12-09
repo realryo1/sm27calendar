@@ -1,23 +1,32 @@
-// グッズ
-// データ（data-○○○○.js の window.GM_DATA）・一覧の部品（goodslist.js）・ほしいものリスト（wishlist.js）をまとめるページ本体。
-// グッズを売り場（公式物販・企業ブース・ライブ物販）ごとにまとめ、最後に会場の売り場・設備の説明を置く。2カラム（641px〜）は左にほしいものリスト、右に一覧。
+// グッズ（goods/index.html）
+// 年のデータ（../assets/2027/goods.js の window.TT_GOODS）を、データの整理（catalog.js）で分け、売り場（公式物販・企業ブース・ライブ物販）ごとのカードにして並べる。最後に会場の売り場・設備の説明を置く。
+// 2カラム（641px〜）は左にほしいものリスト（wishlist.js）、右に一覧。
 // 会場マップは別のページ（../map/）。カレンダーのサイドバーでは、どちらも iframe で開く（nav.js）。
 // マップのブースを押すとグッズの一覧のそのカードへ、カードの番号を押すとマップでそのブースを示す（ページをまたぐので、親の nav.js が取り次ぐ。下の「ページどうしのやりとり」）
 (() => {
-  const D = window.GM_DATA;
+  const D = window.TT_GOODS;
   if (!D) return;
   // カレンダーのサイドバーから iframe で開いたとき（?embed=1。カレンダーの nav.js。.is-embed は ../assets/js/embed.js が付ける）
   const EMBED = new URLSearchParams(location.search).has("embed");
 
+  const C = window.TT_CATALOG(D);
+  const { esc } = window.TT_UTIL; // 共通の ../assets/js/util.js
+  const { norm, onSale, officialGoods, liveGoods, looseGoods, boothBy, goodsAt, noticeBy, KIND_THEME, boothInfo, boothText, byTags, tag, tagsOf } = C;
+
   const TEXT = {
-    // 売り場。上のしぼり込みのボタンと節の見出し（spot は会場の売り場・設備の説明。しぼり込みのボタンは無い）
     all: "すべて",
-    at: { official: "公式物販", booth: "企業ブース", live: "ライブ物販", loose: "売り場の記載なし", spot: "会場案内" },
-    count: (n) => `${n}点`,
     search: "商品名・会社名でさがす",
     leads: {
       booth: "企業独自のお品書きに乗る商品をまとめています。左端のブース番号を押すとマップに飛びます。",
     },
+    // カードの中の見出し
+    kinds: { sale: "販売", intro: "公式掲載", exhibit: "展示・体験", gift: "配布・特典" },
+    noPrice: "価格未掲載",
+    notSold: "会場では販売なし",
+    officialLink: "公式のグッズページ",
+    loose: "売り場の記載がないグッズ",
+    showOnMap: (name) => `${name}をマップで見る`,
+    wish: "ほしいものリストに入れる",
     liveNone: "グッズはまだ載せていません。",
     empty: "見つかりませんでした。ほかのことばでさがすか、「すべて」を押してしぼり込みを外してみてください。",
     // 2カラムの左の列のほしいものリストの見出し
@@ -30,11 +39,10 @@
   };
 
   const $ = (id) => document.getElementById(id);
-  const { esc } = window.TT_UTIL; // 共通の ../assets/js/util.js
   const br = (s) => esc(s).replace(/\n/g, "<br>");
   const dateOf = (s) => s.split("-").map(Number);
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  // 2カラムにする幅。goods.css・list.css と合わせる
+  // 2カラムにする幅。goods.css・wishlist.css と合わせる
   const twoCol = matchMedia("(min-width: 641px)");
 
   // ---------- ページどうしのやりとり ----------
@@ -44,7 +52,7 @@
   //   受ける：{ type: "card", id }（マップのブースを押したとき。そのカードへ）
   // マップのページ（../map/map.js）は、{ type: "booth", id } を送り、{ type: "pick", id, show }・{ type: "hits", … } を受ける。
   // 親が無いとき（このページを直接開いたとき）は、マップのページを、ブースの番号つきのハッシュ（#booth-○○）で開く
-  const TALK = "goodsmap"; // nav.js と合わせる（グッズとマップのやりとりの名前）
+  const TALK = "booth"; // nav.js・../map/map.js と合わせる（グッズとマップのやりとりの名前）
   const embedded = EMBED && parent !== window;
   const tell = (msg) => parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
   const toMap = (id) => {
@@ -61,52 +69,112 @@
       handlers[m.type]?.(m);
     });
 
-  // カードの番号は、押すとマップでそのブースを示すボタン
-  const L = window.GM_LIST(D, {
-    boothNo: (b) => `<button type="button" class="gm-no" data-map="${esc(b.no)}" aria-label="${esc(L.TEXT.showOnMap(L.boothName(b)))}">${esc(L.boothLabel(b))}</button>`,
-  });
-  const { boothBy } = L;
-
-  const { norm, onSale, official, live, loose } = L;
   // 企業ブースのカードは、すべてのブース（マップのブースを押したときに移る先）
   const booths = D.booths;
   const boothSale = D.goods.filter((g) => g.booth && onSale(g)).length;
-  const COUNT = { official: official.length, booth: boothSale, live: live.length, loose: loose.length };
+  const COUNT = { official: officialGoods.length, booth: boothSale, live: liveGoods.length, loose: looseGoods.length };
 
-  // ---------- 売り場のしぼり込み ----------
-  const THEME = { official: "gold", booth: "pink", live: "violet", loose: "indigo", spot: "violet" };
-  function guideHtml() {
-    const btn = (at, label, n) =>
-      `<button type="button" class="gd-at${at === "all" ? "" : ` theme-${THEME[at]}`}" data-at="${at}" aria-pressed="false">` +
-      `<span class="gd-at__label">${esc(label)}</span><span class="gd-at__n"><b>${n}</b>点</span></button>`;
-    const total = Object.values(COUNT).reduce((a, b) => a + b, 0);
-    return `<div class="gd-ats">${btn("all", TEXT.all, total)}${["official", "booth", "live"]
-      .map((at) => btn(at, TEXT.at[at], COUNT[at]))
-      .join("")}</div>`;
+  // ---------- 品の行 ----------
+  // 品の1行：左に品名とタグ（折り返す）、右に値段。グッズの行（wish にグッズの id）は、左端の箇条書きの印をほしいものの♡にする（wishlist.js が押したときと見た目を受け持つ）。data-text は検索用（品名・会社名・ブース名）
+  const priceOf = (g) => (g.price == null ? "" : `<span class="price">${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${C.yen(g.price)}</span>`);
+  const wishBtn = (id) => `<button type="button" class="wish" data-wish="${esc(id)}" aria-pressed="false" aria-label="${esc(TEXT.wish)}"></button>`;
+  const itemRow = (text, body, price = "", mod = "", wish = "") =>
+    `<li class="item${mod}${wish ? " item--wish" : ""}" data-text="${esc(norm(text))}">${wish ? wishBtn(wish) : ""}<span class="item__body">${body}</span>${price}</li>`;
+  // 品名はリンクにしない（情報元へはブースのカードのリンクから）
+  const goodsName = (g) => `<span class="item__name">${esc(C.short(g.name))}</span>`;
+  const goodsText = (g) => `${g.name}|${g.maker}|${g.booth ? boothText(boothBy.get(g.booth)) : ""}`;
+  // 売る品。opts は catalog.js の tagKeys と同じ（src: 情報元のタグを付ける、here: 出さない売り場）
+  const goodsRow = (g, opts) => itemRow(goodsText(g), tagsOf(g, opts) + goodsName(g), priceOf(g), "", g.id);
+  // ブースで売る品（情報元のタグ付き）
+  const boothRow = (g) => goodsRow(g, { src: true });
+  // ブースで展示だけする品（会場では売らない）。ほかで売るなら、その売り場のタグ（空港など）を付け、どこでも売らないなら「会場では販売なし」
+  const showRow = (g) => itemRow(goodsText(g), (g.places.length ? "" : tag("no", TEXT.notSold)) + tagsOf(g) + goodsName(g), priceOf(g), "", g.id);
+  // 品名・展示・配布などの文だけの行（値段は公式に無い）
+  const textRow = (t, { note = "", b } = {}) =>
+    itemRow(`${t}|${b ? boothText(b) : ""}`, `<span class="item__name">${esc(t)}</span>`, note ? `<span class="price price--none">${esc(note)}</span>` : "", " item--text");
+  // カードの中の見出しと品のまとまり（色は中身の種類ごと。catalog.js の KIND_THEME）
+  const block = (kind, rows) =>
+    rows.length ? `<div class="block theme-${KIND_THEME[kind]}"><h4 class="sub">${TEXT.kinds[kind]}</h4><ul class="items">${rows.join("")}</ul></div>` : "";
+  const md = (s) => s.split("-").slice(1).map(Number).join("/");
+  const linkList = (links = []) =>
+    links.length
+      ? `<div class="links">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}${l.date ? `（${md(l.date)}）` : ""} ↗</a>`).join("")}</div>`
+      : "";
+
+  // ---------- カード ----------
+  // カードは開け閉めできる（details.fold。goods.css）。初めは閉じていて、選んだ・しぼった・さがしたときに開く（fold）。
+  // 見出しの中のブースの番号を押したときは開け閉めしない（summary の中のボタン・リンクは、それ自体として働くため）
+  // title はカードの名前、sub は名前の下の行（会社名など）、before は名前の左（ブースの番号）。件数は名前の行のすぐ右（公式物販の見出しと同じ位置）。open で初めから開いておく
+  const foldCard = ({ theme, title, sub = "", before = "", body, n = 0, id = "", no = id, cls = "", open = false }) =>
+    `<details class="card fold${cls} theme-${theme}"${id ? ` id="${esc(id)}" data-no="${esc(no)}"` : ""}${open ? " open" : ""}>
+      <summary class="card__head">${before}<div class="card__title"><h3 class="card__name">${esc(title)}${n ? `<span class="fold__n">${C.TEXT.count(n)}</span>` : ""}</h3>${sub}</div></summary>
+      ${body}
+    </details>`;
+
+  // 出展ブースのカード：リンク（見出しのすぐ下。企業のお品書き・告知を先に）、販売（公式の一覧に載る品が先。情報元のタグ付き）・公式掲載（公式のブース紹介にある品名）・展示・体験・配布・特典、補足。
+  // 番号は、押すとマップでそのブースを示すボタン
+  function boothCard(b) {
+    const gs = goodsAt.get(b.no) ?? [];
+    return foldCard({
+      theme: boothInfo.get(b.no).theme,
+      id: `booth-${b.no}`,
+      no: b.no,
+      n: C.saleOf(b.no).length,
+      before: `<button type="button" class="booth-no" data-map="${esc(b.no)}" aria-label="${esc(TEXT.showOnMap(C.boothName(b)))}">${esc(C.boothLabel(b))}</button>`,
+      title: b.name,
+      sub: b.org ? `<p class="card__org">${esc(b.org)}</p>` : "",
+      body: `${linkList([...(D.notices ?? []).filter((n) => n.booth === b.no), ...(b.links ?? [])])}
+        ${block("sale", C.saleOf(b.no).map(boothRow))}
+        ${block("intro", (b.more ?? []).map((t) => textRow(t, { note: TEXT.noPrice, b })))}
+        ${block("exhibit", [...gs.filter((g) => !onSale(g)).map(showRow), ...(b.shows ?? []).map((t) => textRow(t, { b }))])}
+        ${block("gift", (b.gifts ?? []).map((t) => textRow(t, { b })))}
+        ${(b.notes ?? []).map((t) => `<p class="note">${esc(t)}</p>`).join("")}`,
+    });
   }
 
-  // ---------- 一覧（売り場ごとの節。カードは goodslist.js） ----------
-  const section = (at, body) =>
-    body
-      ? `<section class="gd-sec theme-${THEME[at]}" data-sec="${at}">
-          <h2 class="gd-h">${esc(TEXT.at[at])}${at in COUNT ? `<span class="gd-h__count">${TEXT.count(COUNT[at])}</span>` : ""}</h2>
-          ${TEXT.leads[at] ? `<p class="gm-lead">${esc(TEXT.leads[at])}</p>` : ""}
-          ${body}
-        </section>`
-      : "";
+  // 公式物販：1枚のカードに、グッズを会社ごとにまとめる（ブースではないため）。見出しはグラデーション（.official）。説明はデータの spots.official.lead
+  function officialCard() {
+    if (!officialGoods.length) return "";
+    const spot = D.spots?.official ?? {};
+    const url = D.officialGoods ?? noticeBy.get("official")?.url;
+    return `<details class="card official theme-gold" id="booth-official" data-no="official">
+      <summary class="official__head">
+        <span class="official__title">${esc(spot.title ?? C.TEXT.at.official)}</span>
+        <span class="official__count">${C.TEXT.count(officialGoods.length)}</span>
+      </summary>
+      <div class="official__body">
+        <p class="note">${esc(spot.lead ?? "")}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(TEXT.officialLink)} ↗</a>` : ""}</p>
+        ${[...C.groupBy(officialGoods, (g) => g.maker)].map(([m, gs]) => `<h4 class="official__maker">${esc(m)}</h4><ul class="items">${gs.sort(byTags()).map((g) => goodsRow(g)).join("")}</ul>`).join("")}
+      </div>
+    </details>`;
+  }
+
+  // 売り場の記載がないグッズ。説明はデータの looseLead
+  function looseCard() {
+    if (!looseGoods.length) return "";
+    return foldCard({
+      theme: "indigo",
+      id: "booth-loose",
+      no: "loose",
+      cls: " loose",
+      n: looseGoods.length,
+      title: TEXT.loose,
+      body: `<p class="note">${esc(D.looseLead ?? "")}</p><ul class="items theme-pink">${[...looseGoods].sort(byTags()).map((g) => goodsRow(g)).join("")}</ul>`,
+    });
+  }
 
   // ライブ物販：売り場・販売方法が分からないうちは、そのことを書いておく（データの live）
   function liveCard() {
-    if (!D.live && !live.length) return "";
+    if (!D.live && !liveGoods.length) return "";
     const V = D.live ?? {};
-    return L.foldCard({
+    return foldCard({
       theme: "violet",
       open: !!V.open,
-      n: live.length,
-      title: V.title ?? TEXT.at.live,
-      body: `${[...(V.lines ?? []), ...(V.status ?? [])].map((t) => `<p class="gm-note">${esc(t)}</p>`).join("")}
-        ${L.linkList(V.links)}
-        ${live.length ? `<ul class="gm-items">${[...live].sort(L.byTags({ here: ["live"] })).map((g) => L.goodsRow(g, { here: ["live"] })).join("")}</ul>` : `<p class="gd-none">${esc(TEXT.liveNone)}</p>`}`,
+      n: liveGoods.length,
+      title: V.title ?? C.TEXT.at.live,
+      body: `${[...(V.lines ?? []), ...(V.status ?? [])].map((t) => `<p class="note">${esc(t)}</p>`).join("")}
+        ${linkList(V.links)}
+        ${liveGoods.length ? `<ul class="items">${[...liveGoods].sort(byTags({ here: ["live"] })).map((g) => goodsRow(g, { here: ["live"] })).join("")}</ul>` : `<p class="none">${esc(TEXT.liveNone)}</p>`}`,
     });
   }
 
@@ -115,45 +183,81 @@
   const spotsHtml = () =>
     infoSpots
       .map(([id, s]) =>
-        L.foldCard({
+        foldCard({
           theme: "violet",
           id: `spot-${id}`,
           no: id,
-          cls: " gm-spot",
+          cls: " spot",
           title: s.title,
-          body: `${s.lines?.length ? `<ul class="gm-items">${s.lines.map((t) => L.textRow(t)).join("")}</ul>` : ""}${L.linkList(s.links)}`,
+          body: `${s.lines?.length ? `<ul class="items">${s.lines.map((t) => textRow(t)).join("")}</ul>` : ""}${linkList(s.links)}`,
         })
       )
       .join("");
 
+  // しぼり込み・検索中は、見えているカードを開く。外したら、そうして開いたカードだけ閉じる（自分で開いた・選んで開いたものは残す）
+  function fold($el, on, active) {
+    if (on && active && !$el.open) {
+      $el.open = true;
+      $el.dataset.auto = "";
+    } else if (!active && "auto" in $el.dataset) {
+      $el.open = false;
+      delete $el.dataset.auto;
+    }
+  }
+  // 選んで開く（しぼり込みを外しても閉じない）
+  const openCard = ($el) => {
+    $el.open = true;
+    delete $el.dataset.auto;
+  };
+
+  // ---------- 売り場のしぼり込みのボタンと節 ----------
+  const THEME = { official: "gold", booth: "pink", live: "violet", loose: "indigo", spot: "violet" };
+  function guideHtml() {
+    const btn = (at, label, n) =>
+      `<button type="button" class="at${at === "all" ? "" : ` theme-${THEME[at]}`}" data-at="${at}" aria-pressed="false">` +
+      `<span class="at__label">${esc(label)}</span><span class="at__n"><b>${n}</b>点</span></button>`;
+    const total = Object.values(COUNT).reduce((a, b) => a + b, 0);
+    return `<div class="ats">${btn("all", TEXT.all, total)}${["official", "booth", "live"]
+      .map((at) => btn(at, C.TEXT.at[at], COUNT[at]))
+      .join("")}</div>`;
+  }
+  const section = (at, body) =>
+    body
+      ? `<section class="sec theme-${THEME[at]}" data-sec="${at}">
+          <h2 class="sec-title">${esc(C.TEXT.at[at])}${at in COUNT ? `<span class="sec-title__count">${C.TEXT.count(COUNT[at])}</span>` : ""}</h2>
+          ${TEXT.leads[at] ? `<p class="lead">${esc(TEXT.leads[at])}</p>` : ""}
+          ${body}
+        </section>`
+      : "";
+
   // ---------- しぼり込み ----------
   // 売り場は節ごとに、検索は品の行ごとに隠す。検索中は、中に見える行が無いカード・節を隠す。会場の案内は「すべて」のときだけ。
-  // しぼり込み・検索中は見えているカードを開き、外したらそうして開いたものだけ閉じる（goodslist.js の fold）。
+  // しぼり込み・検索中は見えているカードを開き、外したらそうして開いたものだけ閉じる（fold）。
   // 見えているカードは、マップのページにも送り、当たったところとして濃く出す（../map/map.js の setHits）
   const state = { at: "all", q: "" };
-  const $list = $("gdList");
-  const $query = $("gdQuery");
+  const $list = $("list");
+  const $query = $("query");
   function applyFilter() {
     const q = norm(state.q.trim());
     const active = state.at !== "all" || !!q;
-    $list.querySelectorAll(".gm-item").forEach((li) => (li.hidden = !!q && !li.dataset.text.includes(q)));
-    $list.querySelectorAll(".gm-block").forEach((el) => (el.hidden = !el.querySelector(".gm-item:not([hidden])")));
+    $list.querySelectorAll(".item").forEach((li) => (li.hidden = !!q && !li.dataset.text.includes(q)));
+    $list.querySelectorAll(".block").forEach((el) => (el.hidden = !el.querySelector(".item:not([hidden])")));
     const hits = new Set();
-    $list.querySelectorAll(".gd-sec").forEach((sec) => {
+    $list.querySelectorAll(".sec").forEach((sec) => {
       const at = sec.dataset.sec;
       const atOn = at === "spot" ? state.at === "all" : state.at === "all" || state.at === at;
       let secAny = false;
-      sec.querySelectorAll(".gm-card").forEach((card) => {
-        const on = atOn && (!q || !!card.querySelector(".gm-item:not([hidden])"));
+      sec.querySelectorAll(".card").forEach((card) => {
+        const on = atOn && (!q || !!card.querySelector(".item:not([hidden])"));
         card.hidden = !on;
-        L.fold(card, on, active);
+        fold(card, on, active);
         secAny ||= on;
         if (on && card.dataset.no) hits.add(card.dataset.no);
       });
       sec.hidden = !secAny;
     });
-    $("gdEmpty").hidden = !!$list.querySelector(".gd-sec:not([hidden])");
-    $("gdGuide")
+    $("empty").hidden = !!$list.querySelector(".sec:not([hidden])");
+    $("guide")
       .querySelectorAll("button[data-at]")
       .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.at === state.at)));
     if (embedded) tell({ type: "hits", hits: [...hits], active });
@@ -166,38 +270,38 @@
   }
 
   // ---------- 開始（一覧） ----------
-  $("gdGuide").innerHTML = guideHtml();
+  $("guide").innerHTML = guideHtml();
   $query.placeholder = TEXT.search;
   $query.setAttribute("aria-label", TEXT.search);
-  $("gdLead").textContent = D.priceNote ?? "";
+  $("lead").textContent = D.priceNote ?? "";
   $list.innerHTML =
-    section("official", L.officialCard()) +
-    section("booth", booths.length ? `<div class="gm-list">${booths.map(L.boothCard).join("")}</div>` : "") +
+    section("official", officialCard()) +
+    section("booth", booths.length ? `<div class="booth-list">${booths.map(boothCard).join("")}</div>` : "") +
     section("live", liveCard()) +
-    section("loose", L.looseCard()) +
+    section("loose", looseCard()) +
     section("spot", spotsHtml());
-  window.GM_WISH(D, L); // ほしいものリスト（wishlist.js。品の行の♡と、浮かぶボタン・左の列）
-  $("gdEmpty").textContent = TEXT.empty;
+  window.TT_WISH(D, C); // ほしいものリスト（wishlist.js。品の行の♡と、浮かぶボタン・左の列）
+  $("empty").textContent = TEXT.empty;
   const [y, mo, d] = dateOf(D.updated);
   const officialMaps = [].concat(D.officialMap ?? []).map((m) => (typeof m === "string" ? { label: TEXT.officialMap, url: m } : m));
   const sources = [...D.sources, ...(D.notices ?? []).filter((n) => n.kind === "maker"), ...officialMaps];
-  $("gdFooter").innerHTML = `
+  $("footer").innerHTML = `
     ${D.notice ? `<p>${esc(D.notice)}</p>` : ""}
     <p class="site-footer__updated">${esc(TEXT.updated(`${y}年${mo}月${d}日`))}</p>
     <p>${br(TEXT.disclaimer)}</p>
-    <p class="gm-sources">${esc(TEXT.sources)}：${sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join("　")}</p>`;
+    <p class="sources">${esc(TEXT.sources)}：${sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join("　")}</p>`;
 
   // ---------- ほしいものリスト（2カラムの左の列。いつも開いている） ----------
   // 名前と件数・合計（wishlist.js が入れる）を見出しに出す。スマホは浮かぶボタンから dialog で開く
-  $("gdDrawerLabel").textContent = TEXT.drawer;
-  const $wishPanel = $("gdWish");
+  $("drawerLabel").textContent = TEXT.drawer;
+  const $wishPanel = $("wish");
 
   // ---------- 選択（一覧のカード） ----------
   // ブース・売り場・設備の名前から、一覧のカードを探す（中にブースがある売り場は、その先頭のブース）
   const cardOf = (id) => $(`booth-${D.spots[id]?.booths?.[0] ?? id}`) ?? $(`spot-${id}`);
   // 選んだカードを強調する（#booth-○○ も合わせる）
   function pickCard($card, id) {
-    $list.querySelectorAll(".gm-card.is-picked").forEach((el) => el.classList.remove("is-picked"));
+    $list.querySelectorAll(".card.is-picked").forEach((el) => el.classList.remove("is-picked"));
     $card.classList.add("is-picked");
     if (cardOf(id)) history.replaceState(null, "", `#booth-${id}`);
   }
@@ -206,7 +310,7 @@
     const $card = cardOf(id);
     if (!$card) return;
     if ($card.hidden) resetFilter();
-    L.openCard($card); // 選んで開いたので、しぼり込みを外しても閉じない
+    openCard($card); // 選んで開いたので、しぼり込みを外しても閉じない
     pickCard($card, id);
     $card.scrollIntoView({ behavior: instant ? "auto" : behavior, block: "start" });
     $card.classList.remove("is-flash");
@@ -218,7 +322,7 @@
 
   // ---------- 操作 ----------
   // 売り場のボタン：その売り場にしぼる。一覧はすぐ下なので、スクロールはしない
-  $("gdGuide").addEventListener("click", (ev) => {
+  $("guide").addEventListener("click", (ev) => {
     const b = ev.target.closest("button[data-at]");
     if (!b) return;
     state.at = state.at === b.dataset.at ? "all" : b.dataset.at; // 選んでいる売り場をもう一度押すと外す
@@ -233,22 +337,22 @@
   $list.addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-map]");
     if (el) return toMap(el.dataset.map);
-    const $card = ev.target.closest(".gm-card__head, .gm-official__head")?.parentElement;
+    const $card = ev.target.closest(".card__head, .official__head")?.parentElement;
     if ($card && !$card.open && $card.dataset.no && embedded) tell({ type: "select", id: $card.dataset.no });
   });
   if (embedded) listen({ card: (m) => showCard(m.id) });
 
   // 2カラムの持ち手：カレンダー（app.js）と同じ操作・同じ処理（util.js の splitter）。ドラッグ（ダブルクリックで既定、← → キーでも動く）で左の列の幅（割合）を変え、この端末に覚える。
-  // ドラッグ中はカードの枠だけを幅に合わせ、中身は押した時の幅のまま組み直さない（list.css の .is-frozen）。手を止めたら、その幅で組み直す
+  // ドラッグ中はカードの枠だけを幅に合わせ、中身は押した時の幅のまま組み直さない（goods.css の .is-frozen）。手を止めたら、その幅で組み直す
   {
-    const $cols = $("gdCols");
-    const $main = $("gdMain");
+    const $cols = $("cols");
+    const $main = $("main");
     // 2カラムのタッチ：一覧とほしいものリストを、別々の指で独立してスクロールできるようにする（util.js の touchPan）
     TT_UTIL.touchPan($main, { enabled: () => twoCol.matches });
-    TT_UTIL.touchPan($wishPanel, { scroller: () => $wishPanel.querySelector(".gm-wishlist__body"), enabled: () => twoCol.matches });
+    TT_UTIL.touchPan($wishPanel, { scroller: () => $wishPanel.querySelector(".wishlist__body"), enabled: () => twoCol.matches });
     const freeze = () => {
       if ($main.classList.contains("is-frozen")) return;
-      $main.querySelectorAll(".gm-card").forEach((card) => {
+      $main.querySelectorAll(".card").forEach((card) => {
         const cs = getComputedStyle(card);
         card.style.setProperty("--cw", `${card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}px`);
       });
@@ -257,9 +361,9 @@
     const thaw = () => $main.classList.remove("is-frozen");
     // 左の列（ほしいものリスト）が読める幅の下限は300px、一覧は320px
     const sp = TT_UTIL.splitter({
-      $split: $("gdSplit"),
+      $split: $("split"),
       $main: $cols,
-      cssVar: "--gd-side-w",
+      cssVar: "--side-w",
       key: "sm27-goods-wish-w",
       def: 40,
       minA: 300,

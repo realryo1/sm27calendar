@@ -5,26 +5,26 @@
 html,
 body { height: 100%; overflow: hidden; }
 /* 高さは dvh ではなく innerHeight で決める（--app-h。map.js が入れる。カレンダーと同じ。Android の Chrome は、読み込み直したあと dvh が古い高さのまま残ることがある） */
-.gm {
+.shell{
   height: var(--app-h, 100dvh);
   padding: var(--pad-t) calc(var(--gap) + var(--safe-r)) calc(var(--gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l)); /* 上はカレンダーの .main・枠の縦バーと同じ（base.css） */
 }
-.gm-page { display: flex; flex-direction: column; height: 100%; min-width: 0; min-height: 0; }
+.page { display: flex; flex-direction: column; height: 100%; min-width: 0; min-height: 0; }
 @media (min-width: 641px) {
   /* カレンダーの下に横バーがあるとき（641〜1023px）は、親の枠がすでにバーの上端＋--gapで切れているので--safe-bを重ねない */
-  .is-embed-bar .gm { padding-bottom: var(--gap); }
+  .is-embed-bar .shell{ padding-bottom: var(--gap); }
 }
 @media (min-width: 641px) and (max-height: 500px) {
-  .gm { padding-top: var(--pad-t); padding-bottom: calc(var(--gap) / 2 + var(--safe-b)); }
-  .is-embed-bar .gm { padding-bottom: var(--gap); }
+  .shell{ padding-top: var(--pad-t); padding-bottom: calc(var(--gap) / 2 + var(--safe-b)); }
+  .is-embed-bar .shell{ padding-bottom: var(--gap); }
 }
 
 /* ---------- 会場マップ ---------- */
 /* マップの縦幅は画面の大きさだけで決める（中身の量では変えない。カレンダーの時間割 .board と同じ）。マップは残りの高さに収まる大きさで描く（map.js の sizeMap） */
 /* 会場マップの節。スクロールしない（高さは親の残りで決まり、マップはその中に収まる）。
-   枠（角丸・影）は節が持つ（カレンダーの .board と同じ）。中の .gm-mapbox は枠を持たない。
+   枠（角丸・影）は節が持つ（カレンダーの .board と同じ）。中の .mapbox は枠を持たない。
    中身のレイアウトを外へ広げない（枠の大きさが変わっても、中身は節の中で完結させる） */
-.gm-sec--map {
+.sec--map {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -34,26 +34,26 @@ body { height: 100%; overflow: hidden; }
   contain: layout paint;
   border-radius: 16px;
   background: var(--col-paper);
-  box-shadow: var(--gm-shadow);
+  box-shadow: var(--shadow);
 }
-.gm-sec--map .gm-mapbox { border-radius: 0; box-shadow: none; }
+.sec--map .mapbox { border-radius: 0; box-shadow: none; }
 /* フロアのタブ（ウイングベイ・チ・カ・ホ）：カレンダーの日付バー（.day-nav / .glass-bar）と同じ寸法・高さ・すりガラス */
-.gm-floors {
+.floors {
   flex: none;
   width: 100%;
   height: var(--glass-h);
   margin: 2px 0 0;
 }
-.gm-floors[hidden] { display: none !important; }
-.gm-floors > :not(.glass-glider) { flex: 1 1 0; }
-.gm-floors .glass-glider {
+.floors[hidden] { display: none !important; }
+.floors > :not(.glass-glider) { flex: 1 1 0; }
+.floors .glass-glider {
   bottom: 4px;
   width: calc((100% - 8px) / var(--n, 1));
   transform: translateX(calc(var(--i, 0) * 100%));
 }
-.gm-floors.is-pressed > .glass-glider { scale: 1.06 1.12; }
-.gm-floors.is-dragging > .glass-glider { scale: 1.12 1.22; }
-.gm-floors .gm-tab {
+.floors.is-pressed > .glass-glider { scale: 1.06 1.12; }
+.floors.is-dragging > .glass-glider { scale: 1.12 1.22; }
+.floors .tab {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -67,8 +67,8 @@ body { height: 100%; overflow: hidden; }
   line-height: 1.1;
   background: none;
 }
-.gm-floors .gm-tab span { white-space: nowrap; }
-.gm-floors .gm-tab small {
+.floors .tab span { white-space: nowrap; }
+.floors .tab small {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -77,35 +77,35 @@ body { height: 100%; overflow: hidden; }
   font-weight: 700;
   opacity: .75;
 }
-.gm-floors .gm-tab:hover { background: none; }
-.gm-floors .gm-tab[aria-selected="true"],
-.gm-floors .gm-tab.is-hover { color: var(--col-ink-primary); background: none; }
-.gm-floors.is-dragging .gm-tab[aria-selected="true"]:not(.is-hover) { color: var(--col-ink); }
-.gm-floors .gm-tab:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
-.gm-mapbox {
-  position: relative; /* 下の帯（.gm-maptools）と出典（.gm-credit）を、マップの上に浮かべる */
+.floors .tab:hover { background: none; }
+.floors .tab[aria-selected="true"],
+.floors .tab.is-hover { color: var(--col-ink-primary); background: none; }
+.floors.is-dragging .tab[aria-selected="true"]:not(.is-hover) { color: var(--col-ink); }
+.floors .tab:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
+.mapbox {
+  position: relative; /* 下の帯（.maptools）と出典（.credit）を、マップの上に浮かべる */
   border-radius: 16px;
   background: var(--col-paper);
-  box-shadow: var(--gm-shadow);
+  box-shadow: var(--shadow);
   scroll-margin-top: 8px;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
 }
-.gm-maptools {
+.maptools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
-.gm-zoom { display: flex; flex: none; gap: 4px; margin-left: auto; }
+.zoom { display: flex; flex: none; gap: 4px; margin-left: auto; }
 @media (min-width: 641px) {
   /* 2カラム以上はズームボタン・フロアタブを横1列にまとめる（フロアを切り替えてもボタンとタブの位置を動かさない） */
   /* 幅はタブの数（--n。util.js の glassBar が入れる）に合わせ、1つ140px（「ウイングベイ」が1行に収まる） */
-  .gm-floors { width: min(calc(var(--n, 2) * 140px), 100%); margin: 0; }
+  .floors { width: min(calc(var(--n, 2) * 140px), 100%); margin: 0; }
 }
-:is(.gm-zoom, .gm-osmtools) button {
+:is(.zoom, .osmtools) button {
   min-width: 36px;
   height: 32px;
   padding: 0 10px;
@@ -118,16 +118,16 @@ body { height: 100%; overflow: hidden; }
   background: var(--col-paper);
   cursor: pointer;
 }
-:is(.gm-zoom, .gm-osmtools) button:hover:not(:disabled) { background: var(--col-secondary-lighter); }
-:is(.gm-zoom, .gm-osmtools) button:disabled { opacity: .4; cursor: default; }
+:is(.zoom, .osmtools) button:hover:not(:disabled) { background: var(--col-secondary-lighter); }
+:is(.zoom, .osmtools) button:disabled { opacity: .4; cursor: default; }
 /* 回す・縮小・全体・拡大の4つが、幅320pxでもフロア名の横に収まるように詰める */
 @media (max-width: 360px) {
-  :is(.gm-zoom, .gm-osmtools) { gap: 3px; }
-  :is(.gm-zoom, .gm-osmtools) button { min-width: 32px; padding: 0 7px; }
+  :is(.zoom, .osmtools) { gap: 3px; }
+  :is(.zoom, .osmtools) button { min-width: 32px; padding: 0 7px; }
 }
-/* この枠の中を縦横にスクロールして見る（マップのまわりに余白があるので、拡大率に関係なく動かせる。.gm-pan）。移動（1本指）と拡大縮小・回転（二本指）は map.js が自前で行うので、ブラウザのタッチ操作は止める
+/* この枠の中を縦横にスクロールして見る（マップのまわりに余白があるので、拡大率に関係なく動かせる。.pan）。移動（1本指）と拡大縮小・回転（二本指）は map.js が自前で行うので、ブラウザのタッチ操作は止める
    （ブラウザのスクロールは動き始めの向きで縦か横に固定され、斜めに動かないため） */
-.gm-map {
+.map {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -135,20 +135,20 @@ body { height: 100%; overflow: hidden; }
   overflow: auto;
   touch-action: none;
   border-radius: 12px;
-  background: var(--gm-bg); /* フロアの地の色（データの bg。map.js が入れる。無ければ透明） */
+  background: var(--bg); /* フロアの地の色（データの bg。map.js が入れる。無ければ透明） */
   scrollbar-width: none; /* 動かすのはドラッグ・タッチ・ホイールなので、スクロールバーは出さない */
   -webkit-overflow-scrolling: touch;
 }
-.gm-map::-webkit-scrollbar { display: none; }
+.map::-webkit-scrollbar { display: none; }
 /* 周辺の地図のタブ（map.js の setOsm・fillOsm）：会場マップ・操作のボタンの代わりに、OpenFreeMap の地図（MapLibre GL）を同じ枠に出す。
    地図の重なり（z-index）が枠の外のタブに重ならないよう、枠の中で閉じる（isolation） */
-.gm-osm { display: none; flex: 1; min-height: 0; overflow: hidden; isolation: isolate; border-radius: 12px; font-family: var(--font-base); background: var(--col-paper-muted); }
-.gm-mapbox.is-osm .gm-osm { display: flex; }
-.gm-mapbox.is-osm :is(.gm-map, .gm-zoom) { display: none; }
-.gm-osm__off { margin: auto; padding: 0 16px; font-size: .85rem; font-weight: 700; text-align: center; }
+.osm { display: none; flex: 1; min-height: 0; overflow: hidden; isolation: isolate; border-radius: 12px; font-family: var(--font-base); background: var(--col-paper-muted); }
+.mapbox.is-osm .osm { display: flex; }
+.mapbox.is-osm :is(.map, .zoom) { display: none; }
+.osm__off { margin: auto; padding: 0 16px; font-size: .85rem; font-weight: 700; text-align: center; }
 /* ピン：カレンダーの会場の記号を、ブランドのグラデーションのしずく形に白抜きで。名前は右に吹き出し */
-.gm-pin { display: grid; place-items: center; width: 28px; height: 28px; contain: layout style; }
-.gm-pin span {
+.pin { display: grid; place-items: center; width: 28px; height: 28px; contain: layout style; }
+.pin span {
   display: grid;
   place-items: center;
   width: 28px;
@@ -162,8 +162,8 @@ body { height: 100%; overflow: hidden; }
   background: linear-gradient(135deg, var(--c-base-light), var(--c-base)); /* カレンダーの列色（.theme-○○。ライトと共通） */
   box-shadow: 0 2px 6px var(--col-shadow-strong);
 }
-.gm-pin b { font-weight: 400; line-height: 1; rotate: 45deg; } /* しずく形を回した分を戻して、文字は立てる */
-.gm-osm .gm-pin__label {
+.pin b { font-weight: 400; line-height: 1; rotate: 45deg; } /* しずく形を回した分を戻して、文字は立てる */
+.osm .pin__label {
   position: absolute;
   left: 100%;
   top: 50%;
@@ -181,8 +181,8 @@ body { height: 100%; overflow: hidden; }
   box-shadow: 0 1px 4px rgb(79 69 143 / .3);
 }
 /* 雪ミク電車の現在位置：動く点なので、ピンではなく丸。ラベルは右 */
-.gm-train { width: 26px; height: 26px; contain: layout style; }
-.gm-train span {
+.train { width: 26px; height: 26px; contain: layout style; }
+.train span {
   display: grid;
   place-items: center;
   width: 26px;
@@ -194,8 +194,8 @@ body { height: 100%; overflow: hidden; }
   box-shadow: 0 2px 6px var(--col-shadow-strong);
 }
 /* 進行方向の▲：丸のまわりを回す（map.js が rotate を入れる。北が上） */
-.gm-train__dir { position: absolute; inset: -9px; pointer-events: none; }
-.gm-train__dir::before {
+.train__dir { position: absolute; inset: -9px; pointer-events: none; }
+.train__dir::before {
   content: "";
   position: absolute;
   top: 0;
@@ -207,26 +207,26 @@ body { height: 100%; overflow: hidden; }
   filter: drop-shadow(0 0 1px var(--col-paper));
 }
 /* 運行していないとき（お休み中）：▲は出さず、丸を灰色にする */
-.gm-train.is-rest .gm-train__dir { display: none; }
-.gm-train.is-rest span { background: var(--col-ink-secondary, #8b8aa0); }
-.gm-osm .gm-train__label { color: var(--c-dark, var(--col-ink-primary)); }
+.train.is-rest .train__dir { display: none; }
+.train.is-rest span { background: var(--col-ink-secondary, #8b8aa0); }
+.osm .train__label { color: var(--c-dark, var(--col-ink-primary)); }
 /* 地図の保存の設定（offline.js）。開くボタンはマップの下の帯（会場マップの拡大・縮小ボタンの場所・同じ形）に、周辺の地図のタブのときだけ出す。
-   dialog の見た目はほしいものリストのウィンドウ（../goods/list.css の .gm-wishlist）に寄せる */
-.gm-osmtools { display: none; flex: none; gap: 4px; margin-left: auto; }
-.gm-mapbox.is-osm .gm-osmtools:not([hidden]) { display: flex; }
-/* 現在地を追っているあいだは、押した色（.gm-chip と同じグラデーション） */
-.gm-osmtools button[aria-pressed="true"] { border-color: transparent; color: var(--col-on-accent); background: var(--brand-gradient) border-box; }
+   dialog の見た目はほしいものリストのウィンドウ（../goods/wishlist.css の .wishlist）に寄せる */
+.osmtools { display: none; flex: none; gap: 4px; margin-left: auto; }
+.mapbox.is-osm .osmtools:not([hidden]) { display: flex; }
+/* 現在地を追っているあいだは、押した色（.chip と同じグラデーション） */
+.osmtools button[aria-pressed="true"] { border-color: transparent; color: var(--col-on-accent); background: var(--brand-gradient) border-box; }
 /* MapLibre の現在地のボタンは隠す（帯の「現在地」から動かす）。出典は左上に畳んで置く（map.js）。スマホの全画面ではパンチホール・ノッチを避ける */
-.gm-osm .maplibregl-ctrl-top-right { display: none; }
+.osm .maplibregl-ctrl-top-right { display: none; }
 @media (max-width: 640px) {
-  .gm-osm .maplibregl-ctrl-top-left { top: var(--safe-t); left: var(--safe-l); } /* 2カラム以上はマップの枠がすでに安全な余白の内側にある */
+  .osm .maplibregl-ctrl-top-left { top: var(--safe-t); left: var(--safe-l); } /* 2カラム以上はマップの枠がすでに安全な余白の内側にある */
 }
-.gm-osmtools .gm-osmtools__save { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px 0 9px; }
-.gm-osmtools__save svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.osmtools .osmtools__save { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px 0 9px; }
+.osmtools__save svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 641px) {
-  .gm-mapbox.is-osm .gm-osmtools:not([hidden]) ~ .gm-floors { margin-left: 0; } /* ボタンとタブを右端に並べる */
+  .mapbox.is-osm .osmtools:not([hidden]) ~ .floors { margin-left: 0; } /* ボタンとタブを右端に並べる */
 }
-.gm-mapset {
+.mapset {
   width: min(440px, calc(100vw - 32px));
   padding: 0;
   border: none;
@@ -235,81 +235,81 @@ body { height: 100%; overflow: hidden; }
   background: var(--col-paper);
   box-shadow: 0 12px 40px var(--col-shadow-strong);
 }
-.gm-mapset:focus { outline: none; }
-.gm-mapset::backdrop { background: var(--col-backdrop); }
-.gm-mapset__head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--col-border); }
-.gm-mapset__title { flex: 1; margin: 0; font-size: 1.1rem; font-weight: 900; }
-.gm-mapset__close { width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--col-secondary-lighter); cursor: pointer; }
-.gm-mapset__close::before { content: ""; display: block; width: 14px; height: 14px; margin: auto; background: var(--col-ink); -webkit-mask: var(--gm-close) no-repeat center / contain; mask: var(--gm-close) no-repeat center / contain; }
-.gm-mapset__body { display: grid; gap: 16px; padding: 14px 16px; }
-.gm-mapset__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: .86rem; font-weight: 900; }
-.gm-mapset__row .gm-chip { min-width: 4.5em; }
-.gm-mapset__dl { display: grid; gap: 6px; }
-.gm-mapset__saved { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-size: .86rem; font-weight: 900; }
-.gm-mapset__saved b { font-variant-numeric: tabular-nums; color: var(--col-primary-dark); }
+.mapset:focus { outline: none; }
+.mapset::backdrop { background: var(--col-backdrop); }
+.mapset__head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--col-border); }
+.mapset__title { flex: 1; margin: 0; font-size: 1.1rem; font-weight: 900; }
+.mapset__close { width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--col-secondary-lighter); cursor: pointer; }
+.mapset__close::before { content: ""; display: block; width: 14px; height: 14px; margin: auto; background: var(--col-ink); -webkit-mask: var(--close) no-repeat center / contain; mask: var(--close) no-repeat center / contain; }
+.mapset__body { display: grid; gap: 16px; padding: 14px 16px; }
+.mapset__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: .86rem; font-weight: 900; }
+.mapset__row .chip { min-width: 4.5em; }
+.mapset__dl { display: grid; gap: 6px; }
+.mapset__saved { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-size: .86rem; font-weight: 900; }
+.mapset__saved b { font-variant-numeric: tabular-nums; color: var(--col-primary-dark); }
 /* 保存の内訳の棒（左から ダウンロード・自動保存・古い版。残りの地の色が未保存）と、その下の色の見本と枚数 */
-.gm-mapset { --k-dl: #DD67E2; --k-auto: #9185DE; --k-old: #ffc567; --k-none: var(--col-secondary-lighter); }
-.gm-mapset__bar { display: flex; height: 10px; overflow: hidden; border-radius: 999px; background: var(--k-none); }
-.gm-mapset__bar i { height: 100%; transition: width .2s; }
-.gm-mapset__bar i + i { box-shadow: inset 1px 0 var(--col-paper); } /* 色の境に白い細線 */
-.gm-mapset__bar.is-busy { animation: gm-mapset-busy 1.2s ease-in-out infinite alternate; }
-@keyframes gm-mapset-busy { to { opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .gm-mapset__bar.is-busy { animation: none; } }
-.gm-mapset .is-dl { --k: var(--k-dl); }
-.gm-mapset .is-auto { --k: var(--k-auto); }
-.gm-mapset .is-old { --k: var(--k-old); }
-.gm-mapset .is-none { --k: var(--k-none); }
-.gm-mapset__bar i { background: var(--k); }
-.gm-mapset__legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: .75rem; font-weight: 700; }
-.gm-mapset__legend li { display: flex; align-items: center; gap: 5px; }
-.gm-mapset__legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
-.gm-mapset__legend .is-none i { box-shadow: inset 0 0 0 1px var(--col-secondary-light); }
-.gm-mapset__legend b { font-variant-numeric: tabular-nums; }
-.gm-mapset__err { margin: 0; font-size: .75rem; font-weight: 700; color: var(--col-primary-dark); }
-.gm-mapset__dates { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: .8rem; }
-.gm-mapset__dates dt { font-weight: 900; color: var(--col-secondary-dark); }
-.gm-mapset__dates dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.gm-mapset__ok { margin: 0; font-size: .75rem; font-weight: 700; color: var(--col-secondary-dark); }
-.gm-mapset__note { margin: 0; font-size: .72rem; line-height: 1.6; white-space: pre-line; color: var(--col-secondary-dark); } /* 文の改行（\n）で改行する */
-.gm-mapset__actions { display: flex; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--col-border); }
-.gm-mapset__actions button { height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 900; cursor: pointer; }
-.gm-mapset__actions button:disabled { opacity: .4; cursor: default; }
-.gm-mapset__clear { border: 2px solid var(--col-secondary-light); color: var(--col-ink); background: var(--col-paper); }
-.gm-mapset__main { flex: 1; border: none; color: var(--col-on-accent); background: var(--brand-gradient); }
+.mapset { --k-dl: #DD67E2; --k-auto: #9185DE; --k-old: #ffc567; --k-none: var(--col-secondary-lighter); }
+.mapset__bar { display: flex; height: 10px; overflow: hidden; border-radius: 999px; background: var(--k-none); }
+.mapset__bar i { height: 100%; transition: width .2s; }
+.mapset__bar i + i { box-shadow: inset 1px 0 var(--col-paper); } /* 色の境に白い細線 */
+.mapset__bar.is-busy { animation: mapset-busy 1.2s ease-in-out infinite alternate; }
+@keyframes mapset-busy { to { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .mapset__bar.is-busy { animation: none; } }
+.mapset .is-dl { --k: var(--k-dl); }
+.mapset .is-auto { --k: var(--k-auto); }
+.mapset .is-old { --k: var(--k-old); }
+.mapset .is-none { --k: var(--k-none); }
+.mapset__bar i { background: var(--k); }
+.mapset__legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: .75rem; font-weight: 700; }
+.mapset__legend li { display: flex; align-items: center; gap: 5px; }
+.mapset__legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
+.mapset__legend .is-none i { box-shadow: inset 0 0 0 1px var(--col-secondary-light); }
+.mapset__legend b { font-variant-numeric: tabular-nums; }
+.mapset__err { margin: 0; font-size: .75rem; font-weight: 700; color: var(--col-primary-dark); }
+.mapset__dates { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: .8rem; }
+.mapset__dates dt { font-weight: 900; color: var(--col-secondary-dark); }
+.mapset__dates dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.mapset__ok { margin: 0; font-size: .75rem; font-weight: 700; color: var(--col-secondary-dark); }
+.mapset__note { margin: 0; font-size: .72rem; line-height: 1.6; white-space: pre-line; color: var(--col-secondary-dark); } /* 文の改行（\n）で改行する */
+.mapset__actions { display: flex; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--col-border); }
+.mapset__actions button { height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 900; cursor: pointer; }
+.mapset__actions button:disabled { opacity: .4; cursor: default; }
+.mapset__clear { border: 2px solid var(--col-secondary-light); color: var(--col-ink); background: var(--col-paper); }
+.mapset__main { flex: 1; border: none; color: var(--col-on-accent); background: var(--brand-gradient); }
 @media (max-width: 640px) {
   /* スマホは幅いっぱいで上下のまん中（ほしいものリストと同じ） */
-  .gm-mapset { width: 100%; max-width: none; margin: auto 0; padding-bottom: var(--safe-b); border-radius: 0; }
-  .is-embed .gm-mapset { bottom: var(--embed-nav-h, 0px); padding-bottom: 0; }
-  .gm-mapset__actions button { padding: 0 12px; font-size: .86rem; }
+  .mapset { width: 100%; max-width: none; margin: auto 0; padding-bottom: var(--safe-b); border-radius: 0; }
+  .is-embed .mapset { bottom: var(--embed-nav-h, 0px); padding-bottom: 0; }
+  .mapset__actions button { padding: 0 12px; font-size: .86rem; }
 }
 @media (min-width: 641px) {
-  .gm-mapbox.is-osm .gm-floors { margin-left: auto; } /* ボタンが無くても、タブは右端のまま */
+  .mapbox.is-osm .floors { margin-left: auto; } /* ボタンが無くても、タブは右端のまま */
 }
 /* 周辺の地図も会場マップも枠いっぱい（PC・タブレットは白い枠の端まで、スマホは画面の上の端からカレンダーの下のバーの裏まで）に広げ、
    下の帯（ボタンとタブ）はその上に浮かべる（帯の位置は枠の内側の余白の上。スマホは下のバー・ホームバーの上）。
-   帯のすき間は地図・マップを動かせるよう、押せるのはボタンとタブだけ。角は枠（.gm-sec--map）が丸めて切る。
-   会場マップは、帯・下のバー・安全域で隠れる分を .gm-map の padding にとり、1倍（全体）はその内側に収める（map.js の readPad。
-   帯の高さ --gm-tools-h は map.js が測って入れる） */
-.gm-mapbox,
-.is-embed .gm-mapbox { --tools-b: 12px; padding: 0; } /* --tools-b：帯の下の端の高さ */
-.gm-mapbox .gm-osm,
-.gm-mapbox .gm-map { border-radius: 0; }
-.gm-maptools { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: var(--tools-b); margin: 0; pointer-events: none; }
-.gm-maptools > * { pointer-events: auto; }
-.gm-map { padding: 10px 10px calc(var(--tools-b) + var(--gm-tools-h, 0px) + 10px); }
+   帯のすき間は地図・マップを動かせるよう、押せるのはボタンとタブだけ。角は枠（.sec--map）が丸めて切る。
+   会場マップは、帯・下のバー・安全域で隠れる分を .map の padding にとり、1倍（全体）はその内側に収める（map.js の readPad。
+   帯の高さ --tools-h は map.js が測って入れる） */
+.mapbox,
+.is-embed .mapbox { --tools-b: 12px; padding: 0; } /* --tools-b：帯の下の端の高さ */
+.mapbox .osm,
+.mapbox .map { border-radius: 0; }
+.maptools { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: var(--tools-b); margin: 0; pointer-events: none; }
+.maptools > * { pointer-events: auto; }
+.map { padding: 10px 10px calc(var(--tools-b) + var(--tools-h, 0px) + 10px); }
 @media (max-width: 640px) {
-  .gm-mapbox { --tools-b: calc(10px + var(--safe-b)); }
-  .is-embed .gm-mapbox { --tools-b: max(10px, var(--embed-nav-h, 0px)); }
-  .gm-maptools { left: var(--safe-l); right: var(--safe-r); bottom: var(--tools-b); }
-  .gm-map { padding: var(--safe-t) var(--safe-r) calc(var(--tools-b) + var(--gm-tools-h, 0px) + 10px) var(--safe-l); }
+  .mapbox { --tools-b: calc(10px + var(--safe-b)); }
+  .is-embed .mapbox { --tools-b: max(10px, var(--embed-nav-h, 0px)); }
+  .maptools { left: var(--safe-l); right: var(--safe-r); bottom: var(--tools-b); }
+  .map { padding: var(--safe-t) var(--safe-r) calc(var(--tools-b) + var(--tools-h, 0px) + 10px) var(--safe-l); }
 }
 /* マウスでは押したまま動かして移動できるので、手の形にする（ブースや売り場の上は指の形のまま） */
 @media (hover: hover) and (pointer: fine) {
-  .gm-map { cursor: grab; }
-  .gm-map.is-dragging,
-  .gm-map.is-dragging * { cursor: grabbing; }
+  .map { cursor: grab; }
+  .map.is-dragging,
+  .map.is-dragging * { cursor: grabbing; }
 }
-.gm-map svg {
+.map svg {
   display: block;
   flex: none;
   margin: auto;
@@ -319,99 +319,99 @@ body { height: 100%; overflow: hidden; }
   -webkit-tap-highlight-color: transparent;
 }
 @media (max-width: 640px) {
-  /* スマホは画面端までマップを広げる。安全域とカレンダーの下のバー（../assets/js/embed.jsの--embed-nav-h）は、帯の位置と .gm-map の padding で避ける（上の「枠いっぱい」） */
+  /* スマホは画面端までマップを広げる。安全域とカレンダーの下のバー（../assets/js/embed.jsの--embed-nav-h）は、帯の位置と .map の padding で避ける（上の「枠いっぱい」） */
   .is-embed body { padding-bottom: 0; }
-  .gm { padding: 0; }
-  .gm-sec--map { margin: 0; border-radius: 0; box-shadow: none; }
-  .gm-mapbox { border-radius: 0; }
-  .gm-maptools { gap: 6px 8px; padding: 0 var(--gap); }
+  .shell{ padding: 0; }
+  .sec--map { margin: 0; border-radius: 0; box-shadow: none; }
+  .mapbox { border-radius: 0; }
+  .maptools { gap: 6px 8px; padding: 0 var(--gap); }
 }
 
 /* マップの中身（色はカレンダーの配色。床や壁は描かず、淡い下地に売り場とブースを置く） */
-.gm-svg { font-family: var(--font-base); }
-.gm-svg__base { fill: #f9f8ff; } /* マップの地の色。フロアのデータの bg があればそれ（map.js） */
-.gm-svg__stripe-bg { fill: var(--col-secondary-lighter); }
-.gm-svg__stripe { fill: #ddd6ff; }
-.gm-svg__hatch-bg { fill: #f6f4ff; }
-.gm-svg__hatch { fill: #e3defa; }
-.gm-svg__picked-a { stop-color: #9185de; }
-.gm-svg__picked-b { stop-color: #e9a1eb; }
-.gm-svg__picked-orange-a { stop-color: #d08100; } /* 配布・特典だけのブース（.theme-orange）を選んだときは、ブースの色のグラデーション */
-.gm-svg__picked-orange-b { stop-color: #f2b13f; }
-.gm-area rect { stroke-width: 2; transition: stroke .15s, opacity .15s; }
-.gm-area text { font-weight: 700; fill: var(--col-ink); text-anchor: middle; pointer-events: none; }
-.gm-area--exhibit rect { fill: url(#gmStripe); stroke: var(--col-secondary-light); }
-.gm-area--void rect { fill: url(#gmHatch); stroke: none; }
-.gm-area--exhibit text,
-.gm-area--void text { font-weight: 900; fill: var(--col-secondary-dark); stroke: var(--col-paper); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
-.gm-area--facility rect { fill: var(--col-paper-muted); stroke: #dcd7f3; }
+.svg { font-family: var(--font-base); }
+.svg__base { fill: #f9f8ff; } /* マップの地の色。フロアのデータの bg があればそれ（map.js） */
+.svg__stripe-bg { fill: var(--col-secondary-lighter); }
+.svg__stripe { fill: #ddd6ff; }
+.svg__hatch-bg { fill: #f6f4ff; }
+.svg__hatch { fill: #e3defa; }
+.svg__picked-a { stop-color: #9185de; }
+.svg__picked-b { stop-color: #e9a1eb; }
+.svg__picked-orange-a { stop-color: #d08100; } /* 配布・特典だけのブース（.theme-orange）を選んだときは、ブースの色のグラデーション */
+.svg__picked-orange-b { stop-color: #f2b13f; }
+.area rect { stroke-width: 2; transition: stroke .15s, opacity .15s; }
+.area text { font-weight: 700; fill: var(--col-ink); text-anchor: middle; pointer-events: none; }
+.area--exhibit rect { fill: url(#stripe); stroke: var(--col-secondary-light); }
+.area--void rect { fill: url(#hatch); stroke: none; }
+.area--exhibit text,
+.area--void text { font-weight: 900; fill: var(--col-secondary-dark); stroke: var(--col-paper); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+.area--facility rect { fill: var(--col-paper-muted); stroke: #dcd7f3; }
 /* ワークショップと、チ・カ・ホのマルシェ（オレンジ） */
-.gm-area--workshop rect,
-.gm-area--marche rect { fill: #fff4dc; stroke: var(--col-link-light); }
-.gm-area--workshop text,
-.gm-area--marche text { fill: #8f5900; }
-/* 物販（マーケット。ピンク。tools/goodsmap-editor.html の .k-market と同じ色） */
-.gm-area--market rect { fill: #fde3f3; stroke: #dd67e2; }
-.gm-area--market text { fill: #873890; }
-.gm-area--marche rect { stroke-width: 2.5; }
-.gm-area--marche text { font-weight: 900; }
+.area--workshop rect,
+.area--marche rect { fill: #fff4dc; stroke: var(--col-link-light); }
+.area--workshop text,
+.area--marche text { fill: #8f5900; }
+/* 物販（マーケット。ピンク。tools/map-editor.html の .k-market と同じ色） */
+.area--market rect { fill: #fde3f3; stroke: #dd67e2; }
+.area--market text { fill: #873890; }
+.area--marche rect { stroke-width: 2.5; }
+.area--marche text { font-weight: 900; }
 /* ガチャコーナーと、チ・カ・ホのグッズ販売・展示など（ピンク） */
-.gm-area--gacha rect,
-.gm-area--goods rect { fill: #fcecfd; stroke: #DD67E2; stroke-width: 2.5; }
-.gm-area--gacha text,
-.gm-area--goods text { font-weight: 900; fill: #873890; }
-.gm-area--official rect { fill: #f8f4d8; stroke: #b5a43a; stroke-width: 3; }
-.gm-area--official text { font-weight: 900; fill: var(--col-gold-dark); letter-spacing: .1em; }
-.gm-area--shop rect { fill: #ecebf7; stroke: var(--col-secondary); }
+.area--gacha rect,
+.area--goods rect { fill: #fcecfd; stroke: #DD67E2; stroke-width: 2.5; }
+.area--gacha text,
+.area--goods text { font-weight: 900; fill: #873890; }
+.area--official rect { fill: #f8f4d8; stroke: #b5a43a; stroke-width: 3; }
+.area--official text { font-weight: 900; fill: var(--col-gold-dark); letter-spacing: .1em; }
+.area--shop rect { fill: #ecebf7; stroke: var(--col-secondary); }
 /* 店舗の区画（イベントの区画が決まる前の外構の略図。番号だけ薄く描く）と、番街の見出しの帯 */
-.gm-area--store rect { fill: var(--col-paper); stroke: #e4e0f5; }
-.gm-area--store text { font-weight: 500; fill: var(--col-secondary); }
-.gm-area--street rect { fill: #ecebf7; stroke: none; }
-.gm-area--street text { font-weight: 900; letter-spacing: .3em; fill: var(--col-secondary-dark); }
-.gm-area--entrance rect { fill: var(--col-paper); stroke: var(--col-ink-primary); stroke-dasharray: 6 4; }
-.gm-area--entrance text { font-weight: 900; fill: var(--col-ink-primary); }
+.area--store rect { fill: var(--col-paper); stroke: #e4e0f5; }
+.area--store text { font-weight: 500; fill: var(--col-secondary); }
+.area--street rect { fill: #ecebf7; stroke: none; }
+.area--street text { font-weight: 900; letter-spacing: .3em; fill: var(--col-secondary-dark); }
+.area--entrance rect { fill: var(--col-paper); stroke: var(--col-ink-primary); stroke-dasharray: 6 4; }
+.area--entrance text { font-weight: 900; fill: var(--col-ink-primary); }
 /* 文字だけ（枠も地も無い。文字の色はデータの color で変えられる） */
-.gm-area--text rect { fill: none; stroke: none; }
+.area--text rect { fill: none; stroke: none; }
 /* 壁（データの lines）。押せない */
-.gm-line { fill: none; stroke: #b8b4d6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.gm-line--accent { stroke: #f4a6c8; }
+.line { fill: none; stroke: #b8b4d6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.line--accent { stroke: #f4a6c8; }
 /* 画像（データの images）。押せない（下の売り場を押せるように） */
-.gm-image { pointer-events: none; }.gm-area.is-link { cursor: pointer; }
-.gm-area.is-link:hover rect { stroke: var(--col-ink-primary); }
-.gm-area.is-picked rect { stroke: var(--col-ink-primary); stroke-width: 4; }
+.image { pointer-events: none; }.area.is-link { cursor: pointer; }
+.area.is-link:hover rect { stroke: var(--col-ink-primary); }
+.area.is-picked rect { stroke: var(--col-ink-primary); stroke-width: 4; }
 /* ブース：色は種類ごと（.theme-○○ の --c 系）。選んだブースはブランドのグラデーションで塗る（配布・特典だけのブースはオレンジのグラデーション） */
-.gm-tile { cursor: pointer; }
-.gm-tile rect { fill: var(--c-tint); stroke: var(--c); stroke-width: 2.5; transition: fill .15s, stroke .15s, opacity .15s; }
-.gm-tile text { font-family: var(--font-display); fill: var(--c-dark); text-anchor: middle; pointer-events: none; }
+.tile { cursor: pointer; }
+.tile rect { fill: var(--c-tint); stroke: var(--c); stroke-width: 2.5; transition: fill .15s, stroke .15s, opacity .15s; }
+.tile text { font-family: var(--font-display); fill: var(--c-dark); text-anchor: middle; pointer-events: none; }
 /* ブース名が出る拡大率では、通路を狭めて大きくした四角に入れ替える（map.js の grownOf）。番号だけのあいだは元の大きさ */
-.gm-tile__big,
-.gm-map:is(.is-named, .is-detail) .gm-tile__box { display: none; }
-.gm-map:is(.is-named, .is-detail) .gm-tile__big { display: inline; }
-.gm-tile:not(.is-bare):hover rect { fill: var(--col-paper); }
-.gm-tile.is-bare { cursor: inherit; } /* 一覧に無いブースは押せない（map.js の tile） */
-.gm-tile.is-picked rect { fill: url(#gmPicked); stroke: var(--col-on-accent); stroke-width: 3; }
-.gm-tile.is-picked text { fill: var(--col-on-accent); }
-.gm-tile.is-picked { filter: drop-shadow(0 3px 5px rgb(135 56 144 / .45)); }
-.gm-tile.is-picked:where(.theme-orange) rect { fill: url(#gmPickedOrange); }
-.gm-tile.is-picked:where(.theme-orange) { filter: drop-shadow(0 3px 5px rgb(143 89 0 / .45)); }
-.gm-tile:focus,
-.gm-area:focus { outline: none; }
-.gm-tile:focus-visible rect,
-.gm-area:focus-visible rect { stroke: var(--col-link); stroke-width: 4; }
-/* マップの絵と、拡大したときのブースの中身を重ねる板（.gm-plate）と、それを載せる台（.gm-canvas）。
+.tile__big,
+.map:is(.is-named, .is-detail) .tile__box { display: none; }
+.map:is(.is-named, .is-detail) .tile__big { display: inline; }
+.tile:not(.is-bare):hover rect { fill: var(--col-paper); }
+.tile.is-bare { cursor: inherit; } /* 一覧に無いブースは押せない（map.js の tile） */
+.tile.is-picked rect { fill: url(#picked); stroke: var(--col-on-accent); stroke-width: 3; }
+.tile.is-picked text { fill: var(--col-on-accent); }
+.tile.is-picked { filter: drop-shadow(0 3px 5px rgb(135 56 144 / .45)); }
+.tile.is-picked:where(.theme-orange) rect { fill: url(#pickedOrange); }
+.tile.is-picked:where(.theme-orange) { filter: drop-shadow(0 3px 5px rgb(143 89 0 / .45)); }
+.tile:focus,
+.area:focus { outline: none; }
+.tile:focus-visible rect,
+.area:focus-visible rect { stroke: var(--col-link); stroke-width: 4; }
+/* マップの絵と、拡大したときのブースの中身を重ねる板（.plate）と、それを載せる台（.canvas）。
    二本指で回した角度のうち、90度ずつの分はデータを回して描き、残り（±45度まで）は板を傾ける。台は傾けた板がちょうど収まる大きさ（スクロールの範囲）で、板はそのまん中。
    大きさと傾きは map.js の sizeMap が入れる。--u はマップの1単位の画面での px */
-/* .gm-pan は台のまわりに余白をとったスクロールの範囲（拡大率に関係なくマップを動かせるように。大きさと台の位置は sizeMap） */
-.gm-pan { position: relative; flex: none; }
-.gm-canvas { position: absolute; }
-.gm-plate { position: absolute; }
+/* .pan は台のまわりに余白をとったスクロールの範囲（拡大率に関係なくマップを動かせるように。大きさと台の位置は sizeMap） */
+.pan { position: relative; flex: none; }
+.canvas { position: absolute; }
+.plate { position: absolute; }
 /* 二本指で動かしているあいだは、板を一枚の絵として GPU で回し・拡大する（描き直さない。拡大した分は指を離すまで少しぼやける） */
-.gm-map.is-pinching .gm-plate { will-change: transform; }
-.gm-plate svg { display: block; width: 100%; height: 100%; }
-.gm-minis { position: absolute; inset: 0; pointer-events: none; }
+.map.is-pinching .plate { will-change: transform; }
+.plate svg { display: block; width: 100%; height: 100%; }
+.minis { position: absolute; inset: 0; pointer-events: none; }
 /* ブースの配置が未発表のフロア（データの pending）：絵をぼかし、まん中に「準備中」（傾けない） */
-.gm-canvas.is-pending .gm-svg { filter: blur(3px); }
-.gm-pending {
+.canvas.is-pending .svg { filter: blur(3px); }
+.pending {
   position: absolute;
   inset: 0;
   width: fit-content;
@@ -423,17 +423,17 @@ body { height: 100%; overflow: hidden; }
   font-weight: 900;
   color: var(--col-ink-primary);
   background: rgb(255 255 255 / .85);
-  box-shadow: var(--gm-shadow);
+  box-shadow: var(--shadow);
   pointer-events: none;
 }
 /* マップを回すあいだ（map.js の turnMap）：文字を消して絵だけを回し、描き直したら文字をふわっと出す。回す時間は TURN と合わせる */
-.gm-canvas { transition: transform .375s cubic-bezier(.22, 1, .36, 1); } /* easeOutQuint */
-.gm-svg text,
-.gm-minis { transition: opacity .2s; }
-.gm-map.is-turning .gm-svg text,
-.gm-map.is-turning .gm-minis { opacity: 0; transition: none; }
+.canvas { transition: transform .375s cubic-bezier(.22, 1, .36, 1); } /* easeOutQuint */
+.svg text,
+.minis { transition: opacity .2s; }
+.map.is-turning .svg text,
+.map.is-turning .minis { opacity: 0; transition: none; }
 /* 中くらいの拡大で、ブースの上に出す番号とブース名（map.js の labelsHtml・NAMED）。押せるのは下のブースの絵 */
-.gm-label {
+.label {
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -450,10 +450,10 @@ body { height: 100%; overflow: hidden; }
   content-visibility: hidden; /* 見えないあいだは中身を組まない（拡大のたびに --u が変わっても、全部のブースの文字を組み直さない） */
   transition: opacity .2s, visibility .2s, content-visibility .2s allow-discrete;
 }
-.gm-map.is-named .gm-label { opacity: 1; visibility: visible; content-visibility: visible; }
-.gm-label.is-picked { color: var(--col-on-accent); } /* 選んだブースはグラデーションで塗るので白抜き */
-.gm-label__no { font-family: var(--font-display); font-weight: 400; font-size: calc(var(--u) * var(--th) * .34px); line-height: 1; }
-.gm-label__name {
+.map.is-named .label { opacity: 1; visibility: visible; content-visibility: visible; }
+.label.is-picked { color: var(--col-on-accent); } /* 選んだブースはグラデーションで塗るので白抜き */
+.label__no { font-family: var(--font-display); font-weight: 400; font-size: calc(var(--u) * var(--th) * .34px); line-height: 1; }
+.label__name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -468,7 +468,7 @@ body { height: 100%; overflow: hidden; }
 
 /* 拡大したときにブースの上に出る中身（一覧のカードを縮めたもの）。枠はブースと同じ大きさで、マップと一緒に大きくなる。
    文字も四角と一緒に大きくなり、四角の中に最大4品を表示する */
-.gm-mini {
+.mini {
   position: absolute;
   overflow: hidden;
   padding: .35em .5em;
@@ -487,16 +487,16 @@ body { height: 100%; overflow: hidden; }
   -webkit-user-select: none;
   user-select: none;
 }
-.gm-map.is-detail .gm-mini { opacity: 1; visibility: visible; content-visibility: visible; pointer-events: auto; }
+.map.is-detail .mini { opacity: 1; visibility: visible; content-visibility: visible; pointer-events: auto; }
 /* 中身が出ているあいだは、下のブースの絵（拡大されて太くなった枠線がはみ出す）を消す。押す・Tab で選ぶのはそのまま */
-.gm-tile,
-.gm-area.has-booths { transition: opacity .2s; }
-.gm-map.is-named .gm-tile:not(.is-bare) text,
-.gm-map.is-detail .gm-tile:not(.is-bare),
-.gm-map.is-detail .gm-area.has-booths { opacity: 0; }
-.gm-mini.is-picked { box-shadow: 0 0 0 3px var(--col-ink-primary), 0 4px 12px rgb(135 56 144 / .35); }
+.tile,
+.area.has-booths { transition: opacity .2s; }
+.map.is-named .tile:not(.is-bare) text,
+.map.is-detail .tile:not(.is-bare),
+.map.is-detail .area.has-booths { opacity: 0; }
+.mini.is-picked { box-shadow: 0 0 0 3px var(--col-ink-primary), 0 4px 12px rgb(135 56 144 / .35); }
 /* 見出し：番号とブース名を大きく。長いブース名は、四角の幅に収まるよう文字を小さくする（--hk。map.js の headK） */
-.gm-mini__head {
+.mini__head {
   display: flex;
   align-items: baseline;
   gap: .3em;
@@ -509,28 +509,28 @@ body { height: 100%; overflow: hidden; }
   overflow: hidden;
   white-space: nowrap;
 }
-.gm-mini__no { flex: none; font-family: var(--font-display); font-weight: 400; color: var(--c); }
-.gm-mini__name { min-width: 0; overflow: hidden; }
-.gm-mini__items { margin: 0; padding: 0; list-style: none; }
+.mini__no { flex: none; font-family: var(--font-display); font-weight: 400; color: var(--c); }
+.mini__name { min-width: 0; overflow: hidden; }
+.mini__items { margin: 0; padding: 0; list-style: none; }
 /* 品名の下の行に価格 */
-.gm-mini__items li {
+.mini__items li {
   padding: .15em 0;
   border-top: 1px dashed var(--col-border-dashed);
   font-weight: 700;
 }
-.gm-mini__items li span { display: block; overflow: hidden; white-space: nowrap; }
-.gm-mini__items li b { display: block; font-family: var(--font-display); font-weight: 400; color: var(--c-dark); }
-.gm-mini__items li.theme-violet,
-.gm-mini__items li.theme-orange { color: var(--c-dark); font-weight: 500; }
+.mini__items li span { display: block; overflow: hidden; white-space: nowrap; }
+.mini__items li b { display: block; font-family: var(--font-display); font-weight: 400; color: var(--c-dark); }
+.mini__items li.theme-violet,
+.mini__items li.theme-orange { color: var(--c-dark); font-weight: 500; }
 
 /* しぼり込み中は、当たらなかったブースと売り場を薄くする */
-.gm-map.is-filtering .gm-mini:not(.is-hit),
-.gm-map.is-filtering .gm-label:not(.is-hit),
-.gm-map.is-filtering .gm-tile:not(.is-hit),
-.gm-map.is-filtering .gm-area.is-link:not(.is-hit) { opacity: .28; }
+.map.is-filtering .mini:not(.is-hit),
+.map.is-filtering .label:not(.is-hit),
+.map.is-filtering .tile:not(.is-hit),
+.map.is-filtering .area.is-link:not(.is-hit) { opacity: .28; }
 
 /* 画像の出典（images の credit）：マップの左上に「i」だけに畳んで置き、押すと開く（周辺の地図の MapLibre の出典と同じ形・場所） */
-.gm-credit {
+.credit {
   position: absolute;
   z-index: 2;
   top: 20px;
@@ -541,9 +541,9 @@ body { height: 100%; overflow: hidden; }
   font-size: .72rem;
   line-height: 1.4;
 }
-.gm-credit[hidden],
-.gm-mapbox.is-osm .gm-credit { display: none; }
-.gm-credit summary {
+.credit[hidden],
+.mapbox.is-osm .credit { display: none; }
+.credit summary {
   display: grid;
   place-items: center;
   width: 24px;
@@ -553,58 +553,58 @@ body { height: 100%; overflow: hidden; }
   list-style: none;
   cursor: pointer;
 }
-.gm-credit summary::-webkit-details-marker { display: none; }
-.gm-credit[open] { display: flex; align-items: center; padding-right: 10px; }
-.gm-credit p { margin: 0; }
-.gm-credit a { color: inherit; }
+.credit summary::-webkit-details-marker { display: none; }
+.credit[open] { display: flex; align-items: center; padding-right: 10px; }
+.credit p { margin: 0; }
+.credit a { color: inherit; }
 @media (max-width: 640px) {
-  .gm-credit { top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 10px); max-width: calc(100% - 20px - var(--safe-l) - var(--safe-r)); }
+  .credit { top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 10px); max-width: calc(100% - 20px - var(--safe-l) - var(--safe-r)); }
 }
 
 /* ---------- ダークモード固有の調整 ---------- */
-:where(html[data-theme="dark"]) .gm-osm .gm-pin__label { box-shadow: 0 1px 6px rgb(0 0 0 / .55); }
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib,
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact { color: var(--col-ink); background-color: rgb(28 24 48 / .88); }
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { color: var(--col-ink); }
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact a,
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib a { color: inherit; }
-:where(html[data-theme="dark"]) .gm-osm .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { background-color: transparent; filter: invert(1); }
-:where(html[data-theme="dark"]) .gm-map { background: var(--col-paper); }
-:where(html[data-theme="dark"]) .gm-svg__base { fill: #1c1830 !important; }
-:where(html[data-theme="dark"]) .gm-svg__picked-a { stop-color: #6e60c4; }
-:where(html[data-theme="dark"]) .gm-svg__picked-b { stop-color: #c45bc9; }
-:where(html[data-theme="dark"]) .gm-svg__picked-orange-a { stop-color: #b56e05; }
-:where(html[data-theme="dark"]) .gm-svg__picked-orange-b { stop-color: #d99526; }
-:where(html[data-theme="dark"]) .gm-area--text text[style*="#4f458f" i] { fill: #c9c3f7 !important; }
-:where(html[data-theme="dark"]) .gm-area--text text[style*="#dd67e2" i] { fill: #f29ef7 !important; }
-:where(html[data-theme="dark"]) .gm-line[style*="stroke:#4f458f" i] { stroke: #8f84db !important; }
-:where(html[data-theme="dark"]) .gm-line[style*="stroke:#dd67e2" i] { stroke: #c952ce !important; }
+:where(html[data-theme="dark"]) .osm .pin__label { box-shadow: 0 1px 6px rgb(0 0 0 / .55); }
+:where(html[data-theme="dark"]) .osm .maplibregl-ctrl-attrib,
+:where(html[data-theme="dark"]) .osm .maplibregl-ctrl-attrib.maplibregl-compact { color: var(--col-ink); background-color: rgb(28 24 48 / .88); }
+:where(html[data-theme="dark"]) .osm .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { color: var(--col-ink); }
+:where(html[data-theme="dark"]) .osm .maplibregl-ctrl-attrib.maplibregl-compact a,
+:where(html[data-theme="dark"]) .osm .maplibregl-ctrl-attrib a { color: inherit; }
+:where(html[data-theme="dark"]) .osm .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { background-color: transparent; filter: invert(1); }
+:where(html[data-theme="dark"]) .map { background: var(--col-paper); }
+:where(html[data-theme="dark"]) .svg__base { fill: #1c1830 !important; }
+:where(html[data-theme="dark"]) .svg__picked-a { stop-color: #6e60c4; }
+:where(html[data-theme="dark"]) .svg__picked-b { stop-color: #c45bc9; }
+:where(html[data-theme="dark"]) .svg__picked-orange-a { stop-color: #b56e05; }
+:where(html[data-theme="dark"]) .svg__picked-orange-b { stop-color: #d99526; }
+:where(html[data-theme="dark"]) .area--text text[style*="#4f458f" i] { fill: #c9c3f7 !important; }
+:where(html[data-theme="dark"]) .area--text text[style*="#dd67e2" i] { fill: #f29ef7 !important; }
+:where(html[data-theme="dark"]) .line[style*="stroke:#4f458f" i] { stroke: #8f84db !important; }
+:where(html[data-theme="dark"]) .line[style*="stroke:#dd67e2" i] { stroke: #c952ce !important; }
 /* 会場マップの中身もダーク配色（map.js の FLOOR_DARK = true） */
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__stripe-bg { fill: #231f3b; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__stripe { fill: #332d54; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__hatch-bg { fill: #1f1b36; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-svg__hatch { fill: #2e284d; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--facility rect { fill: #24203b; stroke: #474070; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--workshop rect,
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--marche rect { fill: #2e2318; stroke: var(--col-link-light); }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--workshop text,
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--marche text { fill: #ffd185; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--market rect { fill: #361d33; stroke: #c952ce; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--market text { fill: #f7b3fa; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--gacha rect,
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--goods rect { fill: #2d1b33; stroke: #c952ce; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--gacha text,
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--goods text { fill: #f7b3fa; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--official rect { fill: #2a2719; stroke: #a3922e; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--shop rect { fill: #231f3b; stroke: var(--col-secondary); }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--store rect { fill: #1f1b36; stroke: #39335c; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-area--street rect { fill: #262240; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line { stroke: #5a5485; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line--accent { stroke: #d67aa8; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line[style*="fill:#f8f5ff" i] { fill: #231f3b !important; }
-:where(html[data-theme="dark"]) .gm-map:not(.is-floor-light) .gm-line[style*="fill:#fdf2f9" i] { fill: #2d1b33 !important; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .svg__stripe-bg { fill: #231f3b; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .svg__stripe { fill: #332d54; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .svg__hatch-bg { fill: #1f1b36; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .svg__hatch { fill: #2e284d; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--facility rect { fill: #24203b; stroke: #474070; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--workshop rect,
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--marche rect { fill: #2e2318; stroke: var(--col-link-light); }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--workshop text,
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--marche text { fill: #ffd185; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--market rect { fill: #361d33; stroke: #c952ce; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--market text { fill: #f7b3fa; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--gacha rect,
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--goods rect { fill: #2d1b33; stroke: #c952ce; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--gacha text,
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--goods text { fill: #f7b3fa; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--official rect { fill: #2a2719; stroke: #a3922e; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--shop rect { fill: #231f3b; stroke: var(--col-secondary); }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--store rect { fill: #1f1b36; stroke: #39335c; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .area--street rect { fill: #262240; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .line { stroke: #5a5485; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .line--accent { stroke: #d67aa8; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .line[style*="fill:#f8f5ff" i] { fill: #231f3b !important; }
+:where(html[data-theme="dark"]) .map:not(.is-floor-light) .line[style*="fill:#fdf2f9" i] { fill: #2d1b33 !important; }
 /* 会場マップの中身をライト配色にする場合（map.js の FLOOR_DARK = false） */
-:where(html[data-theme="dark"]) .gm-map.is-floor-light .gm-svg {
+:where(html[data-theme="dark"]) .map.is-floor-light .svg {
   --col-ink: #4F458F;
   --col-ink-primary: #DD67E2;
   --col-paper: #FFFFFF;
@@ -616,14 +616,14 @@ body { height: 100%; overflow: hidden; }
   --col-link-light: #ffc567;
   --col-gold-dark: #736B32;
 }
-:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-pink   { --c: #DD67E2; --c-dark: #873890; --c-tint: #fcecfd; }
-:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-violet { --c: #9185DE; --c-dark: #6E63B3; --c-tint: #f4f1ff; }
-:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-orange { --c: #D08100; --c-dark: #8f5900; --c-tint: #fff4dc; }
-:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-gold   { --c: #b5a43a; --c-dark: #736B32; --c-tint: #f8f4d8; }
-:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-indigo { --c: #4F458F; --c-dark: #352d6b; --c-tint: #ecebf7; }
-:where(html[data-theme="dark"]) .gm-map.is-floor-light :is(.gm-tile, .gm-label).theme-teal   { --c: #2E9CAA; --c-dark: #1d6571; --c-tint: #e6f6f8; }
-:where(html[data-theme="dark"]) .gm-map.is-floor-light .gm-tile:not(.is-bare):hover rect { fill: #fff; }
+:where(html[data-theme="dark"]) .map.is-floor-light :is(.tile, .label).theme-pink   { --c: #DD67E2; --c-dark: #873890; --c-tint: #fcecfd; }
+:where(html[data-theme="dark"]) .map.is-floor-light :is(.tile, .label).theme-violet { --c: #9185DE; --c-dark: #6E63B3; --c-tint: #f4f1ff; }
+:where(html[data-theme="dark"]) .map.is-floor-light :is(.tile, .label).theme-orange { --c: #D08100; --c-dark: #8f5900; --c-tint: #fff4dc; }
+:where(html[data-theme="dark"]) .map.is-floor-light :is(.tile, .label).theme-gold   { --c: #b5a43a; --c-dark: #736B32; --c-tint: #f8f4d8; }
+:where(html[data-theme="dark"]) .map.is-floor-light :is(.tile, .label).theme-indigo { --c: #4F458F; --c-dark: #352d6b; --c-tint: #ecebf7; }
+:where(html[data-theme="dark"]) .map.is-floor-light :is(.tile, .label).theme-teal   { --c: #2E9CAA; --c-dark: #1d6571; --c-tint: #e6f6f8; }
+:where(html[data-theme="dark"]) .map.is-floor-light .tile:not(.is-bare):hover rect { fill: #fff; }
 /* 公式フロア図（白地ベース）をダーク背景に馴染ませる（iOS Safari でも効くよう SVG の <filter> を参照） */
-:where(html[data-theme="dark"]) .gm-image { filter: url(#gmDarkImg); }
-:where(html[data-theme="dark"]) .gm-pending { background: rgb(28 24 48 / .88); }
-:where(html[data-theme="dark"]) .gm-credit { background: rgb(28 24 48 / .88); }
+:where(html[data-theme="dark"]) .image { filter: url(#darkImg); }
+:where(html[data-theme="dark"]) .pending { background: rgb(28 24 48 / .88); }
+:where(html[data-theme="dark"]) .credit { background: rgb(28 24 48 / .88); }
