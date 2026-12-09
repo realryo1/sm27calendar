@@ -378,7 +378,7 @@ window.TT_UTIL = {
 (() => {
   let on = false;
   const sync = () => {
-    const next = scrollY > 0;
+    const next = scrollY >= 1; // 端末の拡大率によっては一番上でも 0.33 などの端数になるので 1px 未満は一番上とみなす
     if (next === on) return;
     on = next;
     document.documentElement.classList.toggle("is-scrolled", on);

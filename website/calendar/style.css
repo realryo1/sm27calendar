@@ -62,10 +62,11 @@
     z-index: 30;
     pointer-events: none;
     opacity: 0;
-    transition: opacity .15s;
+    visibility: hidden; /* iOS Safari は opacity:0 でも backdrop-filter のぼかしが残ることがあるので描画ごと切る */
+    transition: opacity .15s, visibility .15s;
   }
   html.is-scrolled .main::before,
-  html.is-scrolled .main::after { opacity: 1; }
+  html.is-scrolled .main::after { opacity: 1; visibility: visible; }
   .main::before {
     height: calc(var(--safe-t) * 1.75);
     background: linear-gradient(to bottom, var(--top-blur-tint), transparent);
