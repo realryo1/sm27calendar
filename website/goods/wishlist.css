@@ -189,9 +189,9 @@ dialog.wishlist { border: 2px solid color-mix(in srgb, var(--col-secondary) 28%,
 .wishgroup__items { margin: 0 0 6px; padding: 0; list-style: none; }
 .wishitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--col-border-dashed); }
 .wishitem:last-child { border-bottom: none; }
-/* リスト（プレビューではない方）：タグ・品名・値段と個数の3列。subgrid で全部の品の列の幅をそろえ、品名の左端をそろえる。
+/* リスト（プレビューではない方）：ゴミ箱・タグ・品名・値段と個数の4列。subgrid で全部の品の列の幅をそろえ、品名の左端をそろえる。
    タグの列は、いちばんタグの多い品に合わせる（幅の4割まで。それを超えるとタグを折り返す）。.is-notags（「タグを表示」を外したとき）はタグの列を消す */
-.wishlist__body--list { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; align-content: start; }
+.wishlist__body--list { display: grid; grid-template-columns: auto fit-content(40%) minmax(0, 1fr) auto; align-content: start; }
 .wishlist__body--list > *,
 .wishlist__body--list .wishgroup > *,
 .wishlist__body--list .wishgroup__items > * { grid-column: 1 / -1; }
@@ -211,7 +211,8 @@ dialog.wishlist { border: 2px solid color-mix(in srgb, var(--col-secondary) 28%,
   .wishlist__body--list,
   .wishlist__body--list .wishgroup,
   .wishlist__body--list .wishgroup__items { display: block; }
-  .wishlist__body--list .wishitem { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "where where" "tags buy" "name buy"; row-gap: 2px; }
+  .wishlist__body--list .wishitem { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "where where where" "del tags buy" "del name buy"; row-gap: 2px; }
+  .wishlist__body--list .wishitem__del { grid-area: del; }
   .wishlist__body--list .wishitem__where { grid-area: where; }
   .wishlist__body--list .wishitem__tags { grid-area: tags; padding-right: 0; }
   .wishlist__body--list .wishitem__name { grid-area: name; }
@@ -231,6 +232,10 @@ dialog.wishlist { border: 2px solid color-mix(in srgb, var(--col-secondary) 28%,
 .wishitem__qty b { display: inline-block; min-width: 1.4em; font-family: var(--font-display); font-weight: 400; text-align: center; scale: var(--font-display-scale); }
 .wishitem__qty button { width: 24px; height: 20px; padding: 0; border: none; border-radius: 999px; font: inherit; font-weight: 900; color: var(--col-ink); background: none; cursor: pointer; }
 .wishitem__qty button:hover { background: var(--col-secondary-lighter); }
+.wishitem__qty button:disabled { opacity: .3; background: none; cursor: default; }
+.wishitem__del { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 6px 0 -4px; padding: 0; border: none; border-radius: 999px; color: var(--col-muted); background: none; cursor: pointer; }
+.wishitem__del:hover { color: var(--col-fan); background: var(--col-secondary-lighter); }
+.wishitem__del svg { width: 17px; height: 17px; }
 .wishlist__foot { padding: 10px 16px 14px; }
 .wishlist__total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 900; }
 .wishlist__total b { display: inline-block; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; color: var(--col-primary-dark); scale: var(--font-display-scale); transform-origin: right center; }

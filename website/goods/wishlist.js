@@ -85,6 +85,9 @@ window.TT_WISH = (D, C) => {
     </g>
   </svg>`;
 
+  // 品を外すボタンのゴミ箱の形
+  const TRASH = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>`;
+
   const goodsBy = new Map(D.goods.map((g) => [g.id, g]));
   const { yen } = C;
 
@@ -92,7 +95,7 @@ window.TT_WISH = (D, C) => {
   const load = () => {
     try {
       const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-      return Object.fromEntries(Object.entries(v).filter(([id, n]) => goodsBy.has(id) && n > 0));
+      return Object.fromEntries(Object.entries(v).filter(([id, n]) => goodsBy.has(id) && n >= 0));
     } catch {
       return {};
     }
@@ -126,7 +129,7 @@ window.TT_WISH = (D, C) => {
   function shareUrl() {
     const u = TT_UTIL.file ? new URL(TT_UTIL.appUrl) : new URL("../", location.href);
     const q = new URLSearchParams({ view: "goods" });
-    const list = Object.entries(wish).map(([id, n]) => encodeURIComponent(id) + (n > 1 ? `.${n}` : ""));
+    const list = Object.entries(wish).map(([id, n]) => encodeURIComponent(id) + (n === 1 ? "" : `.${n}`));
     return `${u.href}?${q}&wish=${list.join(",")}`;
   }
   // リンクの wish を読む（{ id: 個数 } と、データに無い品の数）
@@ -138,7 +141,7 @@ window.TT_WISH = (D, C) => {
       const id = i > 0 ? part.slice(0, i) : part;
       const n = i > 0 ? parseInt(part.slice(i + 1), 10) : 1;
       if (!goodsBy.has(id)) missing++;
-      else if (n > 0) got[id] = Math.min(99, n);
+      else if (n >= 0) got[id] = Math.min(99, n);
     }
     return { got, missing };
   }
@@ -209,15 +212,16 @@ window.TT_WISH = (D, C) => {
   function rowHtml(g, showWhere, skip) {
     const q = wish[g.id];
     const name = short(g);
-    // タグ・品名・値段と個数の3列（wishlist.css の .wishlist__body--list。列の幅はリスト全体でそろえる）
+    // ゴミ箱・タグ・品名・値段と個数の4列（wishlist.css の .wishlist__body--list。列の幅はリスト全体でそろえる）。個数は0まで減らせて、リストから外すのはゴミ箱
     return `<li class="wishitem">
       ${showWhere ? `<p class="wishitem__where">${esc(C.whereOf(g).label)}</p>` : ""}
+      <button type="button" class="wishitem__del" data-remove="${esc(g.id)}" aria-label="${esc(TEXT.remove(name))}">${TRASH}</button>
       <span class="wishitem__tags">${C.tagsOf(g, { ...tagOpts(g), skip })}</span>
       <p class="wishitem__name">${esc(name)}</p>
       <div class="wishitem__buy">
         <span class="wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span>
         <span class="wishitem__qty">
-          <button type="button" data-qty="-1" data-id="${esc(g.id)}" aria-label="${esc(q > 1 ? TEXT.minus(name) : TEXT.remove(name))}">${q > 1 ? "−" : "×"}</button>
+          <button type="button" data-qty="-1" data-id="${esc(g.id)}" aria-label="${esc(TEXT.minus(name))}"${q > 0 ? "" : " disabled"}>−</button>
           <b>${q}</b>
           <button type="button" data-qty="1" data-id="${esc(g.id)}" aria-label="${esc(TEXT.plus(name))}">＋</button>
         </span>
@@ -313,9 +317,10 @@ window.TT_WISH = (D, C) => {
     $fab.classList.toggle("is-empty", !t.n);
     if ($dlg.open || inPanel()) renderDialog(); // 見えていないリストは作り直さない（見えるようになったとき作る）
   }
+  // 個数 0 はリストに残す。q が null なら外す
   const setQty = (id, q) => {
-    if (q > 0) wish[id] = q;
-    else delete wish[id];
+    if (q == null) delete wish[id];
+    else wish[id] = Math.max(0, q);
     save();
     refresh(id);
   };
@@ -327,7 +332,7 @@ window.TT_WISH = (D, C) => {
     if (!b) return;
     ev.preventDefault();
     ev.stopPropagation(); // カードの見出しの開け閉め・マップへの移動などに渡さない
-    setQty(b.dataset.wish, b.dataset.wish in wish ? 0 : 1);
+    setQty(b.dataset.wish, b.dataset.wish in wish ? null : 1);
   });
   $fab.addEventListener("click", () => {
     openList();
@@ -337,6 +342,8 @@ window.TT_WISH = (D, C) => {
     if (ev.target === $dlg || ev.target.closest("[data-close]")) return $dlg.close(); // 外側（うしろの暗いところ）か × で閉じる
     const q = ev.target.closest("[data-qty]");
     if (q) return setQty(q.dataset.id, (wish[q.dataset.id] ?? 0) + Number(q.dataset.qty));
+    const del = ev.target.closest("[data-remove]");
+    if (del) return setQty(del.dataset.remove, null);
     if (ev.target.closest("[data-menu]")) {
       menuOpen = !menuOpen;
       return renderDialog();
@@ -558,7 +565,7 @@ window.TT_WISH = (D, C) => {
     const t = totals(got);
     const previewRow = (g, showWhere, skip) => `<li class="wishitem wishitem--preview">
         ${showWhere ? `<p class="wishitem__where">${esc(C.whereOf(g).label)}</p>` : ""}
-        <p class="wishitem__name">${C.tagsOf(g, { ...tagOpts(g), skip })}${esc(short(g))}${wish[g.id] ? `<span class="wishitem__have">${esc(TEXT.importHave(wish[g.id]))}</span>` : ""}</p>
+        <p class="wishitem__name">${C.tagsOf(g, { ...tagOpts(g), skip })}${esc(short(g))}${g.id in wish ? `<span class="wishitem__have">${esc(TEXT.importHave(wish[g.id]))}</span>` : ""}</p>
         <p class="wishitem__buy"><span class="wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span><span class="wishitem__n">×${got[g.id]}</span></p>
       </li>`;
     const preview = listHtml(previewRow, got);
