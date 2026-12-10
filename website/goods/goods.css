@@ -1,6 +1,6 @@
 /* グッズ（index.html）の並べ方と一覧の部品：検索欄・売り場のしぼり込み・節・カード・品の行・タグ。
    配色・フォント・背景・フッターはカレンダーと共通の ../assets/css/base.css、会場マップ（../map/）と共通の部品も base.css、ほしいものリストは wishlist.css を使う。
-   色は base.css の .theme-○○ の --c 系。売り場ごと：公式物販＝.theme-gold、企業ブース＝.theme-pink、ライブ物販・会場の案内＝.theme-violet、売り場の記載なし＝.theme-indigo */
+   色は base.css の .theme-○○ の --c 系。売り場ごと：公式物販＝.theme-gold、企業ブース＝.theme-pink、ライブ物販・会場の案内＝.theme-violet、HMVポップアップ＝.theme-rose、売り場の記載なし＝.theme-indigo */
 
 /* ---------- 並べ方 ----------
    2カラム（641px〜）はページ全体がスクロールせず、左の列（ほしいものリスト）と、右の一覧がそれぞれスクロールする。
@@ -169,8 +169,8 @@
 }
 .search input::placeholder { color: var(--col-secondary); opacity: 1; }
 .search input:focus { outline: none; border-color: var(--col-ink-primary); box-shadow: 0 0 0 4px rgb(221 103 226 / .15); }
-/* 売り場のボタン（すべて・公式物販・企業ブース・ライブ物販）。色は売り場の .theme-○○、すべてはカレンダーの日付ボタンと同じグラデーション */
-.ats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* 売り場のボタン（すべて・公式物販・企業ブース・ライブ物販・HMVポップ）。色は売り場の .theme-○○、すべてはカレンダーの日付ボタンと同じグラデーション */
+.ats { display: grid; grid-template-columns: repeat(5,minmax(0, 1fr)); gap: 6px; }
 /* すべてだけは売り場の色が無いので、紫にする（売り場のボタンは .theme-○○ の色。ここに書くと .theme-○○ を上書きするので、すべてに限る） */
 .at[data-at="all"] { --c: var(--col-secondary); --c-dark: var(--col-ink); --c-light: var(--col-secondary-light); --c-tint: var(--col-secondary-lighter); }
 .at {
@@ -180,7 +180,7 @@
   justify-content: center;
   gap: 1px;
   min-height: 64px;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border: 2px solid var(--c-light);
   border-radius: 12px;
   font: inherit;
@@ -194,7 +194,7 @@
 .at:hover { filter: brightness(.97); }
 .at[aria-pressed="true"] { border-color: transparent; color: var(--col-on-accent); background: var(--c) border-box; }
 .at[data-at="all"][aria-pressed="true"] { background: var(--brand-gradient) border-box; }
-.at__label { font-size: .86rem; font-weight: 900; white-space: nowrap; }
+.at__label { font-size: .86rem; font-weight: 900; text-align: center; word-break: keep-all; }
 .at__n { font-size: .66rem; font-weight: 700; white-space: nowrap; }
 .at__n b { display: inline-block; margin-right: 1px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; scale: var(--font-display-scale); }
 @media (max-width: 360px) {

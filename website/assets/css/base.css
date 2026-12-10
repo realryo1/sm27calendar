@@ -95,6 +95,8 @@
 .theme-gold   { --c-base: #b5a43a; --c-base-light: #D9CA5E; --c: var(--c-base); --c-dark: #736B32; --c-deep: #736B32; --c-light: var(--c-base-light); --c-tint: #f8f4d8; }
 .theme-indigo { --c-base: #4F458F; --c-base-light: #9185DE; --c: var(--c-base); --c-dark: #352d6b; --c-deep: #352d6b; --c-light: var(--c-base-light); --c-tint: #ecebf7; }
 .theme-teal   { --c-base: #2E9CAA; --c-base-light: #8edbe6; --c: var(--c-base); --c-dark: #1d6571; --c-deep: #1d6571; --c-light: var(--c-base-light); --c-tint: #e6f6f8; }
+/* HMV：グッズのHMVタグ（goods.css の .tag--hmv）と同じ赤寄りのピンク */
+.theme-rose   { --c-base: #E4568F; --c-base-light: #ffb3d0; --c: var(--c-base); --c-dark: #b02a63; --c-deep: #b02a63; --c-light: var(--c-base-light); --c-tint: #ffeaf3; }
 
 /* ダークモード（assets/js/theme.js が data-theme / data-theme-mode を設定。2027公式パレットに調和する深い紺紫基調） */
 :root[data-theme-mode="dark"] { color-scheme: dark; }
@@ -146,6 +148,7 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .theme-gold   { --c: #a3922e; --c-dark: #ede18c; --c-deep: #6e6320; --c-light: #665d28; --c-tint: #2a2719; }
 :where(html[data-theme="dark"]) .theme-indigo { --c: #675cb5; --c-dark: #c9c3f7; --c-deep: #433a82; --c-light: #4a4280; --c-tint: #201e36; }
 :where(html[data-theme="dark"]) .theme-teal   { --c: #288f9c; --c-dark: #94e2ec; --c-deep: #1a626e; --c-light: #26606b; --c-tint: #172930; }
+:where(html[data-theme="dark"]) .theme-rose   { --c: #cc4a80; --c-dark: #ff99c2; --c-deep: #8c2650; --c-light: #74304f; --c-tint: #2f1a26; }
 
 *,
 *::before,

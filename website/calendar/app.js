@@ -407,7 +407,8 @@
         const live = events.some((e) => e.letter === v.letter && e.live);
         // 予定が1件だけの会場（在線予測なし）は、枠で分けずにカードへ直接載せる
         const single = groups.length === 1 && !live ? groups[0] : null;
-        const place = `<dt>${L.place}</dt><dd>${v.short ? `${br(v.name)}<br>` : ""}${br(v.address)}</dd>
+        // 短い名前の会場は、場所の行に正式名も出す（address だけで分かる会場は addressOnly で省く）
+        const place = `<dt>${L.place}</dt><dd>${v.short && !v.addressOnly ? `${br(v.name)}<br>` : ""}${br(v.address)}</dd>
             <dt>${L.station}</dt><dd>${br(v.station)}</dd>`;
         // 複数公演が並ぶカード：イベント名が共通なら見出しに出し、日付が共通なら見出しの下に1行で出す（各枠はシンプルに）
         const multi = !live && !single && groups.length > 1;
@@ -514,7 +515,10 @@
           </div>
         </details>`
       : "";
-    const head = opts.simple
+    // period（カレンダーの日付の外まで続く会期）があれば、日付の並びの代わりに市電と同じ形で出す
+    const head = e.period
+      ? `<p class="vc-live__period">${br(e.period)}</p>`
+      : opts.simple
       ? opts.commonDays
         ? ""
         : `<div class="vc-ev__head"><span class="vc-ev__days">${daysText(ds)}</span></div>`

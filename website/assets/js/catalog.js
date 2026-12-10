@@ -7,7 +7,7 @@ window.TT_CATALOG = (D) => {
   // 文言（年に関係しないもの）
   const TEXT = {
     // 売り場。グッズのページのしぼり込みのボタン・節の見出しと、ほしいものリストの売り場（spot は会場の売り場・設備の説明）
-    at: { official: "公式物販", booth: "企業ブース", live: "ライブ物販", loose: "売り場の記載なし", spot: "会場案内" },
+    at: { official: "公式物販", booth: "企業ブース", live: "ライブ物販", popup: "HMVポップアップ", loose: "売り場の記載なし", spot: "会場案内" },
     // 品名の前のタグ。情報元（ブースの品だけ。公式物販は公式の一覧に載るものだけなので付けない）
     tags: { official: "公式", maker: "企業" },
     count: (n) => `${n}点`,
@@ -35,15 +35,17 @@ window.TT_CATALOG = (D) => {
   const srcOf = (g) => g.src ?? ["official"];
   // 会場で売るか（会場の売り場はデータの onSite）
   const onSale = (g) => g.places.some((p) => D.onSite.includes(p));
-  // ブース／公式物販（floor: "official"）／ライブ物販（floor: "live"）／売り場の記載なし（会場で売らず、ブースで展示もしないものは出さない）
+  // ブース／公式物販（floor: "official"）／ライブ物販（floor: "live"）／会場の外のポップアップ（floor: "popup"）／売り場の記載なし（会場で売らず、ブースで展示もしないものは出さない）
   const goodsAt = new Map();
   const officialGoods = [];
   const liveGoods = [];
+  const popupGoods = [];
   const looseGoods = [];
   for (const g of D.goods) {
     if (g.booth) goodsAt.set(g.booth, [...(goodsAt.get(g.booth) ?? []), g]);
     else if (g.floor === "official") officialGoods.push(g);
     else if (g.floor === "live") liveGoods.push(g);
+    else if (g.floor === "popup") popupGoods.push(g);
     else if (onSale(g)) looseGoods.push(g);
   }
   // ブースで売る品（タグの順に並べる。下の byTags）
@@ -99,13 +101,14 @@ window.TT_CATALOG = (D) => {
     k === "maker" || k === "official" ? tag(k, TEXT.tags[k]) : k in D.places ? tag(k, D.places[k]) : tag("note", k);
   const tagsOf = (g, opts) => tagKeys(g, opts).map(tagHtml).join("");
 
-  // 売り場（ほしいものリストの並べ替えと表示）：公式物販 → 企業ブース（データのブースの順）→ ライブ物販 → 売り場の記載なし
+  // 売り場（ほしいものリストの並べ替えと表示）：公式物販 → 企業ブース（データのブースの順）→ ライブ物販 → ポップアップ → 売り場の記載なし
   function whereOf(g) {
     if (g.floor === "official") return { order: 0, sub: 0, label: TEXT.at.official };
     if (g.floor === "live") return { order: 2, sub: 0, label: TEXT.at.live };
+    if (g.floor === "popup") return { order: 3, sub: 0, label: TEXT.at.popup };
     const b = g.booth && boothBy.get(g.booth);
     if (b) return { order: 1, sub: booths.indexOf(b), label: `${boothName(b)} ${b.name}`, no: b.no };
-    return { order: 3, sub: 0, label: TEXT.at.loose };
+    return { order: 4, sub: 0, label: TEXT.at.loose };
   }
 
   // ---------- 書き写しの確認 ----------
@@ -117,7 +120,7 @@ window.TT_CATALOG = (D) => {
       if (ids.has(g.id)) warn(`グッズの id が重複: ${g.id}`);
       ids.add(g.id);
       if (g.booth && !boothBy.has(g.booth)) warn(`グッズのブースが一覧に無い: ${g.id} → ${g.booth}`);
-      if (g.floor && g.floor !== "official" && g.floor !== "live") warn(`売り場（floor）は official か live: ${g.id} → ${g.floor}`);
+      if (g.floor && !["official", "live", "popup"].includes(g.floor)) warn(`売り場（floor）は official・live・popup のどれか: ${g.id} → ${g.floor}`);
       for (const n of srcOf(g)) if (n !== "official" && !noticeBy.has(n)) warn(`グッズの情報元が notices に無い: ${g.id} → ${n}`);
     }
     const onMap = new Set(D.floors.flatMap((f) => [...Object.keys(f.booths), ...f.areas.flatMap((a) => D.spots[a.spot]?.booths ?? [])]));
@@ -127,7 +130,7 @@ window.TT_CATALOG = (D) => {
 
   return {
     TEXT, yen, short, norm, groupBy,
-    boothBy, noticeBy, srcOf, onSale, goodsAt, officialGoods, liveGoods, looseGoods, saleOf,
+    boothBy, noticeBy, srcOf, onSale, goodsAt, officialGoods, liveGoods, popupGoods, looseGoods, saleOf,
     KIND_THEME, boothInfo, boothText, boothLabel, boothName,
     rank, tagKeys, byTags, tag, tagsOf, whereOf,
   };

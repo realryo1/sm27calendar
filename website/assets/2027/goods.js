@@ -1,5 +1,5 @@
 // グッズ・出展ブースマップのデータ（2027年）。SNOW MIKU 2027 公式サイトの「会場一覧」「ウイングベイ小樽」から、事実（日時・場所）だけを書き写したもの。
-// 出展ブースの内容は未発表（番号と位置だけ。一覧はねんどろいど引換所だけ入れた）。グッズは公式のグッズ一覧のライブグッズ5点とアルバム2点、HMVの販売ページのねんどろいど1点。公開されたらbooths・goodsを足す（書き方は前年の見本 archive/goods/data-2026fix.js と同じ）。
+// 出展ブースの内容は未発表（番号と位置だけ。一覧はねんどろいど引換所だけ入れた）。グッズは公式のグッズ一覧のライブグッズ5点とアルバム2点、HMVの販売ページのねんどろいど1点、HMVのポップアップショップのオリジナルグッズ3点。公開されたらbooths・goodsを足す（書き方は前年の見本 archive/goods/data-2026fix.js と同じ）。
 // 公式の画像（会場マップ）は使わない。マップは位置関係（事実）だけを使い、map/map.js が SVG で描く。グッズ（goods/）とマップ（map/）が読む。
 //
 // floors: ページ上部のタブ。1つ目が開いたときのマップ。
@@ -31,7 +31,24 @@ window.TT_GOODS = {
   notices: [
     { id: "official", kind: "official", label: "公式のグッズ一覧", url: "https://snowmiku.com/2027/goods.html" },
     { id: "hmv-news", kind: "maker", booth: "n1", label: "HMVの販売ページ（ねんどろいど）", url: "https://www.hmv.co.jp/news/article/261028138/#figure" },
+    { id: "hmv-popup", kind: "maker", label: "HMVのポップアップショップ告知", url: "https://www.hmv.co.jp/news/article/261116125/", date: "2026-12-10" },
   ],
+
+  // 会場の外のポップアップショップ。グッズは goods に floor: "popup" で入れる
+  popup: {
+    title: "SNOW MIKU 2027 × HMV POP UP SHOP",
+    open: true,
+    lines: [
+      "HMV 札幌ステラプレイス（4F）：2/4（木）～2/28（日）、10:00～20:00",
+      "HMV&BOOKS SHIBUYA：2/12（金）～2/28（日）",
+      "HMV 阪急西宮ガーデンズ：2/12（金）～2/28（日）",
+      "入場無料。オフィシャルグッズも一部扱う予定",
+      "購入特典：「初音ミク」関連商品を3,900円（税込）以上買うと、ミニチケット風カード1枚（1会計につき1枚、なくなり次第終了）",
+      "AR企画：アプリ「COCOAR」で店舗ごとのフォトフレーム",
+      "取り置き・取り寄せ不可",
+    ],
+    links: [{ label: "HMVの告知", url: "https://www.hmv.co.jp/news/article/261116125/" }],
+  },
 
   // ライブ（SNOW MIKU LIVE! 2027）のグッズ。グッズは goods に floor: "live" で入れ、places に売る場所（ライブ会場は live、チ・カ・ホは chikaho など）。
   live: {
@@ -58,7 +75,7 @@ window.TT_GOODS = {
 
   // 会場マップのタブの先頭に出す周辺の地図（OpenStreetMap）。bbox は開いたときの範囲 [西, 南, 東, 北]（札幌市部。小樽のピンは外にあり、動かすと見られる）。
   // pins は会場のピン（letter はカレンダーの会場の記号、theme はカレンダーの列色（data.js の theme と揃える）、at は [緯度, 経度]、labelY は文字だけ上下にずらす px）。
-  // ウイングベイ・Zepp・クラーク会館はOSM（Nominatim）の座標。SYNC north とチ・カ・ホの2か所はOSMに無く、ユーザーが地図で確かめて教えてくれた座標（2026-11-22）
+  // ウイングベイ・Zepp・クラーク会館はOSM（Nominatim）の座標。SYNC north とチ・カ・ホの2か所はOSMに無く、ユーザーが地図で確かめて教えてくれた座標（2026-11-22）。ステラプレイスもユーザーが教えてくれた座標（2026-12-10）
   osm: {
     label: "地図",
     bbox: [141.330, 43.032, 141.388, 43.074],
@@ -68,7 +85,8 @@ window.TT_GOODS = {
       { letter: "C", theme: "orange", name: "SYNC north", at: [43.057105, 141.350519] },
       { letter: "D", theme: "teal", name: "チ・カ・ホ 北3条交差点広場（西）", at: [43.064278, 141.35084], labelY: -8 },
       { letter: "D", theme: "teal", name: "チ・カ・ホ 憩いの空間（北1東）", at: [43.062695, 141.351727], labelY: 8 },
-      { letter: "F", theme: "gold", name: "北海道大学 クラーク会館", at: [43.06962, 141.34344] },
+      { letter: "F", theme: "rose", name: "HMV 札幌ステラプレイス", at: [43.067868, 141.352143] },
+      { letter: "G", theme: "gold", name: "北海道大学 クラーク会館", at: [43.06962, 141.34344], labelY: -10 },
     ],
   },
 
@@ -215,5 +233,9 @@ window.TT_GOODS = {
     // 公式物販：アルバム（KARENT。1/27発売。アニメイト・HMV・Amazon・雪ミクスカイタウンなどと、2/6・2/7の公式物販で売る）
     { id: "karent-cd", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（限定盤）", price: 2800, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd.html" },
     { id: "karent-cd-limited", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（2層アクリルボード付限定盤）", price: 5550, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd-limited.html" },
+    // HMVのポップアップショップのオリジナルグッズ
+    { id: "hmv-shikishi", maker: "HMV", name: "クリア色紙（ランダム全11種）", price: 800, places: [], floor: "popup", src: ["hmv-popup"] },
+    { id: "hmv-carabiner", maker: "HMV", name: "アクリルカラビナ（全6種）", price: 1500, unit: "各", places: [], floor: "popup", src: ["hmv-popup"] },
+    { id: "hmv-strap", maker: "HMV", name: "チャーム付きストラップ", price: 1200, places: [], floor: "popup", src: ["hmv-popup"] },
   ],
 };
