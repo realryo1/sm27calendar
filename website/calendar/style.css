@@ -707,6 +707,20 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 /* 時間・サブタイトル（昼公演など）・バッジ（公式など）は横並び。収まらない幅では折り返す */
 .ev__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 6px; margin-bottom: 2px; } /* チップが縦に重なったときも、チップ同士とタイトルとの間隔が近くなるよう行間を広めに */
 .ev__badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+/* 「初日」「最終日」：白抜きの予定の中で目立つように、初日は黄色の地に濃い文字、最終日は白の地に赤い枠と赤い文字 */
+.ev__edge {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: round(clamp(.68rem, 7cqw, 1.1rem), 1px);
+  font-weight: 900;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ev__edge--first { color: #4a2a00; background: #ffe45c; box-shadow: 0 0 0 2px #fff; }
+.ev__edge--last { color: #b3142e; background: #fff; border: 2px solid #b3142e; }
 /* 予定の高さに収まらないときは app.js の fitEvents が付けるクラスで、バッジ→サブタイトル→時刻の順に隠す（最後はタイトルのみ） */
 .ev--nobadge .ev__badges,
 .ev--nosub .ev__sub,

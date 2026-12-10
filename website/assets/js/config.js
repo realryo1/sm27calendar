@@ -18,7 +18,7 @@ window.TT_DATA = {
     // フッター（免責の下）に出すリポジトリへのリンク
     repo: { label: "GitHub リポジトリ", url: "https://github.com/realryo1/sm27calendar" },
     // 予定のバッジ名
-    badges: { official: "公式", fan: "非公式", tentative: "時間仮" },
+    badges: { official: "公式", fan: "非公式", tentative: "時間仮", firstDay: "初日", lastDay: "最終日" },
     // 予定カード・会場カードの見出しやラベル
     labels: {
       place: "場所",

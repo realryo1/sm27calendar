@@ -211,7 +211,7 @@
           .map((v) => {
             const blocks = dayEvents
               .filter((e) => e.letter === v.letter)
-              .map((e) => renderEvent(e))
+              .map((e) => renderEvent(e, d.id))
               .join("");
             return `<div class="tt-col theme-${v.theme}${v.fan ? " tt-fan" : ""}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" data-day="${i}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
           })
@@ -330,10 +330,16 @@
     toastTimer = setTimeout(() => ($t.hidden = true), ms);
   }
 
-  function renderEvent(e) {
+  function renderEvent(e, dayId) {
+    // 会期の初日・最終日の枠に出すバッジ。縮小しても消さないよう、ほかのバッジ（ev__badges）とは分ける
+    const edge = ["firstDay", "lastDay"]
+      .filter((k) => e[k] === dayId)
+      .map((k) => `<span class="ev__edge ev__edge--${k === "firstDay" ? "first" : "last"}">${B[k]}</span>`)
+      .join("");
     if (e.allDay) {
       return `<button class="ev ev--allday${e.official ? "" : " ev--fan"}" data-ev="${e.id}">
         <span class="ev__inner">
+          ${edge}
           <span class="ev__meta">
             <span class="ev__time">${timeText(e)}</span>
             ${e.official ? `<span class="ev__badges">${badges(e)}</span>` : ""}
@@ -367,6 +373,7 @@
         style="top:${pos(top)};height:${span(top, end)}">
       ${openPart}
       <span class="ev__inner">
+        ${edge}
         <span class="ev__meta">
           <span class="ev__time">${e.live || e.range ? `${fmtTime(e, "start")} ▶ ${fmtTime(e, "end")}` : `START ${fmtTime(e, "start")}`}</span>
           ${e.official ? `<span class="ev__badges">${badges(e)}</span>` : ""}
