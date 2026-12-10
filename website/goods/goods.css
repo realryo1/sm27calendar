@@ -350,7 +350,7 @@ button.booth-no:hover { filter: brightness(1.06); }
 .price { justify-self: end; display: inline-block; font-family: var(--font-display); font-size: .98rem; white-space: nowrap; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: right center; }
 .price small { margin-right: 2px; font-family: var(--font-base); font-size: .7rem; font-weight: 700; }
 .price--none { font-family: var(--font-base); font-size: .68rem; font-weight: 700; color: var(--col-muted); }
-/* タグ（../assets/js/catalog.js）。背景の色は--tag-bg（ほしいものリストの見出しの帯・PDFの見出しの行でも使う）。どれも同じ大きさで、品名の前に限定＞企業＞公式＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約の順 */
+/* タグ（../assets/js/catalog.js）。背景の色は--tag-bg（ほしいものリストの見出しの帯・PDFの見出しの行でも使う）。どれも同じ大きさで、品名の前に限定＞企業＞公式＞HMVPOP限定＞小樽＞チカホ＞HMV＞空港＞先行＞受注＞予約の順 */
 .tag {
   display: inline-block;
   margin-right: 6px;
@@ -366,7 +366,7 @@ button.booth-no:hover { filter: brightness(1.06); }
 }
 .tag--official { --tag-bg: #f8f4d8; color: var(--col-gold-dark); background: var(--tag-bg); } /* 公式：.theme-gold の色 */
 .tag--maker { --tag-bg: #fcecfd; color: #873890; background: var(--tag-bg); } /* 企業（お品書き）：.theme-pink の色 */
-.tag--hmv { --tag-bg: #ffe2ee; color: #b02a63; background: var(--tag-bg); } /* HMV：ピンク（企業の紫寄りのピンクと見分けるため、赤寄り） */
+.tag--hmv, .tag--hmvonly { --tag-bg: #ffe2ee; color: #b02a63; background: var(--tag-bg); } /* HMV：ピンク（企業の紫寄りのピンクと見分けるため、赤寄り） */
 .tag--skytown { --tag-bg: #ddf2fc; color: #1a6f9a; background: var(--tag-bg); } /* 空港（新千歳空港の雪ミク スカイタウン）：スカイブルー */
 .tag--no { --tag-bg: #f0f0f3; color: #5c5c66; background: var(--tag-bg); } /* 展示だけの品の「会場では販売なし」など */
 .tag--note { --tag-bg: #fff4dc; color: #8f5900; background: var(--tag-bg); } /* 限定・先行・受注など（データの note） */
@@ -493,7 +493,7 @@ button.booth-no:hover { filter: brightness(1.06); }
 :where(html[data-theme="dark"]) .tag { --tag-bg: #2a2447; }
 :where(html[data-theme="dark"]) .tag--official { --tag-bg: #36311c; color: var(--col-gold-dark); }
 :where(html[data-theme="dark"]) .tag--maker { --tag-bg: #381f3f; color: #f7b3fa; }
-:where(html[data-theme="dark"]) .tag--hmv { --tag-bg: #3d1e2e; color: #ff99c2; }
+:where(html[data-theme="dark"]) :is(.tag--hmv, .tag--hmvonly) {--tag-bg: #3d1e2e; color: #ff99c2; }
 :where(html[data-theme="dark"]) .tag--skytown { --tag-bg: #183242; color: #87d6fa; }
 :where(html[data-theme="dark"]) .tag--no { --tag-bg: #2c2940; color: #c4c1d6; }
 :where(html[data-theme="dark"]) .tag--note { --tag-bg: #3b2c16; color: #ffd185; }

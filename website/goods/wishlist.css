@@ -322,7 +322,7 @@ dialog.wishlist { border: 2px solid color-mix(in srgb, var(--col-secondary) 28%,
 :where(html[data-theme="dark"]) .wishprint .tag { --tag-bg: #f4f1ff; color: #6E63B3; }
 :where(html[data-theme="dark"]) .wishprint .tag--official { --tag-bg: #f8f4d8; color: #736B32; }
 :where(html[data-theme="dark"]) .wishprint .tag--maker { --tag-bg: #fcecfd; color: #873890; }
-:where(html[data-theme="dark"]) .wishprint .tag--hmv { --tag-bg: #ffe2ee; color: #b02a63; }
+:where(html[data-theme="dark"]) .wishprint :is(.tag--hmv, .tag--hmvonly) {--tag-bg: #ffe2ee; color: #b02a63; }
 :where(html[data-theme="dark"]) .wishprint .tag--skytown { --tag-bg: #ddf2fc; color: #1a6f9a; }
 :where(html[data-theme="dark"]) .wishprint .tag--no { --tag-bg: #f0f0f3; color: #5c5c66; }
 :where(html[data-theme="dark"]) .wishprint .tag--note { --tag-bg: #fff4dc; color: #8f5900; }

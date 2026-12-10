@@ -39,11 +39,8 @@ window.TT_GOODS = {
     title: "SNOW MIKU 2027 × HMV POP UP SHOP",
     open: true,
     lines: [
-      "HMV 札幌ステラプレイス（4F）：2/4（木）～2/28（日）、10:00～20:00",
-      "HMV&BOOKS SHIBUYA：2/12（金）～2/28（日）",
-      "HMV 阪急西宮ガーデンズ：2/12（金）～2/28（日）",
       "入場無料。オフィシャルグッズも一部扱う予定",
-      "購入特典：「初音ミク」関連商品を3,900円（税込）以上買うと、ミニチケット風カード1枚（1会計につき1枚、なくなり次第終了）",
+      "購入特典：3,900円以上でミニチケット風カード1枚（1会計につき1枚、なくなり次第終了）",
       "AR企画：アプリ「COCOAR」で店舗ごとのフォトフレーム",
       "取り置き・取り寄せ不可",
     ],
@@ -67,7 +64,7 @@ window.TT_GOODS = {
   },
 
   // 売り場の名前（品名の前のタグ）。タグとカードの中の品は、この順に並べる（../js/catalog.js の TAG_ORDER）
-  places: { wingbay: "小樽", chikaho: "チカホ", hmv: "HMV", skytown: "空港", live: "ライブ会場" },
+  places: { hmvonly: "HMVPOP限定", wingbay:"小樽", chikaho: "チカホ", hmv: "HMV", skytown: "空港", live: "ライブ会場" },
   // 会場で売る売り場（places のキー）。ここにある売り場の品は販売として出し、ほかの売り場だけの品はブースの展示・体験として出す
   onSite: ["wingbay", "chikaho"],
   // 「売り場の記載がないグッズ」（会場で売るのにブース・公式物販・ライブ物販のどれでもない品）のカードの説明
@@ -234,8 +231,8 @@ window.TT_GOODS = {
     { id: "karent-cd", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（限定盤）", price: 2800, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd.html" },
     { id: "karent-cd-limited", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（2層アクリルボード付限定盤）", price: 5550, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd-limited.html" },
     // HMVのポップアップショップのオリジナルグッズ
-    { id: "hmv-shikishi", maker: "HMV", name: "クリア色紙（ランダム全11種）", price: 800, places: [], floor: "popup", src: ["hmv-popup"] },
-    { id: "hmv-carabiner", maker: "HMV", name: "アクリルカラビナ（全6種）", price: 1500, unit: "各", places: [], floor: "popup", src: ["hmv-popup"] },
-    { id: "hmv-strap", maker: "HMV", name: "チャーム付きストラップ", price: 1200, places: [], floor: "popup", src: ["hmv-popup"] },
+    { id: "hmv-shikishi", maker: "HMV", name: "クリア色紙（ランダム全11種）", price: 800, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"] },
+    { id: "hmv-carabiner", maker: "HMV", name: "アクリルカラビナ（全6種）", price: 1500, unit: "各", places: ["hmvonly"], floor: "popup", src: ["hmv-popup"] },
+    { id: "hmv-strap", maker: "HMV", name: "チャーム付きストラップ", price: 1200, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"] },
   ],
 };
