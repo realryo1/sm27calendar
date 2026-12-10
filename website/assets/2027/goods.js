@@ -36,8 +36,7 @@ window.TT_GOODS = {
 
   // 会場の外のポップアップショップ。グッズは goods に floor: "popup" で入れる
   popup: {
-    title: "SNOW MIKU 2027 × HMV POP UP SHOP",
-    open: true,
+    title: "HMV POP UP SHOP",
     lines: [
       "入場無料。オフィシャルグッズも一部扱う予定",
       "購入特典：3,900円以上でミニチケット風カード1枚（1会計につき1枚、なくなり次第終了）",
@@ -50,8 +49,6 @@ window.TT_GOODS = {
   // ライブ（SNOW MIKU LIVE! 2027）のグッズ。グッズは goods に floor: "live" で入れ、places に売る場所（ライブ会場は live、チ・カ・ホは chikaho など）。
   live: {
     title: "SNOW MIKU LIVE! 2027",
-    // カードを初めから開いておく（グッズが少ないうちだけ。増えたら消す）
-    open: true,
     lines: [
       "会場：Zepp Sapporo（2/5〜2/7）",
       "事前物販：11/20〜12/21",
