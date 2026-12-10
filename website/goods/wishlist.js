@@ -153,7 +153,8 @@ window.TT_WISH = (D, C) => {
     const wb = C.whereOf(b);
     return wa.order - wb.order || wa.sub - wb.sub;
   };
-  const tagOpts = (g) => ({ src: !!g.booth });
+  // 情報元のタグは、企業ブースにまとまる品だけ（公式物販などにも出る品には付けない）
+  const tagOpts = (g) => ({ src: !g.floor && !!g.booth });
   const byTags = (a, b) => C.byTags({ src: true })(a, b);
   // タグの名前と色（catalog.js の tagHtml と同じ決まり。タグの無いまとまりは「タグなし」）
   const tagName = (k) => (!k ? TEXT.noTag : k === "maker" || k === "official" ? C.TEXT.tags[k] : D.places[k] ?? k);

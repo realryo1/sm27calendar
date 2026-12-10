@@ -162,6 +162,7 @@
 
 - **ファイル**：`website/assets/2027/goods.js`（グッズ・マップとも直接読む）。前年の見本`data-2026fix.js`は`archive/goods/`に移し、公開しない（`?year=`による読み分けはやめた）。
 - **主要フィールド**：
+  - 複数の売り場で売る品は、1件のまま書く：`booth`はブースの番号1つか配列で、`floor`と併記できる。一覧は`floor`の売り場と各ブースのカードに出し（♡は連動）、「すべて」の点数とほしいものリストでは1件。リストの売り場は`floor`を優先し、無ければ最初のブース
   - `goods`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`（ブースの無い売り場。`"official"`＝公式物販、`"live"`＝ライブ物販、`"popup"`＝会場の外のポップアップ）・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）
   - `places`：売り場の名前（タグ）。書いた順がタグとカードの中の品の並び順
   - `popup`：会場の外のポップアップのカード（`title`・`lines`・`links`・`open`）。品は`goods`に`floor: "popup"`・`places: []`で入れる

@@ -11,7 +11,7 @@
 
   const C = window.TT_CATALOG(D);
   const { esc } = window.TT_UTIL; // 共通の ../assets/js/util.js
-  const { norm, onSale, officialGoods, liveGoods, popupGoods, looseGoods, boothBy, goodsAt, noticeBy, KIND_THEME, boothInfo, boothText, byTags, tag, tagsOf } = C;
+  const { norm, onSale, officialGoods, liveGoods, popupGoods, looseGoods, boothsOf, goodsAt,noticeBy, KIND_THEME, boothInfo, boothText, byTags, tag, tagsOf } = C;
 
   const TEXT = {
     all: "すべて",
@@ -71,8 +71,10 @@
 
   // 企業ブースのカードは、すべてのブース（マップのブースを押したときに移る先）
   const booths = D.booths;
-  const boothSale = D.goods.filter((g) => g.booth && onSale(g)).length;
-  const COUNT = { official: officialGoods.length, booth: boothSale, live: liveGoods.length, popup: popupGoods.length, loose: looseGoods.length };
+  // 売り場のボタンの点数は売り場ごとに数える。「すべて」は、複数の売り場に出る品も1点
+  const boothSale = D.goods.filter((g) => boothsOf(g).length && onSale(g));
+  const COUNT = { official: officialGoods.length, booth: boothSale.length, live: liveGoods.length, popup: popupGoods.length, loose: looseGoods.length };
+  const TOTAL = new Set([...officialGoods, ...boothSale, ...liveGoods, ...popupGoods, ...looseGoods]).size;
 
   // ---------- 品の行 ----------
   // 品の1行：左に品名とタグ（折り返す）、右に値段。グッズの行（wish にグッズの id）は、左端の箇条書きの印をほしいものの♡にする（wishlist.js が押したときと見た目を受け持つ）。data-text は検索用（品名・会社名・ブース名）
@@ -82,13 +84,14 @@
     `<li class="item${mod}${wish ? " item--wish" : ""}" data-text="${esc(norm(text))}">${wish ? wishBtn(wish) : ""}<span class="item__body">${body}</span>${price}</li>`;
   // 品名はリンクにしない（情報元へはブースのカードのリンクから）
   const goodsName = (g) => `<span class="item__name">${esc(C.short(g.name))}</span>`;
-  const goodsText = (g) => `${g.name}|${g.maker}|${g.booth ? boothText(boothBy.get(g.booth)) : ""}`;
+  // b はブースのカードの行のときのそのブース（会社名・ブース名でも探せるようにする）
+  const goodsText = (g, b) => `${g.name}|${g.maker}|${b ? boothText(b) : ""}`;
   // 売る品。opts は catalog.js の tagKeys と同じ（src: 情報元のタグを付ける、here: 出さない売り場）
-  const goodsRow = (g, opts) => itemRow(goodsText(g), tagsOf(g, opts) + goodsName(g), priceOf(g), "", g.id);
+  const goodsRow = (g, opts, b) => itemRow(goodsText(g, b), tagsOf(g, opts) + goodsName(g), priceOf(g), "", g.id);
   // ブースで売る品（情報元のタグ付き）
-  const boothRow = (g) => goodsRow(g, { src: true });
+  const boothRow = (g, b) => goodsRow(g, { src: true }, b);
   // ブースで展示だけする品（会場では売らない）。ほかで売るなら、その売り場のタグ（空港など）を付け、どこでも売らないなら「会場では販売なし」
-  const showRow = (g) => itemRow(goodsText(g), (g.places.length ? "" : tag("no", TEXT.notSold)) + tagsOf(g) + goodsName(g), priceOf(g), "", g.id);
+  const showRow = (g, b) => itemRow(goodsText(g, b), (g.places.length ? "" : tag("no", TEXT.notSold)) + tagsOf(g) + goodsName(g), priceOf(g), "", g.id);
   // 品名・展示・配布などの文だけの行（値段は公式に無い）
   const textRow = (t, { note = "", b } = {}) =>
     itemRow(`${t}|${b ? boothText(b) : ""}`, `<span class="item__name">${esc(t)}</span>`, note ? `<span class="price price--none">${esc(note)}</span>` : "", " item--text");
@@ -124,9 +127,9 @@
       title: b.name,
       sub: b.org ? `<p class="card__org">${esc(b.org)}</p>` : "",
       body: `${linkList([...(D.notices ?? []).filter((n) => n.booth === b.no), ...(b.links ?? [])])}
-        ${block("sale", C.saleOf(b.no).map(boothRow))}
+        ${block("sale", C.saleOf(b.no).map((g) => boothRow(g, b)))}
         ${block("intro", (b.more ?? []).map((t) => textRow(t, { note: TEXT.noPrice, b })))}
-        ${block("exhibit", [...gs.filter((g) => !onSale(g)).map(showRow), ...(b.shows ?? []).map((t) => textRow(t, { b }))])}
+        ${block("exhibit", [...gs.filter((g) => !onSale(g)).map((g) => showRow(g, b)),...(b.shows ?? []).map((t) => textRow(t, { b }))])}
         ${block("gift", (b.gifts ?? []).map((t) => textRow(t, { b })))}
         ${(b.notes ?? []).map((t) => `<p class="note">${esc(t)}</p>`).join("")}`,
     });
@@ -233,8 +236,7 @@
     const btn = (at, n) =>
       `<button type="button" class="at${at === "all" ? "" : ` theme-${THEME[at]}`}" data-at="${at}" aria-pressed="false">` +
       `<span class="at__label">${BUTTON[at]}</span><span class="at__n"><b>${n}</b>点</span></button>`;
-    const total = Object.values(COUNT).reduce((a, b) => a + b, 0);
-    return `<div class="ats">${btn("all", total)}${["official", "booth", "live", "popup"]
+    return `<div class="ats">${btn("all", TOTAL)}${["official", "booth", "live", "popup"]
       .map((at) => btn(at, COUNT[at]))
       .join("")}</div>`;
   }
