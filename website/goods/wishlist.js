@@ -155,7 +155,7 @@ window.TT_WISH = (D, C) => {
   // タグの名前と色（catalog.js の tagHtml と同じ決まり。タグの無いまとまりは「タグなし」）
   const tagName = (k) => (!k ? TEXT.noTag : k === "maker" || k === "official" ? C.TEXT.tags[k] : D.places[k] ?? k);
   const tagKind = (k) => (!k ? "" : k === "maker" || k === "official" || k in D.places ? k : "note");
-  // まとまり（[{ head: 見出しの文字, kind: 見出しの帯の色（タグでまとめたときのタグの色。goods.css の .tag--○○）, items }]）。
+  // まとまり（[{ head: 見出しの文字, key: まとめたタグ（タグでまとめたときだけ。中の品には出さない）, kind: 見出しの帯の色（そのタグの色。goods.css の .tag--○○）, items }]）。
   // まとめ方で分け、まとまりの順はタグなら TAG_ORDER、ブースならブースの順。中は並び順で並べる。
   // map は { id: 個数 }（既定は今のリスト。リンクから読み込む前のプレビューでも使う）
   function groupsOf(map = wish) {
@@ -173,7 +173,7 @@ window.TT_WISH = (D, C) => {
     };
     return [...groups]
       .sort((a, b) => order(a) - order(b))
-      .map(([k, list]) => ({ head: group === "tag" ? tagName(k) : k, kind: group === "tag" ? tagKind(k) : "", items: list.sort(within) }));
+      .map(([k, list]) => ({ head: group === "tag" ? tagName(k) : k, key: group === "tag" ? k : "",kind: group === "tag" ? tagKind(k) : "", items: list.sort(within) }));
   }
   const totals = (map = wish) => {
     let n = 0;
@@ -206,13 +206,13 @@ window.TT_WISH = (D, C) => {
   const inPanel = () => !!$panel && wide.matches;
 
   const short = (g) => C.short(g.name);
-  function rowHtml(g, showWhere) {
+  function rowHtml(g, showWhere, skip) {
     const q = wish[g.id];
     const name = short(g);
     // タグ・品名・値段と個数の3列（wishlist.css の .wishlist__body--list。列の幅はリスト全体でそろえる）
     return `<li class="wishitem">
       ${showWhere ? `<p class="wishitem__where">${esc(C.whereOf(g).label)}</p>` : ""}
-      <span class="wishitem__tags">${C.tagsOf(g, tagOpts(g))}</span>
+      <span class="wishitem__tags">${C.tagsOf(g, { ...tagOpts(g), skip })}</span>
       <p class="wishitem__name">${esc(name)}</p>
       <div class="wishitem__buy">
         <span class="wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span>
@@ -224,16 +224,17 @@ window.TT_WISH = (D, C) => {
       </div>
     </li>`;
   }
-  // まとまりごとに見出しと小計。タグでまとめたときは、前の品とブースが変わったときだけブースを書く（同じブースが続くときは1回）。
-  // row(g, showWhere) は1行の HTML、map は個数（小計に使う）。リストとリンクのプレビューで共通
+  // まとまりごとに見出しと小計。タグでまとめて、まとまりの中のブースが2つ以上のときは、前の品とブースが変わったところにブースを書く。
+  // row(g, showWhere, skip) は1行の HTML（skip は見出しと同じで出さないタグ）、map は個数（小計に使う）。リストとリンクのプレビューで共通
   const subOf = (list, map) => list.reduce((n, g) => n + (g.price ?? 0) * map[g.id], 0);
   function listHtml(row = rowHtml, map = wish) {
     return groupsOf(map)
       .map((gr) => {
         let prev = null;
+        const many = new Set(gr.items.map((g) => C.whereOf(g).label)).size > 1;
         const rows = gr.items.map((g) => {
           const label = C.whereOf(g).label;
-          const html = row(g, group === "tag" && label !== prev);
+          const html = row(g, group === "tag" && many && label !== prev, gr.key);
           prev = label;
           return html;
         });
@@ -445,12 +446,12 @@ window.TT_WISH = (D, C) => {
     // タグでまとめたときは、見出しの行の背景をそのタグの薄い色にする（goods.css の --tag-bg）
     const showWhere = group === "tag";
     const cols = TEXT.printCols.filter((_, i) => showWhere || i !== 1);
-    const row = (g) => {
+    const row = (g, skip) => {
       const q = wish[g.id];
       return `<tr>
           <td class="wishprint__check">□</td>
           ${showWhere ? `<td>${esc(C.whereOf(g).label)}</td>` : ""}
-          <td>${C.tagsOf(g, tagOpts(g))}${esc(short(g))}</td>
+          <td>${C.tagsOf(g, { ...tagOpts(g), skip })}${esc(short(g))}</td>
           <td class="wishprint__num">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? esc(g.unit) : ""}${yen(g.price)}`}</td>
           <td class="wishprint__num">${q}</td>
           <td class="wishprint__num">${g.price == null ? "" : yen(g.price * q)}</td>
@@ -460,7 +461,7 @@ window.TT_WISH = (D, C) => {
       .map(
         (gr) => `<tbody>
           <tr class="wishprint__group${gr.kind ? ` tag--${esc(gr.kind)}` : ""}"><td colspan="${cols.length - 1}">${esc(gr.head)}</td><td class="wishprint__num">${yen(subOf(gr.items, wish))}</td></tr>
-          ${gr.items.map(row).join("")}
+          ${gr.items.map((g) => row(g, gr.key)).join("")}
         </tbody>`
       )
       .join("");
@@ -555,9 +556,9 @@ window.TT_WISH = (D, C) => {
     if (!Object.keys(wish).length) return apply("replace");
     // プレビュー：リンクの品を、リストと同じまとめ方・並び順（listHtml）で並べる。タグ・値段・個数を出し、今のリストに入っている品は品名のあとに薄く「リストに○」（縦を詰めるため、値段と個数は1段）
     const t = totals(got);
-    const previewRow = (g, showWhere) => `<li class="wishitem wishitem--preview">
+    const previewRow = (g, showWhere, skip) => `<li class="wishitem wishitem--preview">
         ${showWhere ? `<p class="wishitem__where">${esc(C.whereOf(g).label)}</p>` : ""}
-        <p class="wishitem__name">${C.tagsOf(g, tagOpts(g))}${esc(short(g))}${wish[g.id] ? `<span class="wishitem__have">${esc(TEXT.importHave(wish[g.id]))}</span>` : ""}</p>
+        <p class="wishitem__name">${C.tagsOf(g, { ...tagOpts(g), skip })}${esc(short(g))}${wish[g.id] ? `<span class="wishitem__have">${esc(TEXT.importHave(wish[g.id]))}</span>` : ""}</p>
         <p class="wishitem__buy"><span class="wishitem__price">${g.price == null ? esc(TEXT.noPrice) : `${g.unit ? `<small>${esc(g.unit)}</small>` : ""}${yen(g.price)}`}</span><span class="wishitem__n">×${got[g.id]}</span></p>
       </li>`;
     const preview = listHtml(previewRow, got);

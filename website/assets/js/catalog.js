@@ -99,7 +99,8 @@ window.TT_CATALOG = (D) => {
   const tag = (kind, text) => `<span class="tag tag--${esc(kind)}">${esc(text)}</span>`;
   const tagHtml = (k) =>
     k === "maker" || k === "official" ? tag(k, TEXT.tags[k]) : k in D.places ? tag(k, D.places[k]) : tag("note", k);
-  const tagsOf = (g, opts) => tagKeys(g, opts).map(tagHtml).join("");
+  // skip は出さないタグ1つ（ほしいものリストをタグでまとめたときの、見出しと同じタグ）
+  const tagsOf = (g, opts) => tagKeys(g, opts).filter((k) => k !== opts?.skip).map(tagHtml).join("");
 
   // 売り場（ほしいものリストの並べ替えと表示）：公式物販 → 企業ブース（データのブースの順）→ ライブ物販 → ポップアップ → 売り場の記載なし
   function whereOf(g) {
