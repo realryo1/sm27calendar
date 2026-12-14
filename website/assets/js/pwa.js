@@ -120,6 +120,7 @@
       $m.setAttribute("aria-labelledby", "updateTitle");
       $m.innerHTML = `<div class="migrate__card">
           <p class="migrate__title" id="updateTitle">更新があります！</p>
+          <p class="migrate__note">何度か更新ボタンが出るかもしれません</p>
           <button type="button" class="migrate__btn">更新する</button>
         </div>`;
       const $btn = $m.querySelector("button");

@@ -336,7 +336,8 @@ html, body { height: 100%; overflow: hidden; }
 .migrate--reinstall .migrate__shot img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: left center; }
 /* 更新の知らせ：見出しと大きな「更新する」だけ。閉じるボタンはない */
 .migrate--update .migrate__card { width: min(320px, 100%); padding: 24px 20px 20px; }
-.migrate--update .migrate__title { margin: 0 0 18px; font-size: 1.2rem; }
+.migrate--update .migrate__title { margin: 0 0 6px; font-size: 1.2rem; }
+.migrate--update .migrate__note { margin: 0 0 18px; }
 .migrate--update .migrate__btn { display: block; width: 100%; padding: 16px 24px; font-size: 1.2rem; }
 .migrate__close {
   position: absolute;
