@@ -42,11 +42,11 @@ self.PRECACHE_IMAGES = {
   "assets/img/favicon-32.png": 1,
   "assets/img/icon-maskable-512.png": 1,
   // 年ごとの画像
-  "assets/2027/img/irenaoshi.JPG": 1,
-  "assets/2027/img/souchou.png": 1,
+  "assets/2027/img/irenaoshi.webp": 1,
+  "assets/2027/img/souchou.webp": 1,
   "assets/2027/img/wingbay2F.svg": 2,
-  "assets/2027/img/yukimiku_h.png": 1,
-  "assets/2027/img/yukimiku_y.png": 1,
+  "assets/2027/img/yukimiku_h.webp": 1,
+  "assets/2027/img/yukimiku_y.webp": 1,
 };
 // 引っ越しの案内（github.io だけ）で表示する新しいアイコン（Vercel ではデプロイ時に assets/img/app/ を削除するため、含めない。手元では案内を出さないので含めない）
 if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["assets/img/app/icon-maskable-512.png"] = 1;

@@ -26,8 +26,8 @@ Object.assign(window.TT_DATA.site.train, {
   timetable: {
     images: {
       // size は画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
-      weekday: { src: "assets/2027/img/yukimiku_h.png", size: [800, 602], alt: "雪ミク電車 運行ダイヤ 平日（内回り）" },
-      holiday: { src: "assets/2027/img/yukimiku_y.png", size: [800, 644], alt: "雪ミク電車 運行ダイヤ 土曜・日曜・祝日（外回り）" },
+      weekday: { src: "assets/2027/img/yukimiku_h.webp", size: [800, 602], alt: "雪ミク電車 運行ダイヤ 平日（内回り）" },
+      holiday: { src: "assets/2027/img/yukimiku_y.webp", size: [800, 644], alt: "雪ミク電車 運行ダイヤ 土曜・日曜・祝日（外回り）" },
     },
     source: "https://www.stsp.or.jp/business/streetcar/time/#yukimiku",
     note: "公式の運行ダイヤ。タップすると出典（札幌市交通事業振興公社）が開きます。",
@@ -67,7 +67,7 @@ Object.assign(window.TT_DATA, {
         start: "06:00",
         label: "早朝待機",
         summary: "早朝待機について",
-        image: "assets/2027/img/souchou.png",
+        image: "assets/2027/img/souchou.webp",
         imageSize: [1500, 1000], // 画像の幅・高さ（読み込み前に枠を確保してレイアウトのずれを防ぐ）
         source: "https://snowmiku.com/2027/event-wingbay.html#event-wingbay-info",
         imageAlt: "待機列形成場所の案内図",

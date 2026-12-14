@@ -30,7 +30,7 @@
 |`website/assets/2027/data.js`|カレンダーのデータ：イベント・会場・日付・表示する時間帯と、年ごとの文言（サイト名・免責・凡例・運行ダイヤの画像と注記）。`window.TT_DATA`に足す。カレンダーと枠が読む。画像のパスはサイトの一番上から書く（カレンダーは`../`を付けて読む）|
 |`website/assets/2027/train.js`|雪ミク電車の運行期間・土日祝扱いの日・公式運行ダイヤ（平日・土日祝）・路線図に立てる場所のピン（`pins`）。`window.TT_TRAIN`に足す。カレンダーとマップが読む|
 |`website/assets/2027/goods.js`|グッズ・マップのデータ（`window.TT_GOODS`）。グッズとマップが読む|
-|`website/assets/2027/img/`|その年の画像（雪ミク電車の運行ダイヤ`yukimiku_h.png`・`yukimiku_y.png`、早朝待機の案内図`souchou.png`、ウイングベイ2Fの床`wingbay2F.svg`）|
+|`website/assets/2027/img/`|その年の画像（雪ミク電車の運行ダイヤ`yukimiku_h.webp`・`yukimiku_y.webp`、早朝待機の案内図`souchou.webp`、ウイングベイ2Fの床`wingbay2F.svg`）|
 |`website/calendar/`|カレンダー本体（`index.html`・`app.js`：描画・ピンチ拡大縮小・並べ替え・スマホの日付バー・更新ボタンの吹き出し、`train-view.js`：雪ミク電車の在線予測、`style.css`）。枠の中のiframeとして開き、直接開くと引数と`#日付`を持ったまま枠へ移る|
 |`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`、ページ本体とカード`goods.js`、ほしいものリスト`wishlist.js`・`wishlist.css`、一覧`goods.css`）。マップと共通のデータの整理は`assets/js/catalog.js`、CSSは`base.css`|
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
@@ -58,7 +58,7 @@
 - **データと共通計算**：年ごとのもの（運行期間（2026-11-21〜2027-03-21）、土日祝扱い日（`holidays`）、2027年公式ダイヤ（平日＝内回り循環、土日祝＝外回り循環）、路線図のピン`pins`（Zepp Sapporo・SYNC north・26年の雪ミク雪像の場所））は`assets/2027/train.js`、年に関係ないもの（全24停留場、SVG路線図座標（`LAYOUT`）、OSM停留場座標（`GEO`）、地下鉄乗継指定駅（`TRANSFER`）と、時刻表からの共通位置計算（`dayType`・`keypoints`・`locate`・`parseAt`））は`assets/js/train.js`に持つ。運行期間外は、カレンダーの`defaultDay`の12:45を表示する。カレンダー側（`train-view.js`：在線予測の路線図・駅名標・時刻ホイール）とマップ側（`map/map.js`：地図上の現在位置ピン）は、共通計算のみを共有し表示と運行外表現を役割ごとに分離している。
 - **予測表示**：現在時刻（JST）または指定日時から走行キーポイントを生成し、停車中・走行中・始発前・終電後・運行期間外を判定する。SVG路線図上の電車マーカーと駅名標風ステータスを15秒ごとに更新する（画面に表示中のみ）。
 - **操作**：日付選択、時刻ホイール（6〜22時、分は3周分ループして時へ繰り上げ／繰り下げ）、±30分ボタン、「いま」ボタンを備える。URLクエリ`?at=YYYY-MM-DDTHH:MM`で日時を固定表示できる。
-- **公式運行ダイヤ画像**：発車時刻の折りたたみ内に、選んだ日付の平日・土日祝に応じて公式運行ダイヤ画像（`assets/2027/img/yukimiku_h.png`・`assets/2027/img/yukimiku_y.png`、出典：札幌市交通事業振興公社）を切り替えて表示する。
+- **公式運行ダイヤ画像**：発車時刻の折りたたみ内に、選んだ日付の平日・土日祝に応じて公式運行ダイヤ画像（`assets/2027/img/yukimiku_h.webp`・`assets/2027/img/yukimiku_y.webp`、出典：札幌市交通事業振興公社）を切り替えて表示する。
 - **遅延生成**：起動負荷を下げるため、雪ミク電車の欄は`IntersectionObserver`で画面の600px手前に近づくまでDOMを生成しない（予定タップで下へ移動する際は`window.TT_TRAIN_ENSURE()`で先行生成する）。
 
 ### 2.3 イベント情報の更新
@@ -217,7 +217,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 - **新しい内容の知らせ**：`sw.js`が裏で取り直した同じオリジンのファイルが保存済みと違っていたら（ETagが同じなら同じとみなし、それ以外は中身を比べる）、取り直しがすべて終わったところで枠のページに`sm27-updated`を送る。途中で送ると、読み込み直したときに古いファイルが混ざるため。`pwa.js`はこれを受けたときと、`VERSION`が上がって新しいService Workerに替わったとき（`controllerchange`。初めての登録と、更新ボタンの途中（`SM27_REFRESHING`）は除く）に、引っ越し案内と同じ形のダイアログ（`.migrate--update`）で「更新があります！」と但し書き（何度か出るかもしれない）と大きな「更新する」を出す（閉じるボタン・自動で消えるタイマーはない。開いている間に1回だけ。スタンドアロンでも出す）。キャッシュはもう新しいので、押したら読み込み直すだけ。インストール案内が出ていれば隠し、出ている間はインストール案内を出さない。github.io・パッケージ版では出さない。
 - **インストール案内**：スタンドアロン／フルスクリーン表示でなく未閉じ（`sm27-install-dismissed`）の場合、Chrome/Edge/Androidでは`beforeinstallprompt`、iOSでは共有メニュー手順の案内を表示する（10秒タイマーで自動フェードアウト）。
-- **iOSホーム画面アプリの入れ直し案内**：`navigator.standalone === true`かつ縦向きで、`load`後に実要素で測った`--safe-t`が`0px`の端末（旧`status-bar-style="default"`のまま入れている端末）にのみ、`.migrate--reinstall`形式の入れ直し推奨ダイアログ（左に説明・QR・リンクコピー、右に`assets/2027/img/irenaoshi.JPG`）を表示する。×で閉じると`sm27-reinstall-dismissed`に`"1"`を保存し、更新ボタン（`refresh.js`）で版（`updatedAt`）が変わったときのみリセットして再表示する。ほしいものリストに品がある場合は共有リンクのQRコードも併せて表示する。
+- **iOSホーム画面アプリの入れ直し案内**：`navigator.standalone === true`かつ縦向きで、`load`後に実要素で測った`--safe-t`が`0px`の端末（旧`status-bar-style="default"`のまま入れている端末）にのみ、`.migrate--reinstall`形式の入れ直し推奨ダイアログ（左に説明・QR・リンクコピー、右に`assets/2027/img/irenaoshi.webp`）を表示する。×で閉じると`sm27-reinstall-dismissed`に`"1"`を保存し、更新ボタン（`refresh.js`）で版（`updatedAt`）が変わったときのみリセットして再表示する。ほしいものリストに品がある場合は共有リンクのQRコードも併せて表示する。
 - **github.ioの扱い**：`SM27_SITE === "pages"`では`pwa.js`がService Workerを解除し`sm27-`キャッシュを削除する（前の版のService Workerがページを制御しているときは、解除せず`update()`で解除用の`sw-pages.js`に替え、削除・解除・読み込み直しを任せる。先に解除すると、閉じるまで前の版が制御したまま残り、キャッシュを作り直すため）。また`assets/js/config.js`の`migrate.enabled`が`true`なら、開くたびに新ドメインのURLコピー付き引っ越し案内を表示する（Android WebAPKでは外部リンクがアプリ内Custom Tabで開くためコピー方式を採用）。デプロイ時に差し替える`tools/sw-pages.js`は、旧版PWA導入済み端末の`sm27-`キャッシュ削除・登録解除・ページ再読み込みのみを行う。
 
 ---
@@ -259,7 +259,15 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 - **`tools/map-tiles-editor.html`**：オフライン保存する拡大率14のタイル（`website/map/tiles.js`）を地図上で選択・書き戻すエディタ。範囲変更時は`offline.js`の`TEXT.range`と`sw.js`の`VERSION`も更新する。
 - **`tools/icon-app.html`・`iconnew.html`・`ogp.html`**：アイコン・favicon（`?favicon`）・OGP画像の元HTML。
 
-### 9.3 画像形式（PNG-8減色）
+### 9.3 画像形式（WebP・PNG-8減色）
+
+ページの中で見せる画像（運行ダイヤ・早朝待機の案内図・入れ直しの比較など）はWebP（品質85）にする。PNG・JPEGの約半分になり、文字の多いダイヤも拡大して見比べて劣化はほぼ分からない。アイコン・OGP・スクリーンショット（マニフェスト）は互換性のためPNGのままにする。
+
+```python
+from PIL import Image
+
+Image.open("souchou.png").convert("RGB").save("souchou.webp", "WEBP", quality=85, method=6)  # 透過があれば RGBA
+```
 
 `website/assets/img/`と`website/assets/2027/img/`のPNG（`favicon-32.png`を除く）はPNG-8（256色・中央値カット・ディザなし）に減色して配置する（オクトリーやディザありではグラデーションに段差やノイズが出るため）。
 

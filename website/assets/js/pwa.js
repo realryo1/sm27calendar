@@ -186,7 +186,7 @@
             <button type="button" class="migrate__btn" data-copy>リンクコピー</button>
           </div>
           <figure class="migrate__shot">
-            <img src="assets/2027/img/irenaoshi.JPG" alt="入れ直し前と入れ直し後の比較">
+            <img src="assets/2027/img/irenaoshi.webp" alt="入れ直し前と入れ直し後の比較">
           </figure>
           <button type="button" class="migrate__close" aria-label="閉じる">×</button>
         </div>`;
