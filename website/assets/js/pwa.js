@@ -70,7 +70,7 @@
   // どちらも Service Worker が無いので、新しい内容の知らせも出さない
   if (pages || TT_UTIL.file) return;
 
-  // 案内のカード。インストールの案内と、新しい内容の知らせで使い回す（同じ場所に出るので、重ねない）
+  // インストールの案内のカード（新しい内容の知らせは、引っ越しの案内と同じ形のダイアログで出す）
   const $card = document.createElement("div");
   $card.className = "install";
   $card.hidden = true;
@@ -103,18 +103,29 @@
   }
 
   // 新しい内容の知らせ：sw.js が裏で取り直したファイルが変わっていたとき（sm27-updated）と、新しい版の Service Worker に替わったとき
-  // （初めての登録で替わったときは出さない）。キャッシュはもう新しいので、更新ボタンのように取り直さず、読み込み直すだけ。開いている間に1回だけ出す
-  const UPDATE_LABEL = "更新があります！";
+  // （初めての登録で替わったときは出さない。更新ボタンの途中（refresh.js の SM27_REFRESHING）も、すぐ読み込み直すので出さない）。
+  // キャッシュはもう新しいので、更新ボタンのように取り直さず、読み込み直すだけ。画面を暗くして真ん中に出し、閉じられない（古い内容のまま使わせない）
   const sw = navigator.serviceWorker;
   if (sw) {
     let told = false;
     const hadController = !!sw.controller;
     const tell = () => {
-      if (told) return;
+      if (told || window.SM27_REFRESHING) return;
       told = true;
-      card(UPDATE_LABEL, `<p class="install__title">${UPDATE_LABEL}</p>
-        <button type="button" class="install__btn" data-reload>更新する</button>`);
-      $card.querySelector("[data-reload]").addEventListener("click", () => location.reload());
+      $card.hidden = true;
+      const $m = document.createElement("div");
+      $m.className = "migrate migrate--update";
+      $m.setAttribute("role", "alertdialog");
+      $m.setAttribute("aria-modal", "true");
+      $m.setAttribute("aria-labelledby", "updateTitle");
+      $m.innerHTML = `<div class="migrate__card">
+          <p class="migrate__title" id="updateTitle">更新があります！</p>
+          <button type="button" class="migrate__btn">更新する</button>
+        </div>`;
+      const $btn = $m.querySelector("button");
+      $btn.addEventListener("click", () => location.reload());
+      document.body.append($m);
+      $btn.focus();
     };
     sw.addEventListener("message", (ev) => ev.data?.type === "sm27-updated" && tell());
     sw.addEventListener("controllerchange", () => hadController && tell());
@@ -253,7 +264,7 @@
 
   let deferred = null;
   function show(html) {
-    if (!$card.hidden && $card.dataset.kind === UPDATE_LABEL) return; // 新しい内容の知らせが出ているときは、上書きしない
+    if (document.querySelector(".migrate--update")) return; // 新しい内容の知らせが出ているときは、重ねない
     card("アプリとしてインストール", html, () => {
       try {
         localStorage.setItem(DISMISS_KEY, "1");

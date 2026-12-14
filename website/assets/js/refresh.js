@@ -11,6 +11,7 @@
     if (refreshing) return;
     if (!navigator.onLine) return toast("オフラインのため更新できませんでした");
     refreshing = true;
+    window.SM27_REFRESHING = true; // 途中で新しい Service Worker に替わっても、pwa.js の「更新があります！」を出さない
     home.send({ type: "refreshing", on: true });
     const msg = "更新中です。オフラインや回線が遅いと表示に時間がかかるかもしれません";
     toast(msg, 30000);
@@ -160,6 +161,7 @@
       location.reload();
     } catch {
       refreshing = false;
+      window.SM27_REFRESHING = false;
       home.send({ type: "refreshing", on: false });
       toast(navigator.onLine ? "更新できませんでした。通信状況を確認してもう一度お試しください" : "オフラインのため更新できませんでした");
     }
