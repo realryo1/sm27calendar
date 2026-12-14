@@ -107,10 +107,13 @@ async function settle() {
 }
 
 // コードを保存する。前の版のキャッシュに取って間もない応答があれば、取りに行かずに写す
-// （更新ボタンで取り直した直後に版が上がっていたとき、同じファイルをもう一度取らないため）
+// （更新ボタンで取り直した直後に版が上がっていたとき、同じファイルをもう一度取らないため）。
+// 前の版がない（この端末で初めて保存する）ときは、ページが読み込んだばかりのファイルを HTTP キャッシュから写す（force-cache。サーバーに 304 を問い合わせ直さない）。
+// 古い訪問の HTTP キャッシュが残っていても、保存した応答の Date が古いので、開いたときに fetch の3分のルールで裏で取り直して直る
 async function precache() {
   const cache = await caches.open(CACHE);
   const olds = await Promise.all((await caches.keys()).filter((k) => /^sm27-v\d+$/.test(k) && k !== CACHE).map((k) => caches.open(k)));
+  const init = olds.length ? {} : { cache: "force-cache" };
   await Promise.all(
     PRECACHE.map(async (p) => {
       const url = new URL(p, self.registration.scope).href;
@@ -118,7 +121,7 @@ async function precache() {
         const hit = await old.match(url);
         if (hit && Date.now() - new Date(hit.headers.get("date")).getTime() < FRESH_MS) return cache.put(url, hit);
       }
-      const res = await fetch(url);
+      const res = await fetch(url, init);
       if (!res.ok) throw new Error(`fetch failed: ${p}`);
       return cache.put(url, res);
     })

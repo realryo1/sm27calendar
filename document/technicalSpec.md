@@ -193,7 +193,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 |キャッシュ名|対象|方針|バージョン更新・更新ボタン時|
 |---|---|---|---|
-|`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除（installは旧版の取得から3分以内の応答を写して使う）。更新ボタンの取得で最新に置き換わる|
+|`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除（installは旧版の取得から3分以内の応答を写して使う。旧版がない初回のinstallは`force-cache`でHTTPキャッシュから写し、古い応答は開いたときに3分のルールで取り直す）。更新ボタンの取得で最新に置き換わる|
 |`sm27-img`|画像（`PRECACHE_IMAGES`の`{ パス: 版 }`）。URLに`?v=版`を付けた鍵で保存|版が変わらない限り再取得しない。取得は条件付き（`no-cache`）で、初回表示で読んだ画像は304で済ませる。画像を差し替えたら該当行の版を上げる|残す（更新ボタンでは版が変わった画像のみ再取得）|
 |`sm27-fonts`|Google Fonts（見出し用`Dela Gothic One`のみ。本文は端末フォント）|キャッシュ優先|残す|
 |`sm27-lib`|cdnjsライブラリ（`qrcode-generator`・`html2canvas`・`maplibre-gl`）|URLに版が含まれるためキャッシュにあれば再取得しない（CORS応答のみ保存）|残す|
