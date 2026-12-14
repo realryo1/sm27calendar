@@ -106,8 +106,27 @@ async function settle() {
   for (const c of await self.clients.matchAll({ type: "window" })) if (c.frameType === "top-level") c.postMessage({ type: "sm27-updated" });
 }
 
+// コードを保存する。前の版のキャッシュに取って間もない応答があれば、取りに行かずに写す
+// （更新ボタンで取り直した直後に版が上がっていたとき、同じファイルをもう一度取らないため）
+async function precache() {
+  const cache = await caches.open(CACHE);
+  const olds = await Promise.all((await caches.keys()).filter((k) => /^sm27-v\d+$/.test(k) && k !== CACHE).map((k) => caches.open(k)));
+  await Promise.all(
+    PRECACHE.map(async (p) => {
+      const url = new URL(p, self.registration.scope).href;
+      for (const old of olds) {
+        const hit = await old.match(url);
+        if (hit && Date.now() - new Date(hit.headers.get("date")).getTime() < FRESH_MS) return cache.put(url, hit);
+      }
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`fetch failed: ${p}`);
+      return cache.put(url, res);
+    })
+  );
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(Promise.all([caches.open(CACHE).then((c) => c.addAll(PRECACHE)), syncImages()]).then(() => self.skipWaiting()));
+  event.waitUntil(Promise.all([precache(), syncImages()]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

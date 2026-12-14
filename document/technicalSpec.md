@@ -193,7 +193,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 |キャッシュ名|対象|方針|バージョン更新・更新ボタン時|
 |---|---|---|---|
-|`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除。更新ボタンで削除して再構築|
+|`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除（installは旧版の取得から3分以内の応答を写して使う）。更新ボタンの取得で最新に置き換わる|
 |`sm27-img`|画像（`PRECACHE_IMAGES`の`{ パス: 版 }`）。URLに`?v=版`を付けた鍵で保存|版が変わらない限り再取得しない。取得は条件付き（`no-cache`）で、初回表示で読んだ画像は304で済ませる。画像を差し替えたら該当行の版を上げる|残す（更新ボタンでは版が変わった画像のみ再取得）|
 |`sm27-fonts`|Google Fonts（見出し用`Dela Gothic One`のみ。本文は端末フォント）|キャッシュ優先|残す|
 |`sm27-lib`|cdnjsライブラリ（`qrcode-generator`・`html2canvas`・`maplibre-gl`）|URLに版が含まれるためキャッシュにあれば再取得しない（CORS応答のみ保存）|残す|
@@ -209,7 +209,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 1. 最新の`precache.js`を`cache: "no-cache"`で取得・評価し、最新のコード一覧と画像版一覧を得る。
 2. コード一覧（フォルダURLはクエリを外して条件付き304取得に寄せる）と、版が変わった画像のみをネットワークから取得し、進捗を吹き出しに表示する。1件でも失敗したら何も消さず中断する（オフライン時に真っ白にならないようにするため）。
-3. すべて成功したら、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
+3. すべて成功したら、Service Workerの`update()`でsw.jsを確かめ、新しい版に替わる（activated）のを待つ。2の取得はService Workerを通って`sm27-{VERSION}`を最新にしているので、キャッシュは消さない（消すと読み込み直しと再登録で同じファイルを取り直す）。Service Workerがページを制御していないときだけ、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
 4. `localStorage`の`sm27-install-dismissed`・`sm27-board-w`・`sm27-goods-wish-w`をリセットする（`sm27-venue-pref`やほしいものリストは保持）。`config.js`の`updatedAt`が変わっていたときのみ`sm27-reinstall-dismissed`もリセットする。
 5. `sessionStorage`に`sm27-refreshed`を残してリロードし、再読み込み後に「更新に成功しました！」を表示する（カレンダーの`ready`を待って送る）。カレンダーの描画完了前は`html:not(.is-ready) .main`で空枠を隠す。
 

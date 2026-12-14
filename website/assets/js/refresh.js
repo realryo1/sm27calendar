@@ -123,7 +123,24 @@
         // github.io：残っている sm27- のキャッシュとこのページの登録をすべて消す。同じ realryo1.github.io の運行情報などには触れない
         if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k.startsWith("sm27-")).map((k) => caches.delete(k)));
         if ("serviceWorker" in navigator) await (await navigator.serviceWorker.getRegistration())?.unregister();
+      } else if (navigator.serviceWorker?.controller) {
+        // 上の取得は Service Worker を通り、コードのキャッシュ（sm27-版）はもう最新なので消さない（消すと、読み込み直しと登録し直しで同じファイルを2回取り直す）。
+        // sw.js だけ確かめ、版が上がっていれば新しい Service Worker に替わるのを待ってから読み込み直す（install は前の版のキャッシュの取って間もない分を写して使う）
+        const reg = await navigator.serviceWorker.getRegistration();
+        await reg?.update().catch(() => {});
+        const sw = reg?.installing || reg?.waiting;
+        if (sw) {
+          await Promise.race([
+            new Promise((ok) => {
+              const done = () => (sw.state === "activated" || sw.state === "redundant") && ok();
+              sw.addEventListener("statechange", done);
+              done();
+            }),
+            new Promise((ok) => setTimeout(ok, 10000)),
+          ]);
+        }
       } else {
+        // Service Worker を通していない（登録の途中など）ときは、上の取得がキャッシュに入っていないので、コードのキャッシュを消して登録し直させる。
         // フォント・ライブラリ・画像・地図のキャッシュ（sw.js の FONT_CACHE・LIB_CACHE・IMG_CACHE・MAP_CACHE）は残す。地図の更新は、マップの下の帯の「保存」ボタンの「地図の保存」（map/offline.js）で行う
         if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k !== "sm27-fonts" && k !== "sm27-lib" && k !== "sm27-img" && k !== "sm27-map").map((k) => caches.delete(k)));
         if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
