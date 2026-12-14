@@ -24,7 +24,7 @@
   // github.io の引っ越しの案内（config.js の migrate）。インストールしたアプリの中でも、開くたびに出す（×でそのときだけ閉じる）。
   // 出すときは、github.io のアプリのインストール案内は出さない
   const migrate = window.TT_DATA.migrate;
-  // 見出しの下に、今のアイコン ⇒ 新しいアイコン（assets/img/app/。github.io では消さずに残す。tools/split-sites.sh）を並べる。
+  // 見出しの下に、今のアイコン（icon-calendar-512.png。github.io のもの）⇒ 新しいアイコン（icon-app-512.png。新しいドメインのもの）を並べる。
   // 手元（"dev"＝LiveServer など）では出さない。github.io（"pages"）だけ出す
   if (migrate?.enabled && self.SM27_SITE === "pages") {
     const { esc, appUrl } = window.TT_UTIL; // 行き先は公開のURL（util.js）
@@ -37,9 +37,9 @@
     $m.innerHTML = `<div class="migrate__card">
         <p class="migrate__title" id="migrateTitle">${esc(migrate.title)}</p>
         <p class="migrate__icons">
-          <img src="assets/img/icon-maskable-512.png" alt="今のアイコン" width="56" height="56">
+          <img src="assets/img/icon-calendar-512.png" alt="今のアイコン" width="56" height="56">
           <span aria-hidden="true">⇒</span>
-          <img src="assets/img/app/icon-maskable-512.png" alt="新しいアイコン" width="56" height="56">
+          <img src="assets/img/icon-app-512.png" alt="新しいアイコン" width="56" height="56">
         </p>
         <p class="migrate__text">${migrate.text}</p>
         <p class="migrate__url" id="migrateUrl">${esc(appUrl)}</p>
@@ -86,7 +86,7 @@
   });
   function card(label, html, onClose) {
     $card.innerHTML = `
-      <img class="install__icon" src="assets/img/icon-maskable-512.png" alt="" width="48" height="48">
+      <img class="install__icon" src="assets/img/icon-app-512.png" alt="" width="48" height="48">
       <div class="install__body">${html}</div>
       <button type="button" class="install__close" aria-label="閉じる">×</button>`;
     $card.setAttribute("aria-label", label);

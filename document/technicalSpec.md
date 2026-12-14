@@ -25,7 +25,7 @@
 |`website/assets/css/base.css`|共通スタイル土台（配色・ライト／ダークモード対応・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）と、グッズ・マップの共通の部品（ページの枠`.shell`・左右の金の帯・選ぶボタン`.chip`・アイコンの変数）。枠・カレンダー・グッズ・マップで共用。OSの`prefers-color-scheme`に自動追従し、ダーク時は2027公式パレットに調和する深い紺紫基調に切り替わる|
 |`website/assets/css/nav.css`|枠とカレンダーで共通：バーの大きさ（`--nav-w`・`--nav-h`など）・向き、日付バーのボタン、曜日の色（各ページのCSSの後に読み込み）|
 |`website/assets/css/app.css`|枠のスタイル（サイドバー・切り替え先iframe・インストール案内・引っ越し案内）|
-|`website/assets/img/`|年に関係ない画像（アイコン・OGP・スクリーンショット）。`app/`は新しいドメインのアイコン（デプロイ時に上書き）|
+|`website/assets/img/`|年に関係ない画像（アイコン・OGP・スクリーンショット）。アプリのアイコンは`icon-app-512.png`（新しいドメイン）と`icon-calendar-512.png`（github.ioと引っ越し案内の今のアイコン）|
 |`website/assets/2027/`|その年だけのデータと画像。年が変わったら、このフォルダを丸ごと作り直す。中のJSは、共通のもの（`assets/js/`の`config.js`・`train.js`）の後に読み込み、同じ変数に`Object.assign`で足す|
 |`website/assets/2027/data.js`|カレンダーのデータ：イベント・会場・日付・表示する時間帯と、年ごとの文言（サイト名・免責・凡例・運行ダイヤの画像と注記）。`window.TT_DATA`に足す。カレンダーと枠が読む。画像のパスはサイトの一番上から書く（カレンダーは`../`を付けて読む）|
 |`website/assets/2027/train.js`|雪ミク電車の運行期間・土日祝扱いの日・公式運行ダイヤ（平日・土日祝）・路線図に立てる場所のピン（`pins`）。`window.TT_TRAIN`に足す。カレンダーとマップが読む|
@@ -292,7 +292,7 @@ im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save
 |インストール（マニフェスト）|できる（`id: "/"`）|できない（`PWA:start`〜`end`とマニフェスト削除）|できる（`manifest-dev.webmanifest`）|できない（`PWA:start`〜`end`とマニフェスト削除）|
 |OGP・canonical|新ドメインのURL|OGP削除（`OGP:start`〜`end`）。canonicalは新ドメイン|新ドメインのURL|新ドメインのURL（そのまま）|
 |更新ボタン|キャッシュ入れ替え|最新取得して再読み込み（`sm27-`のみ削除）|キャッシュ入れ替え|出さない（起動時の最新確認もしない）|
-|アイコン|`assets/img/app/`で`assets/img/`を上書きし`assets/img/app/`削除|元のまま（案内用に`assets/img/app/`を残す）|開発用（モノクロ）|元のまま|
+|アイコン|`icon-app-512.png`|ホーム画面（`apple-touch-icon`）は`icon-calendar-512.png`に替える（案内には両方を出す）|開発用（モノクロ）|元のまま|
 |引っ越し案内|出さない|`migrate.enabled`が`true`なら毎回出す|出さない|出さない|
 
 - **github.ioの廃止方針**：同一github.io配下の別PWAとAndroidで競合する不具合があるため廃止予定。移行期間中はPWAとOGPを外したカレンダー＋引っ越し案内として残し、廃止後は新ドメインへ転送する`index.html`と解除用`sw.js`の2ファイル構成にする。

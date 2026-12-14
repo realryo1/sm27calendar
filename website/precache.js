@@ -40,7 +40,7 @@ self.PRECACHE = [
 self.PRECACHE_IMAGES = {
   "favicon.ico": 1,
   "assets/img/favicon-32.png": 1,
-  "assets/img/icon-maskable-512.png": 1,
+  "assets/img/icon-app-512.png": 1,
   // 年ごとの画像
   "assets/2027/img/irenaoshi.webp": 1,
   "assets/2027/img/souchou.webp": 1,
@@ -48,8 +48,8 @@ self.PRECACHE_IMAGES = {
   "assets/2027/img/yukimiku_h.webp": 1,
   "assets/2027/img/yukimiku_y.webp": 1,
 };
-// 引っ越しの案内（github.io だけ）で表示する新しいアイコン（Vercel ではデプロイ時に assets/img/app/ を削除するため、含めない。手元では案内を出さないので含めない）
-if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["assets/img/app/icon-maskable-512.png"] = 1;
+// 引っ越しの案内（github.io だけ）で表示する今のアイコン（新しいドメインと手元では使わないので含めない）
+if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["assets/img/icon-calendar-512.png"] = 1;
 // github.io はマニフェストを消している（tools/split-sites.sh）ので、更新ボタンで取得しない
 if (self.SM27_SITE === "pages") self.PRECACHE = self.PRECACHE.filter((p) => !p.endsWith(".webmanifest"));
 
