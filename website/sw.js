@@ -76,8 +76,9 @@ const FRESH_MS = 3 * 60 * 1000; // 取って3分以内のキャッシュは取�
 const IMAGES = self.PRECACHE_IMAGES || {};
 const imgKey = (path) => new URL(`${path}?v=${IMAGES[path]}`, self.registration.scope).href;
 const IMG_PATHS = new Map(Object.keys(IMAGES).map((p) => [new URL(p, self.registration.scope).pathname, p]));
+// 条件付き（no-cache）で取る。初めて開いたとき、ページが表示したばかりの画像は 304 で済み、中身を送り直さない（版が変わっていれば新しい中身が届く）
 async function fetchImage(cache, path) {
-  const res = await fetch(path, { cache: "reload" });
+  const res = await fetch(path, { cache: "no-cache" });
   if (!res.ok) throw new Error(`fetch failed: ${path}`);
   await cache.put(imgKey(path), res.clone());
   return res;
