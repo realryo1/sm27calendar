@@ -10,7 +10,6 @@ if (self.location?.protocol === "file:") self.SM27_SITE = "file";
 self.PRECACHE = [
   // アプリの枠（サイドバー・更新・PWA）
   "./",
-  "index.html",
   "precache.js",
   "manifest.webmanifest",
   "assets/css/base.css",
@@ -28,7 +27,6 @@ self.PRECACHE = [
   "assets/2027/data.js",
   // カレンダー（calendar/。枠の中の iframe）
   "calendar/",
-  "calendar/index.html",
   "calendar/style.css",
   "calendar/app.js",
   "calendar/train-view.js",
@@ -61,13 +59,11 @@ self.PRECACHE_GOODS = [
   "assets/2027/goods.js",
   "assets/js/catalog.js",
   "goods/",
-  "goods/index.html",
   "goods/wishlist.css",
   "goods/goods.css",
   "goods/wishlist.js",
   "goods/goods.js",
   "map/",
-  "map/index.html",
   "map/map.css",
   "map/map.js",
   "map/rail.js",

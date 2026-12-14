@@ -200,7 +200,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 |`sm27-map`|OpenFreeMapのスタイル・タイル一覧・対象タイル・フォント・スプライト|キャッシュ優先。オフラインで未保存のタイル・フォントは204を返す。更新は「地図の保存」からのみ|残す|
 
 - **PWA対象外**：`website/test_`で始まる試験フォルダはService Workerで横取りしない。
-- **ページ要求とリロード**：`navigate`要求はフォルダごとの`index.html`キャッシュを返す（iframe含む）。`Ctrl+R`等の`no-cache`リロードはオンラインなら最新を取得してキャッシュ更新し、オフラインなら保存済みを返す。更新ボタンなど`navigate`以外の`no-cache`取得はオフライン時に失敗させる。
+- **ページ要求とリロード**：ページはフォルダのURL（`./`・`calendar/`・`goods/`・`map/`）で保存し、`navigate`要求はそのキャッシュを返す（iframe含む。`index.html`付きのURLで開いてもフォルダのURLの保存分を使う）。新しいドメインでは`website/vercel.json`で`/index.html`を`/`に転送する（そのため`index.html`のURLでは保存しない。`vercel.json`はgithub.io・パッケージ版には入れない）。`Ctrl+R`等の`no-cache`リロードはオンラインなら最新を取得してキャッシュ更新し、オフラインなら保存済みを返す。更新ボタンなど`navigate`以外の`no-cache`取得はオフライン時に失敗させる。
 - **ファイル追加・削除時の必須手順**：`website/precache.js`を更新し、`website/sw.js`の`VERSION`を上げる。
 
 ### 6.2 更新ボタン（`refresh.js`の`hardRefresh`）

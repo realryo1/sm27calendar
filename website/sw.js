@@ -1,7 +1,7 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v104";
+const VERSION = "v105";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
@@ -200,8 +200,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 同一オリジンのキャッシュはクエリ文字列を外した URL で持つ
-  const plain = sameOrigin ? url.origin + url.pathname : req;
+  // 同一オリジンのキャッシュはクエリ文字列を外した URL で持つ。ページを index.html の URL で開いたとき（古いブックマークなど）は、フォルダの URL の保存分を使う
+  const plain = sameOrigin ? url.origin + (req.mode === "navigate" ? url.pathname.replace(/\/index\.html$/, "/") : url.pathname) : req;
   event.respondWith(
     caches.open(sameOrigin ? CACHE : FONT_CACHE).then(async (cache) => {
       // マニフェストは常にネットワーク優先にする（古い内容を返すと、インストール済みアプリの表示設定などの更新が遅れるため）
@@ -224,14 +224,14 @@ self.addEventListener("fetch", (event) => {
           // ページ自体の再読み込み（Ctrl+R は no-cache の navigate）はオフラインなら保存済みを返す。
           // それ以外（更新ボタンの取得など）は失敗させる（オフラインで更新が成功したことにならないように）
           if (req.mode !== "navigate") throw err;
-          const page = url.pathname.endsWith("/") ? new URL("index.html", url).href : plain;
-          const hit = await cache.match(page, { ignoreSearch: true });
+          const hit = await cache.match(plain, { ignoreSearch: true });
           if (hit) return hit;
           throw err;
         }
       }
-      // ?at= などのクエリ付きでもページ本体はキャッシュを使う。ページはフォルダごとの index.html（枠と calendar/・goods/・map/。iframe もここを通る）
-      const key = sameOrigin && req.mode === "navigate" && url.pathname.endsWith("/") ? new URL("index.html", url).href : plain;
+      // ?at= などのクエリ付きでもページ本体はキャッシュを使う。ページはフォルダの URL（枠の ./ と calendar/・goods/・map/。iframe もここを通る）で持つ
+      // （Vercel は /index.html を / に転送する（vercel.json）ので、index.html の URL では保存しない）
+      const key = plain;
       const cached = await cache.match(key, { ignoreSearch: sameOrigin });
       // 取って間もないキャッシュ（更新ボタン・インストールの直後など）は、裏で取り直さない（回線を食って、画面に出す分が遅れるため）。
       // 取得時刻は保存した応答の Date。分からないとき（opaque など）は取り直す。新しい内容は、起動時の config.js（updatedAt）の確認や「更新があります！」（settle）、次の起動で届く

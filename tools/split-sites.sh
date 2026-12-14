@@ -21,7 +21,7 @@ grep -q 'SM27_SITE = "app"' "$APP/precache.js"
 grep -q 'SM27_SITE = "pages"' "$PAGES/precache.js"
 sed -i '/<!-- OGP:start -->/,/<!-- OGP:end -->/d; /<!-- PWA:start -->/,/<!-- PWA:end -->/d' "$PAGES/index.html"
 ! grep -q -E 'property="og:|name="twitter:|<link rel="manifest"' "$PAGES/index.html"
-rm -f "$PAGES/manifest.webmanifest" "$PAGES/manifest-dev.webmanifest"
+rm -f "$PAGES/manifest.webmanifest" "$PAGES/manifest-dev.webmanifest" "$PAGES/vercel.json"
 cp "$TOOLS/sw-pages.js" "$PAGES/sw.js"
 if [ -d "$APP/assets/img/app" ]; then cp "$APP"/assets/img/app/* "$APP/assets/img/"; fi
 rm -rf "$APP/assets/img/app"
