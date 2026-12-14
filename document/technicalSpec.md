@@ -74,7 +74,7 @@
 
 - **公開先による制御**：`precache.js`の`SM27_SITE`が`"app"`・`"dev"`・`"file"`（パッケージ版。9.5）のときのみサイドバーと日付バーを表示する（枠とカレンダーの`html.has-nav`。カレンダーは`calendar/index.html`が付ける）。`"pages"`（github.io）ではサイドバーも日付バーも出さず、カレンダーだけを表示する（新しいドメインへの移行を促すため）。
 - **カレンダーのiframe**：枠の`index.html`がインラインスクリプトで最初に`calendar/?embed=1`のiframe（`.app-home`）を作り、画面いっぱいに置く。サイドバーはその上に重なり、カレンダーの中でバーの分を空ける（バーの大きさは枠とカレンダーで共通の`nav.css`で同じに計算する）。安全な余白（`--safe-*`）は`embed.js`で枠からもらう。
-- **URLの互換**：枠のURLの引数（`view`・`wish`を除く。`?at=`など）と`#日付`・`#train-live`をカレンダーのiframeへ渡す。`calendar/`を直接開いたときは、引数と`#`を持ったまま枠へ`location.replace`する。
+- **URLの互換**：枠のURLの引数（`view`・`wish`を除く。`?at=`など）と`#日付`・`#train-live`をカレンダーのiframeへ渡す。`calendar/`を直接開いたときは、引数と`#`を持ったまま枠へ`location.replace`する。`goods/`・`map/`（`index.html`付きも）も同じく枠の`?view=goods`・`?view=map`へ移す（github.ioはサイドバーが無いので移さず、そのページだけで表示する）。3つとも`noindex`。
 - **配置と操作**：iOSタブバー（Liquid Glass）風のバー（`util.js`の`glassBar`）。幅1024px以上は左サイドバーに縦配置、641〜1023pxの2カラムでは下部に横一列でコンテンツと重ならない位置に配置、640px以下はすりガラスで画面下部に重ねて配置する。日付バー（`.day-nav`）は、2カラムでは枠のサイドバーに、スマホではカレンダーの中（時間割の下端）に出す。
 - **カレンダーとのやりとり**：`postMessage`（`sm27: "calendar"`）。枠側は`nav.js`の`SM27_HOME`（`send`：カレンダーの`ready`までは溜める、`on`：受け取り）。カレンダー→枠：`ready`（今の日）・`day`（今の日が変わった）・`refresh`（更新ボタン）。枠→カレンダー：`hello`（聞き始めた。`ready`を送り直してもらう）・`day`（サイドバーの日付ボタン）・`train`（サイドバーの「市電いまどこ」）・`toast`（更新の吹き出し）・`refreshing`（更新中の見た目）。
 - **iframe重ね表示**：カレンダー以外の項目は`iframe`（`.app-view`）でカレンダーの上に重ねて表示する。裏のカレンダーのiframeには`inert`を付与し、スクロール位置と拡大率を保持したまま戻れる。URLは`history.pushState`で`?view=map`等に変更し、ブラウザの戻る操作に対応する。

@@ -3,10 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <!-- 末尾スラッシュを強制する（カレンダーの index.html と同じ）。無いと相対パスが1階層上を指して壊れる -->
+  <!-- 末尾スラッシュを強制する（カレンダーの index.html と同じ）。無いと相対パスが1階層上を指して壊れる。
+       直接開かれたら（ブックマーク・検索など）、引数（?at= など）と # を持ったまま枠の ?view=map へ移す（カレンダーと同じ）。
+       github.io（precache.js の SM27_SITE が "pages"）はサイドバーが無く ?view= で開けないので、このページだけで表示する -->
+  <script src="../precache.js"></script>
   <script>
     if (/\/[^/.]+$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
+    else if (window.parent === window && self.SM27_SITE !== "pages") {
+      const q = [...new URLSearchParams(location.search)].filter(([k]) => k !== "embed" && k !== "view");
+      location.replace(`../${location.protocol === "file:" ? "index.html" : ""}?${new URLSearchParams([["view", "map"], ...q])}${location.hash}`); // file://（パッケージ版）はフォルダの URL を開けない
+    }
   </script>
+  <meta name="robots" content="noindex">
   <!-- カレンダーからはサイドバー（nav.js。github.io では出さない）から ?embed=1 の iframe で開く。オフライン保存は新しいドメインと手元だけ（precache.js の PRECACHE_GOODS） -->
   <!-- 会場マップ（map.js）。データ（../assets/2027/goods.js）と、その整理（../assets/js/catalog.js）はグッズのページと共通 -->
   <title>会場マップ</title>

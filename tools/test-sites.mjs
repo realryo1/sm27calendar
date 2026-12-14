@@ -220,12 +220,14 @@ async function testApp(cdp) {
   check("calendar/ を直接開くと、引数と #日付 を持ったまま枠へ移る", await cg.waitFor(`location.pathname === "/" && location.search === "?at=2027-02-06T12%3A00" && location.hash === "#2027-02-06" && ${CAL_READY}`));
   check("枠の引数と #日付 がカレンダーに渡る", await cg.eval(`(() => { const u = new URL(document.querySelector('.app-home').src); return u.searchParams.get('at') === "2027-02-06T12:00" && u.hash === "#2027-02-06"; })()`));
   check("Service Worker が入り、ページを制御する", await p.waitFor("navigator.serviceWorker.controller?.scriptURL || false"));
-  const cached = await p.waitFor(`(async () => { const k = ${SM27_CACHES}; const v = k.find((x) => /^sm27-v\\d+$/.test(x)); if (!v) return false; const c = await caches.open(v); return (await c.match(${JSON.stringify(base + "calendar/index.html")})) && (await c.match(${JSON.stringify(base + "goods/index.html")})) && (await c.match(${JSON.stringify(base + "map/index.html")})) ? v : false; })()`, 30000);
+  const cached = await p.waitFor(`(async () => { const k = ${SM27_CACHES}; const v = k.find((x) => /^sm27-v\\d+$/.test(x)); if (!v) return false; const c = await caches.open(v); return (await c.match(${JSON.stringify(base + "calendar/")})) && (await c.match(${JSON.stringify(base + "goods/")})) && (await c.match(${JSON.stringify(base + "map/")})) ? v : false; })()`, 30000);
   check("カレンダー・グッズ・マップをキャッシュに保存（" + cached + "）", cached);
   check("画像のキャッシュ（sm27-img）がある", await p.waitFor(`(await caches.keys()).includes("sm27-img")`));
 
-  const g = await Page.open(cdp, base + "goods/", browserContextId);
-  check("グッズを直接開いても「戻る」リンクが無い", await g.eval(`!document.querySelector('#footer a[href="../"]') && !document.body.innerText.includes("へ戻る")`));
+  const g = await Page.open(cdp, base + "goods/?wish=x", browserContextId);
+  check("goods/ を直接開くと、引数を持ったまま枠の ?view=goods へ移る", await g.waitFor(`location.pathname === "/" && new URLSearchParams(location.search).get("view") === "goods" && !!document.querySelector('.app-view.is-open iframe[src*="/goods/"]')`));
+  const m = await Page.open(cdp, base + "map/index.html?at=2027-02-06T12:00", browserContextId);
+  check("map/index.html を直接開くと、引数を持ったまま枠の ?view=map へ移る", await m.waitFor(`location.pathname === "/" && location.search === "?view=map&at=2027-02-06T12%3A00"`));
 
   state.appDown = true;
   await p.reload().catch(() => {});
