@@ -9,8 +9,19 @@
   // 枠（../assets/js/nav.js）へ伝える（やりとりの名前は sm27: "calendar"。中身は下の「枠とのやりとり」）
   const TALK = "calendar";
   const tell = (msg) => parent !== window && parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
+  // 会期（from / to）から、表示する日のうちその間の日（days）・初日と最終日・会期の文字（表示する日より長く続くときだけ）を作る。
+  // 雪ミク電車（live）は train.period を会期にし、公演の dayType で平日・土日祝に振り分ける。days も会期も無い予定は表示する日すべてに出す
+  const T = window.TT_TRAIN;
+  const jaDate = (id) => `${id.slice(0, 4)}年${Number(id.slice(5, 7))}月${Number(id.slice(8))}日（${dayInfo(id).weekJa}）`;
+  const withDays = (e) => {
+    if (e.days) return e;
+    const { from, to } = e.live ? { from: T.period.start, to: T.period.end } : e;
+    const days = rawDays.filter((d) => (!from || d >= from) && (!to || d <= to) && (!e.dayType || T.dayType(d) === e.dayType));
+    const longer = from && to && (from < rawDays[0] || to > rawDays.at(-1));
+    return { firstDay: from, lastDay: to, period: longer ? `${jaDate(from)}～${jaDate(to)}` : undefined, ...e, days };
+  };
   // sessions を持つ予定は、共通項目に公演ごとの項目を重ねて、公演ごとの予定に展開する
-  const events = rawEvents.flatMap(({ sessions, ...common }) => (sessions ? sessions.map((s) => ({ ...common, ...s })) : [common]));
+  const events = rawEvents.flatMap(({ sessions, ...common }) => (sessions ? sessions.map((s) => ({ ...common, ...s })) : [common])).map(withDays);
   // データ中の文字列に "\n" を入れると改行（<br>）になる。本文は br（エスケープ＋改行）、属性は esc を使う
   const nlAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, nl(v)]));
   const B = nlAll(site.badges);

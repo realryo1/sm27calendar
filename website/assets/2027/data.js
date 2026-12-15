@@ -31,7 +31,10 @@ window.TT_YEAR = {
   },
 
   // ---------- カレンダー ----------
-  // firstDay / lastDay: 会期の初日・最終日（"YYYY-MM-DD"）。その日の予定の枠に「初日」「最終日」を出す
+  // days: 予定のある日。firstDay / lastDay: 会期の初日・最終日（"YYYY-MM-DD"）。その日の予定の枠に「初日」「最終日」を出す
+  // from / to: 表示する日より長く続く予定の会期（"YYYY-MM-DD"）。days・firstDay・lastDay と、会期の文字（period）を自動で作る。
+  //   雪ミク電車（live）は train.period を会期にし、公演の dayType（"weekday" / "holiday"）で平日・土日祝（train.holidays）に振り分ける。
+  //   days も from / to も書かない予定は、表示する日すべてに出す。period を書けば、自動の会期の文字の代わりに出す
   // 時刻は "HH:MM"（24時間表記）。tentative: true は公式未発表で仮置きした時間、"end" は終演のみ仮。
   // sessions: 公演ごとの違いだけを子要素に書く（読み込み時に共通項目と合成して、公演ごとの予定に展開する）
   // price: 値段。文字列、または複数行にしたいときは文字列の配列（会場カードの「最寄り」の下に出る）
@@ -166,15 +169,13 @@ window.TT_YEAR = {
         station: "JR「札幌駅」／地下鉄「さっぽろ駅」",
         price: "無料",
         theme: "rose",
-        days: ["2027-02-04", "2027-02-05", "2027-02-06", "2027-02-07"],
+        from: "2027-02-04",
+        to: "2027-02-28",
         // 店舗の営業時間（2026-12-10に公式ページで確認）
         start: "10:00",
         end: "20:00",
         range: true,
-        firstDay: "2027-02-04",
-        lastDay: "2027-02-28", // カレンダーの日付の外なので、枠にバッジは出ない
         official: true,
-        period: "2027年2月4日（木）～2027年2月28日（日）",
         note: "時間は店舗の営業時間。<br>東京：HMV&BOOKS SHIBUYA　2月12日（金）～2月28日（日）<br>兵庫：HMV 阪急西宮ガーデンズ　2月12日（金）～2月28日（日）",
         links: [{ label: "HMVの告知", url: "https://www.hmv.co.jp/news/article/261116125/" }],
       },
@@ -187,12 +188,11 @@ window.TT_YEAR = {
         floor: "国内線ターミナルビル4F（オアシス・パーク内）",
         station: "JR「新千歳空港駅」",
         theme: "sky",
-        days: ["2027-02-04", "2027-02-05", "2027-02-06", "2027-02-07"],
         start: "09:00",
         end: "19:00",
         range: true,
         official: true,
-        // 常設なので、日付の並びではなく会期の欄に出す
+        // 常設なので、表示する日すべてに出し、日付の並びではなく会期の欄に出す
         period: "年中無休",
       },
       {
@@ -256,7 +256,7 @@ window.TT_YEAR = {
         price: "1乗車 230円",
         theme: "indigo",
         official: true,
-        period: "2026年11月21日（土）～2027年3月21日（日）",
+        // 会期は train.period から作る
         live: true,
         links: [
           { label: "公式ページ", url: "https://snowmiku.com/2027/event-train.html" },
@@ -264,8 +264,8 @@ window.TT_YEAR = {
           { label: "運行ダイヤ（公式）", url: "https://www.stsp.or.jp/business/streetcar/time/#yukimiku" },
         ],
         sessions: [
-          { id: "train-weekday", sub: "平日・内回り", days: ["2027-02-04", "2027-02-05"], start: "06:23", end: "21:20" },
-          { id: "train-holiday", sub: "土日祝・外回り", days: ["2027-02-06", "2027-02-07"], start: "07:21", end: "21:21" },
+          { id: "train-weekday", sub: "平日・内回り", dayType: "weekday", start: "06:23", end: "21:20" },
+          { id: "train-holiday", sub: "土日祝・外回り", dayType: "holiday", start: "07:21", end: "21:21" },
         ],
       },
     ],

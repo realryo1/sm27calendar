@@ -43,6 +43,7 @@
 
 ## 解決
 
+- [x] 表示する日より長く続く予定（HMV・雪ミク電車・スカイタウン）は日付を手で並べず、会期（`from`/`to`、雪ミク電車は`train.period`）から日・初日／最終日・会期の文字を自動で作るようにした。雪ミク電車の平日・土日祝は公演の`dayType`と`train.holidays`で振り分ける。これで3つとも2/8にも出る（`sw.js` v112）
 - [x] カレンダーの予定の会場項目を整理した：`name`・`short`・`area`・`minTitle`・`addressOnly`をやめ、`shortTitle`（列見出し・予定の短縮）・`place`（場所の名前）・`floor`（建物の中の場所・テナント）・`address`（住所のみ）にした。会場カードの見出しは全会場`title`＋`place`、場所の行は`address`・`place`・`floor`の順。公式・非公式は`fan`をやめて`official`だけで決める。住所の無いA・D・F・G・Eの`address`は空（`sw.js` v111）
 - [x] SNOW MIKU Chronicle 2027「TO THE STARRY SNOWY TOWN」（非公式のファンメイドライブ、2/8、苫小牧市文化交流センター アイビー・プラザ）をカレンダー（列J）・周辺の地図（ピンJ）・免責文に追加した。表示日に2/8を足し、配色テーマ`navy`（`theme.css`）を新設、公式ライトのidを`official-live`に付け替えた。日時・会場・料金は運営からのメール、住所・座標はユーザーが確認したもの。タイトルは改行しない空白（`\u00A0`）でつなぎ、「2027」と「「」の間だけで折り返す（`sw.js` v110）
 - [x] `website/robots.txt`と`website/llms.txt`を作成し、AI・LLMが`assets/2027/data.js`を直接参照できるようにした（github.io側は`split-sites.sh`で`robots.txt`を`Disallow: /`にし`llms.txt`を除外、パッケージ版も両方除外）

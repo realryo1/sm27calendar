@@ -16,7 +16,7 @@
 
 - `year` / `updated`: 開催年（`2027`）と公式情報の確認日（`YYYY-MM-DD`）。
 - `event`: イベント名（`name`）、主要会場（`venue`）、免責事項（`disclaimer`）、凡例（`legend`）。
-- `calendar`: 表示時間帯（`range`）、会期日付配列（`days`）、初期表示日（`defaultDay`）、イベント一覧（`events`：会場記号`letter`・会場名・住所・最寄り・料金・開催日・開演/終演時刻・複数公演`sessions`・公式リンク`links`・注記`note`）。
+- `calendar`: 表示時間帯（`range`）、会期日付配列（`days`）、初期表示日（`defaultDay`）、イベント一覧（`events`：会場記号`letter`・会場名・住所・最寄り・料金・開催日（`days`。長く続くものは会期`from`/`to`、雪ミク電車は`train.period`。どちらも無いものは表示する日すべて）・開演/終演時刻・複数公演`sessions`・公式リンク`links`・注記`note`）。
 - `train`: 雪ミク電車2027の運行期間（`period`）、土日祝ダイヤ扱い日（`holidays`）、平日内回り・土日祝外回りの全24停留場時刻表（`weekday` / `holiday`）、路線図ピン（`pins`）。
 - `map`: 公式会場マップリンク（`officialMap`）、周辺地図の初期範囲と会場座標ピン（`osm.bbox` / `osm.pins`）、ウイングベイ小樽・チ・カ・ホの会場マップ座標（`floors`）、各売り場・設備の説明（`spots`）。
 - `goods`: 税込注記（`priceNote`）、出典（`sources` / `notices`）、売り場タグ定義（`places`）、ポップアップ・ライブ物販案内（`popup` / `live`）、出展ブース一覧（`booths`）、グッズ一覧（`items`：ID・品名・メーカー・税込価格・売り場・ブース番号・URL）。
