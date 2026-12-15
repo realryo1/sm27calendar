@@ -13,24 +13,25 @@
 |`website/sw.js`|オフライン閲覧用Service Worker（新しいドメインと手元用）。サイト全体を制御するためルートに置く|
 |`website/manifest.webmanifest`|本番用Web App Manifest（手元・開発用は`manifest-dev.webmanifest`）|
 |`website/favicon.ico`|ブラウザがルートを見に行くのでルートに置く|
+|`website/robots.txt`|検索エンジン・AIクローラ向け制御（新ドメインは全許可・`/test_`除外、github.ioは`split-sites.sh`で`Disallow: /`に差し替え）。`vercel.json`で`charset=utf-8`配信。パッケージ版・PWAキャッシュ対象外|
+|`website/llms.txt`|AI・LLM向けの構造化データ案内（`assets/2027/data.js`の構造・主要ページ・注意事項を記載）。`index.html`の`<main>`からも案内し、`vercel.json`で`charset=utf-8`配信（`data.js`も同様）。github.io・パッケージ版・PWAキャッシュ対象外|
 |`website/assets/js/nav.js`|サイドバー／下部バーによる画面切り替え、2カラム時の日付バー、iframe管理、カレンダーとのやりとり（`SM27_HOME`）とマップ⇄グッズ間のメッセージ中継|
 |`website/assets/js/refresh.js`|更新ボタンの処理（`hardRefresh`）と起動時の最新確認|
 |`website/assets/js/pwa.js`|Service Worker登録・解除、インストール案内、github.io向け引っ越し案内|
-|`website/assets/js/theme.js`|テーマ（ライト／ダーク／OS追従）の一元管理（`window.SM27_THEME`：`get`・`resolved`・`isDark`・`set`・`toggle`）。全ページの`head`で同期読み込みし、`localStorage`（`sm27-theme`）・`<meta name="color-scheme">`・`<meta name="theme-color">`・`html[data-theme]`・`storage`イベント・親枠⇄iframe間の`postMessage`・`sm27-theme`カスタムイベントを同期する（UIボタン未配置、既定はOS追従）|
+|`website/assets/js/theme.js`|テーマ（ライト／ダーク／OS追従）の一元管理（`window.SM27_THEME`：`get`・`resolved`・`isDark`・`set`・`toggle`）。全ページの`head`で同期読み込みし、`localStorage`（`sm27-theme`）・`<meta name="color-scheme">`・`<meta name="theme-color">`（`theme.css`の`--col-paper`から動的取得）・`html[data-theme]`・`storage`イベント・親枠⇄iframe間の`postMessage`・`sm27-theme`カスタムイベントを同期する（UIボタン未配置、既定はOS追従）|
 |`website/assets/js/util.js`|共通関数（`window.TT_UTIL`：エスケープ・改行・時刻・曜日・日付バーのボタン`dayChips`・2カラム持ち手`splitter`・独立タッチスクロール`touchPan`・ガラスバー`glassBar`）と、iOSページ全体拡大の抑止（`gesturestart`・`gesturechange`）。枠・カレンダー・グッズ・マップで共用|
-|`website/assets/js/config.js`|年に関係ない設定（`window.TT_DATA`）：最終更新日時`updatedAt`（ここ1か所だけ。デプロイ時に自動で書き換える）・画面の決まった文言・サイドバー`nav`・引っ越しの案内`migrate`。枠とカレンダーが、`assets/2027/data.js`より先に読む|
-|`website/assets/js/train.js`|雪ミク電車の年に関係ないデータ（停留場・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`。カレンダーとマップで共用。`assets/2027/train.js`より先に読む|
+|`website/assets/js/config.js`|年に関係ない設定（`window.TT_DATA`）：最終更新日時`updatedAt`（ここ1か所だけ。デプロイ時に自動で書き換える）・画面の決まった文言・サイドバー`nav`・引っ越しの案内`migrate`。枠とカレンダーが読む|
+|`website/assets/js/train.js`|雪ミク電車の年に関係ないデータ（停留場・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`。`assets/2027/data.js`の`train`を取り込んで使う。カレンダーとマップで共用|
 |`website/assets/js/embed.js`|枠の中のiframe（カレンダー・グッズ・マップ）の下ごしらえ。枠から安全な余白（`--safe-*`）と下のバーの重なり（`--embed-nav-h`）をもらい、`.is-embed`を付ける|
-|`website/assets/js/catalog.js`|グッズのデータの整理（`window.TT_CATALOG`）。年のデータを売り場・ブースごとに分け、タグ・検索・データの書き写しの確認を持つ。グッズとマップが読む（5.1）|
-|`website/assets/css/base.css`|共通スタイル土台（配色・ライト／ダークモード対応・フォント・背景・テーマ色・セーフエリア・ガラスバー・フッター・隙間`--gap`）と、グッズ・マップの共通の部品（ページの枠`.shell`・左右の金の帯・選ぶボタン`.chip`・アイコンの変数）。枠・カレンダー・グッズ・マップで共用。OSの`prefers-color-scheme`に自動追従し、ダーク時は2027公式パレットに調和する深い紺紫基調に切り替わる|
+|`website/assets/js/catalog.js`|グッズのデータの整理（`window.TT_CATALOG`）。年データ（`window.TT_YEAR`）を売り場・ブースごとに分け、タグ（`placeThemes`から共通の`.theme-*`を付与）・検索・データの書き写しの確認を持つ。グッズとマップが読む（5.1）|
+|`website/assets/css/base.css`|共通のUI構造とレイアウト土台（背景・セーフエリア・ガラスバー・フッター・隙間`--gap`）と、グッズ・マップの共通部品（ページの枠`.shell`・左右の金の帯・選ぶボタン`.chip`・アイコンの変数）。枠・カレンダー・グッズ・マップで共用。年ごとの配色・フォント・テーマ色は`assets/2027/theme.css`に分離|
 |`website/assets/css/nav.css`|枠とカレンダーで共通：バーの大きさ（`--nav-w`・`--nav-h`など）・向き、日付バーのボタン、曜日の色（各ページのCSSの後に読み込み）|
 |`website/assets/css/app.css`|枠のスタイル（サイドバー・切り替え先iframe・インストール案内・引っ越し案内）|
-|`website/assets/img/`|年に関係ない画像（アイコン・OGP。OGPはインストール画面のスクリーンショットも兼ねる）。アプリのアイコンは`icon-app-512.png`（新しいドメイン）と`icon-calendar-512.png`（github.ioと引っ越し案内の今のアイコン）|
-|`website/assets/2027/`|その年だけのデータと画像。年が変わったら、このフォルダを丸ごと作り直す。中のJSは、共通のもの（`assets/js/`の`config.js`・`train.js`）の後に読み込み、同じ変数に`Object.assign`で足す|
-|`website/assets/2027/data.js`|カレンダーのデータ：イベント・会場・日付・表示する時間帯と、年ごとの文言（サイト名・免責・凡例・運行ダイヤの画像と注記）。`window.TT_DATA`に足す。カレンダーと枠が読む。画像のパスはサイトの一番上から書く（カレンダーは`../`を付けて読む）|
-|`website/assets/2027/train.js`|雪ミク電車の運行期間・土日祝扱いの日・公式運行ダイヤ（平日・土日祝）・路線図に立てる場所のピン（`pins`）。`window.TT_TRAIN`に足す。カレンダーとマップが読む|
-|`website/assets/2027/goods.js`|グッズ・マップのデータ（`window.TT_GOODS`）。グッズとマップが読む|
-|`website/assets/2027/img/`|その年の画像（雪ミク電車の運行ダイヤ`yukimiku_h.webp`・`yukimiku_y.webp`、早朝待機の案内図`souchou.webp`、ウイングベイ2Fの床`wingbay2F.svg`）|
+|`website/assets/img/`|ルート固定の公開画像（アイコン・OGP。OGPはインストール画面のスクリーンショットも兼ねる）。アプリのアイコンは`icon-app-512.png`（新しいドメイン）と`icon-calendar-512.png`（github.ioと引っ越し案内の今のアイコン）|
+|`website/assets/2027/`|その年だけのデータ・デザインシステム・画像。年が変わったら、このフォルダを丸ごと作り直す|
+|`website/assets/2027/data.js`|その年の全データ（`window.TT_YEAR`）を一元管理する単一ファイル。`year`・`updated`・`event`（サイト名・会場・免責・凡例・入れ直し案内画像）・`calendar`（時間帯・日付・イベント）・`train`（文言・ダイヤ画像・運行期間・祝日・時刻表・路線図ピン）・`map`（公式マップ・周辺地図`osm`・会場マップ`floors`・`spots`）・`goods`（グッズ`items`・ブース`booths`・売り場`places`/`placeThemes`・情報元`notices`・`popup`/`live`）を持つ。枠・カレンダー・グッズ・マップが共用し、デプロイ時のesbuild圧縮対象外（コメント・整形を保ちAIからも読みやすくする）|
+|`website/assets/2027/theme.css`|その年のデザインシステム（ライト／ダークのカラーパレット`--col-*`・グラデーション・すりガラス配色・会場/タグ/ピン共通テーマ色`.theme-*`・フォント変数）。全ページで`base.css`の直前に読み込む|
+|`website/assets/2027/img/`|その年の画像（雪ミク電車の運行ダイヤ`yukimiku_h.webp`・`yukimiku_y.webp`、早朝待機の案内図`souchou.webp`、ウイングベイ2Fの床`wingbay2F.svg`、入れ直し案内`irenaoshi.webp`）|
 |`website/calendar/`|カレンダー本体（`index.html`・`app.js`：描画・ピンチ拡大縮小・並べ替え・スマホの日付バー・更新ボタンの吹き出し、`train-view.js`：雪ミク電車の在線予測、`style.css`）。枠の中のiframeとして開き、直接開くと引数と`#日付`を持ったまま枠へ移る|
 |`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`、ページ本体とカード`goods.js`、ほしいものリスト`wishlist.js`・`wishlist.css`、一覧`goods.css`）。マップと共通のデータの整理は`assets/js/catalog.js`、CSSは`base.css`|
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
@@ -53,9 +54,9 @@
 - **予定詳細・現在時刻**：時間割の予定タップで対応する会場カードへスクロールして強調表示（`.is-flash`）。開催期間中は現在時刻ライン（`.tt-now`）を1分ごとに更新する。URLハッシュ`#YYYY-MM-DD`で該当日に初期移動し、開催当日は現在時刻付近、それ以外（開催前など）は`data.js`の`defaultDay`（`2027-02-06`）を初期表示する。
 - **起動時の最新確認**（枠の`refresh.js`）：オンラインかつ同一セッション初回（`sessionStorage`の`sm27-update-checked`）のみ`assets/js/config.js`を`cache: "no-cache"`で取得し、`updatedAt`が変わっていれば自動でリロードする。
 
-### 2.2 雪ミク電車の在線予測（`assets/js/train.js`・`assets/2027/train.js`・`calendar/train-view.js`）
+### 2.2 雪ミク電車の在線予測（`assets/js/train.js`・`assets/2027/data.js`・`calendar/train-view.js`）
 
-- **データと共通計算**：年ごとのもの（運行期間（2026-11-21〜2027-03-21）、土日祝扱い日（`holidays`）、2027年公式ダイヤ（平日＝内回り循環、土日祝＝外回り循環）、路線図のピン`pins`（Zepp Sapporo・SYNC north・26年の雪ミク雪像の場所））は`assets/2027/train.js`、年に関係ないもの（全24停留場、SVG路線図座標（`LAYOUT`）、OSM停留場座標（`GEO`）、地下鉄乗継指定駅（`TRANSFER`）と、時刻表からの共通位置計算（`dayType`・`keypoints`・`locate`・`parseAt`））は`assets/js/train.js`に持つ。運行期間外は、カレンダーの`defaultDay`の12:45を表示する。カレンダー側（`train-view.js`：在線予測の路線図・駅名標・時刻ホイール）とマップ側（`map/map.js`：地図上の現在位置ピン）は、共通計算のみを共有し表示と運行外表現を役割ごとに分離している。
+- **データと共通計算**：年ごとのもの（運行期間（2026-11-21〜2027-03-21）、土日祝扱い日（`holidays`）、2027年公式ダイヤ（平日＝内回り循環、土日祝＝外回り循環）、路線図のピン`pins`（`theme`で共通の`.theme-*`を指定））は`assets/2027/data.js`の`train`、年に関係ないもの（全24停留場、SVG路線図座標（`LAYOUT`）、OSM停留場座標（`GEO`）、地下鉄乗継指定駅（`TRANSFER`）と、時刻表からの共通位置計算（`dayType`・`keypoints`・`locate`・`parseAt`））は`assets/js/train.js`に持つ。運行期間外は、カレンダーの`defaultDay`の12:45を表示する。カレンダー側（`train-view.js`：在線予測の路線図・駅名標・時刻ホイール）とマップ側（`map/map.js`：地図上の現在位置ピン）は、共通計算のみを共有し表示と運行外表現を役割ごとに分離している。
 - **予測表示**：現在時刻（JST）または指定日時から走行キーポイントを生成し、停車中・走行中・始発前・終電後・運行期間外を判定する。SVG路線図上の電車マーカーと駅名標風ステータスを15秒ごとに更新する（画面に表示中のみ）。
 - **操作**：日付選択、時刻ホイール（6〜22時、分は3周分ループして時へ繰り上げ／繰り下げ）、±30分ボタン、「いま」ボタンを備える。URLクエリ`?at=YYYY-MM-DDTHH:MM`で日時を固定表示できる。
 - **公式運行ダイヤ画像**：発車時刻の折りたたみ内に、選んだ日付の平日・土日祝に応じて公式運行ダイヤ画像（`assets/2027/img/yukimiku_h.webp`・`assets/2027/img/yukimiku_y.webp`、出典：札幌市交通事業振興公社）を切り替えて表示する。
@@ -96,7 +97,7 @@
 
 ## 4. マップ（`website/map/`）
 
-会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データは`../assets/2027/goods.js`、データの整理は`../assets/js/catalog.js`、グッズと共通の部品は`base.css`から、埋め込み処理は`../assets/js/embed.js`を読み込む。`map.js`はグッズの`goods.js`と同じく、ページ1つ分の処理（グッズのページとのやりとり・マップの描画と操作）をまとめて持つ。
+会場周辺の地図と、ウイングベイ小樽・チ・カ・ホの会場マップを画面いっぱいに表示するページ（`website/map/index.html`）。データは`../assets/2027/data.js`、配色は`../assets/2027/theme.css`、データの整理は`../assets/js/catalog.js`、グッズと共通の部品は`base.css`から、埋め込み処理は`../assets/js/embed.js`を読み込む。`map.js`はグッズの`goods.js`と同じく、ページ1つ分の処理（グッズのページとのやりとり・マップの描画と操作）をまとめて持つ。
 
 - **名前**：グッズとマップは別のページなので、CSSのクラス名・id・CSS変数に接頭辞を付けない（`base.css`の名前とだけ重ねない。ページの枠は`.shell`）。`base.css`にあるグッズ・マップの共通の部品はカレンダーと枠も読むので、その名前はカレンダー・枠の名前とも重ねない。JSのグローバル変数は`window`の既存の名前と重ならないよう、アプリ共通の`TT_`を付ける（`TT_GOODS`・`TT_CATALOG`・`TT_WISH`・`TT_RAIL`・`TT_CHIKA`・`TT_MAP_OFFLINE`・`TT_SYNC`）。
 
@@ -106,10 +107,10 @@
 ### 4.1 周辺の地図タブ（`osm`）
 
 - **地図エンジンとスタイル**：OpenFreeMapのPositronベクタ地図をMapLibre GL（4.7.1、BSD-3、cdnjsからSRI付きでタブ表示時に遅延読み込み）で描画する。`loadStyle`で道路名（`highway-name-major`・`highway-name-minor`・`highway-name-path`）と丁目・街区の地名を除外し、残る地名を日本語優先（`coalesce(name:ja, name)`）に書き換える。配色は`APPLE_PAINT`（ライト）／`APPLE_PAINT_DARK`（ダーク）でAppleマップ風に上書きし、OSの`prefers-color-scheme`変更にも`applyOsmTheme`で動的に追従する。学校・大学の敷地はPositronに層がないので、`landuse`の`school`・`university`・`college`・`kindergarten`・`education`（北大は`landuse=education`）を塗る層`landuse_school`を足す。道路番号の看板（`highway-shield-non-us`）は高速道路（`motorway`）と1〜2桁の国道（`trunk`かつ`ref_length`が2以下）だけにする。回転は二本指だけ（マウスの右ドラッグ・キーボードでは回さない）、傾きは無効。「全体」で北が上に戻る。雪ミク電車の進行方向の▲は、地図の回転（bearing）を引いて向ける。
-- **会場ピン**：`osm.pins`の座標に、カレンダーの会場記号（`letter`）と列色（`theme`）を合わせたしずく型ピンと名前ラベルを配置する。2027年はAウイングベイ小樽・B Zepp Sapporo・C SYNC north・Dチ・カ・ホ2か所（北3条交差点広場（西）・憩いの空間（北1東））・F HMV札幌ステラプレイス・G雪ミク スカイタウン（新千歳空港。初期表示の範囲の外）・H北大クラーク会館。初期表示範囲（`bbox`）は札幌市部で、小樽のピンは移動すると見える。
+- **会場ピン**：`map.osm.pins`の座標に、カレンダーの会場記号（`letter`）と列色（省略時は`calendar.events`の同じ`letter`の`theme`を自動補完）を合わせたしずく型ピンと名前ラベルを配置する。2027年はAウイングベイ小樽・B Zepp Sapporo・C SYNC north・Dチ・カ・ホ2か所（北3条交差点広場（西）・憩いの空間（北1東））・F HMV札幌ステラプレイス・G雪ミク スカイタウン（新千歳空港。初期表示の範囲の外）・H北大クラーク会館。初期表示範囲（`bbox`）は札幌市部で、小樽のピンは移動すると見える。
 - **路線図（`map/rail.js`）**：JR北海道（快速エアポート）・JR千歳線・札幌市営地下鉄（南北線・東西線・東豊線）・札幌市電を、道路の上・地名の下のレイヤーに重ねて路線名を線沿いに表示する（`addRail`）。JRは白い破線入りで、OSMの複線自動処理では途切れや重なりが出たため`tools/rail-editor.html`で手描きしている。色は南北線・東西線・市電がOSMの`colour`、東豊線は青系、JRは独自に決めた緑（`#2cb431`）。地下鉄は1路線1本、市電は複線の内回り・外回りの2本の輪。駅（`stations`）はOSMの駅を線上のいちばん近い点へ寄せた座標で、Appleマップ風に路線の色の点に白いふち（拡大率11から）、駅名は紺がかった灰色で拡大率13から出す。市電の停留場は上下の2点の中点を寄せた1点。`rail-editor.html`で線を動かしても駅は追従しないので、線を直したら駅を寄せ直す。
 - **地下街（`map/chika.js`）**：札幌駅〜大通〜すすきのの地下街・地下通路（チ・カ・ホ、ポールタウン、オーロラタウン、北一条地下道、札幌駅前の地下通路、アピアなど）を、拡大率14から不透明な薄い赤（`#f9cdc8`）で、路線・地名の下に出す（`addChika`）。データは2つを同じ色で重ねる。①`plateau`：3D都市モデル（Project PLATEAU）札幌市（2020年度、作成2021-03）の地下街モデル（CityGML v4の`udx/ubld/64414278_ubld_6697_op.gml`）の床（`FloorSurface`）を真上から見て1つにした形（`tools/plateau-chika.py`）。範囲はチ・カ・ホの大通〜北2条あたり・ポールタウン・大通の地下（創成川の手前まで）。札幌市のPLATEAUは2020年度だけ。②`lines`・`areas`：OSM（ODbL）の地下（`layer`・`level`が負）の歩行者の道（`footway`・`pedestrian`・`corridor`）を帯（拡大率に合わせて実際の幅くらい）、地下の`shop=mall`を面にしたもの。PLATEAUの範囲の外（チ・カ・ホの北3条〜札幌駅、札幌駅前の地下、北一条地下道、バスセンター前方面）と、2020年度より後の変化はこちらで補う。透かすと重なりが濃くなるので不透明にしている。出典は地図の出典（`AttributionControl`の`customAttribution`）とREADMEに書く。地下道地図サイト（Gnome）・Appleマップ・Yahoo!マップの地下街は、再利用の許諾がない・商用の地図データなので使わない。
-- **雪ミク電車マーカー（`trainMarker`）**：`assets/2027/train.js`の時刻表と`assets/js/train.js`の`GEO`座標から現在位置を予測し、15秒ごとに更新する（`?at=`対応）。運行中はインディゴの丸・市電アイコン・進行方向の▲と「雪ミク電車はこのあたりを走行中」のラベルを表示する。期間外・始発前・終電後は車庫の位置（`43.030444, 141.336342`）に「雪ミク電車はお休み中」を表示する。
+- **雪ミク電車マーカー（`trainMarker`）**：`assets/2027/data.js`の`train`時刻表と`assets/js/train.js`の`GEO`座標から現在位置を予測し、15秒ごとに更新する（`?at=`対応）。運行中はインディゴの丸・市電アイコン・進行方向の▲と「雪ミク電車はこのあたりを走行中」のラベルを表示する。期間外・始発前・終電後は車庫の位置（`43.030444, 141.336342`）に「雪ミク電車はお休み中」を表示する。
 - **操作ボタン・出典**：マップ下の帯（`.osmtools`）に「保存・現在地・－・全体・＋」を並べる。現在地は隠した`GeolocateControl`を`trigger`で制御し、追尾開始前に`getCurrentPosition`で位置を取得して保存範囲（`map/tiles.js`）の外なら確認ダイアログを出す。出典（MapLibre・OpenFreeMap・OpenMapTiles・OpenStreetMap）は左上に「i」で畳んで配置する。帯と下部バーに隠れる領域は`setPadding`で中心から外す。
 - **オフラインと復帰**：初回読み込み時にMapLibreまたはスタイルを取得できない場合は「オフラインのため、地図は表示できません。」を表示し、`online`イベントで再構築する。オフライン中に204（空）で返ったタイルも、`online`復帰時にベクタソースを再設定して読み直す。サイトに`Referrer-Policy: no-referrer`は付けない。
 
@@ -160,19 +161,19 @@
 
 ### 5.3 グッズ・マップのデータ構造と更新手順
 
-- **ファイル**：`website/assets/2027/goods.js`（グッズ・マップとも直接読む）。前年の見本`data-2026fix.js`は`archive/goods/`に移し、公開しない（`?year=`による読み分けはやめた）。
-- **主要フィールド**：
+- **ファイル**：`website/assets/2027/data.js`（`window.TT_YEAR`の`map`・`goods`セクション。グッズ・マップとも直接読む）。前年の見本`data-2026fix.js`は`archive/goods/`に移し、公開しない（`?year=`による読み分けはやめた）。
+- **主要フィールド**（`goods`・`map`配下）：
   - 複数の売り場で売る品は、1件のまま書く：`booth`はブースの番号1つか配列で、`floor`と併記できる。一覧は`floor`の売り場と各ブースのカードに出し（♡は連動）、「すべて」の点数とほしいものリストでは1件。リストの売り場は`floor`を優先し、無ければ最初のブース
-  - `goods`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`（ブースの無い売り場。`"official"`＝公式物販、`"live"`＝ライブ物販、`"popup"`＝会場の外のポップアップ）・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）
-  - `places`：売り場の名前（タグ）。書いた順がタグとカードの中の品の並び順
-  - `popup`：会場の外のポップアップのカード（`title`・`lines`・`links`・`open`）。品は`goods`に`floor: "popup"`・`places: []`で入れる
-  - `onSite`：会場で売る売り場（`places`のキー）。ここにある売り場の品を販売として出し、ほかの売り場だけの品はブースの展示・体験として出す
-  - `looseLead`：「売り場の記載がないグッズ」のカードの説明
-  - `notices`：情報元（`kind`: `"official"` / `"maker"`、`booth`、`label`、`url`、`date`）
-  - `booths`：出展ブース（ガチャコーナー`g1`/`g2`、ねんどろいど引換所`n1`を含む）。`no`・`name`・`short`・`org`・`more`（品名・価格未掲載の紹介品）・`shows`・`gifts`・`notes`・`links`
-  - `live`：ライブ物販の説明（`title`・`lines`・`links`・`open`）
-  - `osm`：周辺の地図タブ設定（`label`・`bbox`・`pins`）
-  - `floors`：フロアタブ（`id`・`label`・`sub`・`pending`・`bg`（地の色。マップの台`.map`の地にも使う。無ければ`map.css`の色）・`turn`（開いたときに右へ90度回す回数。エディタでは変えない）・`view`・`tile`・`areas`・`lines`・`images`・`booths`・`groups`（エディタ用））
+  - `goods.items`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`（ブースの無い売り場。`"official"`＝公式物販、`"live"`＝ライブ物販、`"popup"`＝会場の外のポップアップ）・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）
+  - `goods.places`・`goods.placeThemes`：売り場の名前（タグ）。書いた順がタグとカードの中の品の並び順。`placeThemes`で売り場ごとの色（`theme.css`の`.theme-*`）を指定する
+  - `goods.popup`：会場の外のポップアップのカード（`tabLabel`・`title`・`lines`・`links`・`open`）。品は`goods.items`に`floor: "popup"`・`places: []`で入れる
+  - `goods.onSite`：会場で売る売り場（`places`のキー）。ここにある売り場の品を販売として出し、ほかの売り場だけの品はブースの展示・体験として出す
+  - `goods.looseLead`：「売り場の記載がないグッズ」のカードの説明
+  - `goods.notices`：情報元（`kind`: `"official"` / `"maker"`、`booth`、`label`、`url`、`date`）
+  - `goods.booths`：出展ブース（ガチャコーナー`g1`/`g2`、ねんどろいど引換所`n1`を含む）。`no`・`name`・`short`・`org`・`more`（品名・価格未掲載の紹介品）・`shows`・`gifts`・`notes`・`links`
+  - `goods.live`：ライブ物販の説明（`title`・`lines`・`links`・`open`）
+  - `map.osm`：周辺の地図タブ設定（`label`・`bbox`・`pins`）
+  - `map.floors`：フロアタブ（`id`・`label`・`sub`・`pending`・`bg`（地の色。マップの台`.map`の地にも使う。無ければ`map.css`の色）・`turn`（開いたときに右へ90度回す回数。エディタでは変えない）・`view`・`tile`・`areas`・`lines`・`images`・`booths`・`groups`（エディタ用））
   - `lines`：壁（省略可）。`points`（`[x, y]`の並びを順に結ぶ）・`width`（太さ。マップの単位、省略時5）・`closed`（最後の点から最初の点へも結ぶ）・`arc`（点を3つにして、始点・通る点・終点を通る円弧にする。3点が一直線なら折れ線）・`under`（売り場の下に描く）・`accent`（ピンク。画像の拡大した部分を示す枠や線）・`color`（線の色。`accent`より優先）・`fill`（閉じた壁の中の色）。色はCSSの色の値1つで塗るだけ（模様・フィルタは使わない）。ふつうは売り場の上・ブースの下に描き、押せない。マップを回すと一緒に回る
   - `images`：画像（省略可）。`src`（`website/`からのパス）・`x`・`y`・`w`・`h`（この四角いっぱいに描く）・`under`（売り場の下に描く）・`alt`（読み上げる説明。無ければ飾り）・`credit`と`source`（出典の文言とURL。マップの左上に「i」だけに畳んで置き、押すとリンクが開く。周辺の地図の出典と同じ形）。ふつうは売り場の上・壁の下に描き、押せない。マップを回すと絵ごと回る。使う画像は`precache.js`の`PRECACHE_IMAGES`に足す（エディタが無いものを警告する）  - `booths`（フロアの中）：ブースの番号→`[x, y]`。大きさはフロアの`tile`。そのブースだけ大きさを変えるときは`[x, y, 幅, 高さ]`、傾けるときは`[x, y, 幅, 高さ, 角度]`（四角の中心で右回りの度。番号・ブース名・中身も一緒に傾き、ブース名が出る拡大でも大きくしない）
   - `spots`：売り場・設備の説明。`official`（公式物販）の`lead`は、グッズのページの公式物販のカードの説明
