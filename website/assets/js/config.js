@@ -69,7 +69,7 @@ window.TT_DATA = {
     label: "表示の切り替え",
     items: [
       { id: "calendar", label: "カレンダー", icon: "calendar" },
-      { id: "map", label: "マップ", icon: "map", url: "map/?embed=1", preload: true, pass: ["at"] },
+      { id: "map", label: "マップ", icon: "map", url: "map/?embed=1", preload: true, pass: ["at", "preview"] },
       { id: "goods", label: "グッズ", icon: "bag", url: "goods/?embed=1", preload: true, pass: ["wish"] },
       { id: "delay", label: "運行情報", icon: "train", url: "https://realryo1.github.io/hokkaido_delay/?embed=1", localUrl: "/hokkaido_delay/website/?embed=1" },
     ],

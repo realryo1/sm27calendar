@@ -38,6 +38,7 @@ window.TT_YEAR = {
   // 時刻は "HH:MM"（24時間表記）。tentative: true は公式未発表で仮置きした時間、"end" は終演のみ仮。
   // sessions: 公演ごとの違いだけを子要素に書く（読み込み時に共通項目と合成して、公演ごとの予定に展開する）
   // price: 値段。文字列、または複数行にしたいときは文字列の配列（会場カードの「最寄り」の下に出る）
+  // preview: true の予定は、URLに ?preview があるときだけ出す（公開前の確認用。このファイルの最後で外す）
   // wait.start: 早朝待機の開始目安＝日の出時刻（グラデーション用の内部値。時刻は画面に表示しない）、lastEntry: 最終入場、marks: 時刻の目印線。
   calendar: {
     // 表示する時間帯（時）
@@ -235,6 +236,7 @@ window.TT_YEAR = {
         station: "JR北海道「苫小牧駅」",
         price: "入場無料(事前申込み制)",
         theme: "navy",
+        preview: true,
         days: ["2027-02-08"],
         official: false,
         tentative: "end",
@@ -564,3 +566,21 @@ window.TT_YEAR = {
     ],
   },
 };
+
+// 公開前の確認用：URLに ?preview が無ければ、preview: true の予定と、その予定だけの日（days）・同じ letter の地図ピン・免責の行を外す。
+// マップの iframe へは config.js の pass で ?preview を渡す
+(() => {
+  if (new URLSearchParams(location.search).has("preview")) return;
+  const Y = window.TT_YEAR;
+  const all = Y.calendar.events;
+  const pre = all.filter((e) => e.preview);
+  if (!pre.length) return;
+  const rest = all.filter((e) => !e.preview);
+  const letters = new Set(pre.map((e) => e.letter).filter((l) => !rest.some((e) => e.letter === l)));
+  const used = new Set(rest.flatMap((e) => e.days ?? []));
+  const only = new Set(pre.flatMap((e) => e.days ?? []).filter((d) => !used.has(d)));
+  Y.calendar.events = rest;
+  Y.calendar.days = Y.calendar.days.filter((d) => !only.has(d));
+  Y.map.osm.pins = Y.map.osm.pins.filter((p) => !letters.has(p.letter));
+  Y.event.disclaimer = Y.event.disclaimer.replace("<br>・SNOW MIKU Chronicle 2027<wbr>「TO THE STARRY SNOWY TOWN」", "");
+})();
