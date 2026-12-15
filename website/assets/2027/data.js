@@ -19,7 +19,7 @@ window.TT_YEAR = {
   event: {
     name: "SNOW MIKU 2027",
     venue: "ウイングベイ小樽・チ・カ・ホ",
-    disclaimer: "本サイトは非公式です。<br>このページの問い合わせはx.com/realryo1にお願いします。<br>情報の正確性には留意していますが、最終的な判断は利用者が行ってください。<br><br>「非公式」表示のイベント（初音銀華祭2027）はファンが主催するもので、SNOWMIKU公式イベントではありません。",
+    disclaimer: "本サイトは非公式です。<br>このページの問い合わせはx.com/realryo1にお願いします。<br>情報の正確性には留意していますが、最終的な判断は利用者が行ってください。<br><br>「非公式」表示のイベントはファンが主催するもので、公式イベントではありません。<br><br>・初音銀華祭2027<br>・SNOW MIKU Chronicle 2027<wbr>「TO THE STARRY SNOWY TOWN」",
     // 凡例。mark は calendar/app.js の描き分けキー（badge 系は badges の名前、open / wait は帯の色見本）。今の画面に出ているものだけ載せる
     legend: [
       { mark: "fan", text: "非公式（ファン主催・公式とは無関係）" },
@@ -40,7 +40,7 @@ window.TT_YEAR = {
     // 表示する時間帯（時）
     range: { start: 6, end: 23 },
     // 表示する日（"YYYY-MM-DD"）。日付・曜日の表記は calendar/app.js が作る
-    days: ["2027-02-04", "2027-02-05", "2027-02-06", "2027-02-07"],
+    days: ["2027-02-04", "2027-02-05", "2027-02-06", "2027-02-07", "2027-02-08"],
     // URLの#日付やイベント当日でないとき（開催前など）に最初に表示する日
     defaultDay: "2027-02-06",
     // 会場情報（letter / name / short / area / address / station / theme / fan）も各予定に直接書く。
@@ -88,6 +88,7 @@ window.TT_YEAR = {
         links: [{ label: "公式ページ", url: "https://snowmiku.com/2027/event-wingbay.html" }],
       },
       {
+        id: "official-live",
         title: "SNOW <wbr>MIKU <wbr>LIVE! <wbr>2027",
         letter: "B",
         name: "Zepp Sapporo",
@@ -103,8 +104,8 @@ window.TT_YEAR = {
         links: [{ label: "公式ページ", url: "https://snowmiku.com/2027/event-live.html" }, { label: "ドリンク代の公式ポスト", url: "https://x.com/zeppsapporo/status/2055893701357146217" }],
         // sessions: 上の共通項目を引き継ぐ公演ごとの項目（id・sub・時間。上と同じ項目を書けばその公演だけ上書き）
         sessions: [
-          { id: "live-day", sub: "昼公演", open: "12:00", start: "13:00", end: "15:00" },
-          { id: "live-night", sub: "夜公演", open: "16:00", start: "17:00", end: "19:00" },
+          { id: "official-live-day", sub: "昼公演", open: "12:00", start: "13:00", end: "15:00" },
+          { id: "official-live-night", sub: "夜公演", open: "16:00", start: "17:00", end: "19:00" },
         ],
       },
       {
@@ -232,6 +233,31 @@ window.TT_YEAR = {
         ],
       },
       {
+        id: "chronicle",
+        // 語の間は \u00A0（改行しない空白）でつなぎ、改行は「2027」と「「」の間（<wbr>）だけにする
+        title: "SNOW\u00A0MIKU\u00A0Chronicle\u00A02027<wbr>「TO\u00A0THE\u00A0STARRY\u00A0SNOWY\u00A0TOWN」",
+        minTitle: "スノクロ",
+        letter: "J",
+        name: "苫小牧市文化交流センター アイビー・プラザ",
+        short: "スノクロ2027",
+        area: "ファンメイドライブ（非公式）",
+        fan: true,
+        address: "北海道苫小牧市本町1丁目6番1号",
+        station: "JR北海道「苫小牧駅」",
+        price: "入場無料(事前申込み制)",
+        theme: "navy",
+        days: ["2027-02-08"],
+        official: false,
+        tentative: "end",
+        note: "公演時間は約1時間30分の予定。",
+        links: [{ label: "SNOW MIKU Chronicle 公式サイト", url: "https://snowmiku-chronicle.com/2027" }, { label: "SNOW MIKU ChronicleのXアカウント", url: "https://x.com/snowchroniclePR" }],
+        // sessions: 上の共通項目を引き継ぐ公演ごとの項目（id・sub・時間。上と同じ項目を書けばその公演だけ上書き）
+        sessions: [
+          { id: "chronicle-day", sub: "昼公演", open: "12:00", start: "12:30", end: "14:00" },
+          { id: "chronicle-night", sub: "夜公演", open: "15:30", start: "16:00", end: "17:30" },
+        ],
+      },
+      {
         title: "雪ミク<wbr>電車",
         letter: "E",
         name: "雪ミク電車",
@@ -351,6 +377,7 @@ window.TT_YEAR = {
         { letter: "F", name: "HMV 札幌ステラプレイス", at: [43.067868, 141.352143] },
         { letter: "G", name: "雪ミク スカイタウン", at: [42.787303, 141.680853] },
         { letter: "H", name: "北海道大学 クラーク会館", at: [43.06962, 141.34344], labelY: -10 },
+        { letter: "J", name: "苫小牧市文化交流センター アイビー・プラザ", at: [42.6303489, 141.5946636] },
       ],
     },
     floors: [
