@@ -8,6 +8,7 @@
 
 ### すぐ
 
+- [ ] 周辺の地図のピンの名前（`map.osm.pins`の`name`）を、カレンダーの`place`にそろえるか決める（G・H・Dで違う）
 - [ ] 背景のぼかしの修正を実機で確かめる：iPad・PC（縦バーの裏とグッズ・マップの境目に段差がない）、iPhoneのSafari（カレンダー・グッズ・マップでぼかしが出る、ステータスバーの色が安定している）。ライト・ダーク両方
 
 ### 12/31ごろ
@@ -42,6 +43,7 @@
 
 ## 解決
 
+- [x] カレンダーの予定の会場項目を整理した：`name`・`short`・`area`・`minTitle`・`addressOnly`をやめ、`shortTitle`（列見出し・予定の短縮）・`place`（場所の名前）・`floor`（建物の中の場所・テナント）・`address`（住所のみ）にした。会場カードの見出しは全会場`title`＋`place`、場所の行は`address`・`place`・`floor`の順。公式・非公式は`fan`をやめて`official`だけで決める。住所の無いA・D・F・G・Eの`address`は空（`sw.js` v111）
 - [x] SNOW MIKU Chronicle 2027「TO THE STARRY SNOWY TOWN」（非公式のファンメイドライブ、2/8、苫小牧市文化交流センター アイビー・プラザ）をカレンダー（列J）・周辺の地図（ピンJ）・免責文に追加した。表示日に2/8を足し、配色テーマ`navy`（`theme.css`）を新設、公式ライトのidを`official-live`に付け替えた。日時・会場・料金は運営からのメール、住所・座標はユーザーが確認したもの。タイトルは改行しない空白（`\u00A0`）でつなぎ、「2027」と「「」の間だけで折り返す（`sw.js` v110）
 - [x] `website/robots.txt`と`website/llms.txt`を作成し、AI・LLMが`assets/2027/data.js`を直接参照できるようにした（github.io側は`split-sites.sh`で`robots.txt`を`Disallow: /`にし`llms.txt`を除外、パッケージ版も両方除外）
 - [x] 年固有データを`website/assets/2027/data.js`（`window.TT_YEAR`）へ一元化し、`assets/2027/train.js`・`assets/2027/goods.js`を削除した。あわせて2027年の配色・フォント・テーマ色を`website/assets/2027/theme.css`へ分離し、`base.css`をUI構造・レイアウト土台のみにした。`theme.js`の`theme-color`は`--col-paper`から動的取得、売り場タグ色・路線図ピン色・ポップアップタブ名・入れ直し案内画像パス・周辺地図ピンの色補完も`data.js`と共通`.theme-*`へ統一した（`sw.js` v108）

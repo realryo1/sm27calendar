@@ -725,7 +725,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .ev--nobadge .ev__badges,
 .ev--nosub .ev__sub,
 .ev--notime .ev__time { display: none; }
-/* タイトルも収まらないときは短いタイトル（data.js の minTitle）に差し替える。非公式のラベルは消さない */
+/* タイトルも収まらないときは短いタイトル（data.js の shortTitle）に差し替える。非公式のラベルは消さない */
 .ev__title-min,
 .ev--mintitle .ev__title-full { display: none; }
 .ev--mintitle .ev__title-min { display: inline; }
@@ -1439,7 +1439,6 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   color: var(--c-dark);
 }
 .venue-card__name { flex-wrap: wrap; }
-.venue-card__name > small:not(.venue-card__area) { font-size: .75em; }
 .venue-card__area { font-size: .75rem; font-weight: 700; color: var(--c); opacity: .85; }
 .venue-card__letter {
   display: inline-grid;

@@ -30,5 +30,5 @@
 ## 注意事項
 
 - 本サイトはファン制作の非公式アプリです。公式の最新情報・最終判断は各データ内の`links`・`sources`・`notices`に記載された公式サイトを確認してください。
-- `calendar.events`のうち`official: false`（`fan: true`）のイベントはファン主催の非公式イベントです。
+- `calendar.events`のうち`official: false`のイベントはファン主催の非公式イベントです。
 - ソースコードはMITライセンス（画像など一部出典付き素材を除く）で公開されています（[GitHubリポジトリ](https://github.com/realryo1/sm27calendar)）。

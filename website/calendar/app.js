@@ -129,10 +129,8 @@
     (ev.official ? "" : badge("fan", B.fan)) +
     (ev.tentative === true ? badge("tentative", B.tentative) : "");
 
-  // 会場見出し名（表の列見出しと下のカードで共通）。括弧書きは小さく表示
-  // 見出しの会場名の幅の目安（全角=1、半角=0.6）。狭い見出しで改行せず収まる文字サイズを CSS で出すのに使う
-  const nameWidth = (v) => [...(v.short ?? v.name)].reduce((w, c) => w + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0).toFixed(1);
-  const headName = (v) => br(v.short ?? v.name).replace(/（(.+?)）/, "<small>（$1）</small>");
+  // 列見出しの名前（shortTitle）の幅の目安（全角=1、半角=0.6）。狭い見出しで改行せず収まる文字サイズを CSS で出すのに使う
+  const nameWidth = (v) => [...v.shortTitle].reduce((w, c) => w + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0).toFixed(1);
 
   // 仮の時刻は取り消し線で示す（tentative: true＝すべて仮、"end"＝終演のみ仮）
   // 表示する時刻は先頭の0を省く（07:00 → 7:00）。データは "HH:MM" のまま
@@ -183,7 +181,7 @@
     const visCount = shown.filter((v) => !off(v)).length;
     // 並べ替え中、見出しの真下にくっつけて出す表示・非表示のボタン（列ごとに1つ。見出しと一緒に貼り付く）
     const visBtn = (v) => `<button type="button" class="tt-vis" data-vis="${v.letter}" aria-pressed="${!off(v)}" ${!off(v) && visCount <= 1 ? "disabled" : ""}><span>${off(v) ? "表示<wbr>する" : "非表示<wbr>にする"}</span></button>
-      <span class="tt-move"><button type="button" data-move="${v.letter}:-1" aria-label="${esc(v.short ?? v.name)}を左へ" ${shown[0] === v ? "disabled" : ""}>← 左</button><button type="button" data-move="${v.letter}:1" aria-label="${esc(v.short ?? v.name)}を右へ" ${shown.at(-1) === v ? "disabled" : ""}>右 →</button></span>`;
+      <span class="tt-move"><button type="button" data-move="${v.letter}:-1" aria-label="${esc(v.shortTitle)}を左へ" ${shown[0] === v ? "disabled" : ""}>← 左</button><button type="button" data-move="${v.letter}:1" aria-label="${esc(v.shortTitle)}を右へ" ${shown.at(-1) === v ? "disabled" : ""}>右 →</button></span>`;
     $tt.classList.toggle("is-sorting", sorting);
     const hours = [];
     for (let h = range.start; h <= range.end; h++) hours.push(h);
@@ -200,8 +198,8 @@
       .map(
         (v) => `<div class="tt-head-cell${off(v) ? " is-off" : ""}" data-l="${v.letter}"><div class="tt-head theme-${v.theme}">
           <span class="tt-head__letter">${v.letter}</span>
-          <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.name)}">${headName(v)}</span>
-          <span class="tt-head__kind tt-head__kind--${v.fan ? "fan" : "official"}"><span class="tt-head__kind-text">${v.fan ? B.fan : B.official}</span></span>
+          <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.place)}">${br(v.shortTitle)}</span>
+          <span class="tt-head__kind tt-head__kind--${v.official ? "official" : "fan"}"><span class="tt-head__kind-text">${v.official ? B.official : B.fan}</span></span>
         </div>${sorting ? visBtn(v) : ""}</div>`
       )
       .join("")}`;
@@ -215,7 +213,7 @@
               .filter((e) => e.letter === v.letter)
               .map((e) => renderEvent(e, d.id))
               .join("");
-            return `<div class="tt-col theme-${v.theme}${v.fan ? " tt-fan" : ""}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" data-day="${i}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
+            return `<div class="tt-col theme-${v.theme}${v.official ? "" : " tt-fan"}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" data-day="${i}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
           })
           .join("");
         // 日付帯は日ごとに上へ貼り付く。次の日の帯が下から来て、前の日の帯を押し上げて入れ替わる（updateActiveChip）
@@ -228,7 +226,7 @@
     const n = days.length;
     const ghostDay = dayOf(new Date(Date.parse(days[n - 1].id) + 864e5).toISOString().slice(0, 10));
     const ghostCols = shown
-      .map((v) => `<div class="tt-col tt-ghost theme-${v.theme}${v.fan ? " tt-fan" : ""} tt-col--round${off(v) ? " is-off" : ""}" data-l="${v.letter}" style="grid-row:${bodyRow(n)}"></div>`)
+      .map((v) => `<div class="tt-col tt-ghost theme-${v.theme}${v.official ? "" : " tt-fan"} tt-col--round${off(v) ? " is-off" : ""}" data-l="${v.letter}" style="grid-row:${bodyRow(n)}"></div>`)
       .join("");
     const ghost = `<div class="tt-day tt-ghost" style="grid-row:${dayRow(n)}">${dayBand(ghostDay)}</div>${axis(bodyRow(n), " tt-ghost")}${ghostCols}`;
 
@@ -381,7 +379,7 @@
           ${e.official ? `<span class="ev__badges">${badges(e)}</span>` : ""}
         </span>
         <span class="ev__title">${e.official ? "" : `<span class="ev__fan-label">${B.fan}</span>`}${
-          e.minTitle ? `<span class="ev__title-full">${br(e.title)}</span><span class="ev__title-min">${br(e.minTitle)}</span>` : br(e.title)
+          `<span class="ev__title-full">${br(e.title)}</span><span class="ev__title-min">${br(e.shortTitle)}</span>`
         }</span>
         ${e.sub ? `<span class="ev__sub">${br(e.sub)}</span>` : ""}
       </span>
@@ -402,7 +400,7 @@
     $venueList.innerHTML = venues
       .map((v, vi) => {
         // 非公式の会場が並び始める所に、非公式イベントの表題を置く
-        const fanTitle = v.fan && !venues[vi - 1]?.fan ? `<h2 class="section-title venue-list__title">${br(site.fanTitle)}</h2>` : "";
+        const fanTitle = !v.official && venues[vi - 1]?.official !== false ? `<h2 class="section-title venue-list__title">${br(site.fanTitle)}</h2>` : "";
         const groups = [];
         events
           .filter((e) => e.letter === v.letter)
@@ -416,16 +414,16 @@
         const live = events.some((e) => e.letter === v.letter && e.live);
         // 予定が1件だけの会場（在線予測なし）は、枠で分けずにカードへ直接載せる
         const single = groups.length === 1 && !live ? groups[0] : null;
-        // 短い名前の会場は、場所の行に正式名も出す（address だけで分かる会場は addressOnly で省く）
-        const place = `<dt>${L.place}</dt><dd>${v.short && !v.addressOnly ? `${br(v.name)}<br>` : ""}${br(v.address)}</dd>
+        // 場所の行は住所（address）・場所の名前（place）・建物の中の場所（floor）の順。無い項目は飛ばす
+        const where = [v.address, v.place, v.floor].filter(Boolean).map(br).join("<br>");
+        const place = `${where ? `<dt>${L.place}</dt><dd>${where}</dd>` : ""}
             <dt>${L.station}</dt><dd>${br(v.station)}</dd>`;
         // 複数公演が並ぶカード：イベント名が共通なら見出しに出し、日付が共通なら見出しの下に1行で出す（各枠はシンプルに）
         const multi = !live && !single && groups.length > 1;
         const commonTitle = multi && groups.every((g) => g.e.title === groups[0].e.title) ? groups[0].e.title : "";
         const dayText = (g) => daysText(g.days);
-        // 1件だけでも、イベント名が会場の見出しと違うとき（メインイベントなど）は、見出しをイベント名にして会場名を小さく添える
-        const singleTitle = single && single.e.title !== (v.short ?? v.name) ? single.e.title : "";
-        const cardTitle = (commonTitle || singleTitle).replace(/\n/g, " ");
+        // 見出しはイベント名（公演ごとに違うときは最初の予定の名前）にして、場所（place）を小さく添える
+        const cardTitle = (commonTitle || groups[0].e.title).replace(/\n/g, " ");
         const commonDays = multi && groups.every((g) => dayText(g) === dayText(groups[0])) ? dayText(groups[0]) : "";
         // 値段は「最寄り」の下に並べる。複数公演のカードでは、全公演で同じときだけカードに出す
         const commonPrice = multi && groups.every((g) => JSON.stringify(g.e.price) === JSON.stringify(groups[0].e.price)) ? groups[0].e.price : undefined;
@@ -441,10 +439,10 @@
           : `${commonDays ? `<p class="vc-days">${commonDays}</p>` : ""}<dl class="venue-card__info">${place}${priceRows}</dl>${noteBlocks(commonNote)}
             <ul class="vc-events">${groups.map(({ ids, days: ds, e }) => renderVenueEvent(e, ids, ds, { simple: true, commonTitle, commonDays, hideNote: !!commonNote, hideLinks: commonLinks.length > 0 })).join("")}</ul>${commonLinks.length ? linkButtons(commonLinks) : ""}`;
         const flatIds = single ? single.ids : live ? groups.flatMap((g) => g.ids) : null;
-        return `${fanTitle}<article class="venue-card theme-${v.theme}${v.fan ? " venue-card--fan" : ""}${live ? " venue-card--wide venue-card--live" : ""}${single ? " venue-card--single" : ""}" id="venue-${v.letter}"${
+        return `${fanTitle}<article class="venue-card theme-${v.theme}${v.official ? "" : " venue-card--fan"}${live ? " venue-card--wide venue-card--live" : ""}${single ? " venue-card--single" : ""}" id="venue-${v.letter}"${
           flatIds ? ` data-ids="${flatIds.join(" ")}"` : ""
         }>
-          <h3 class="venue-card__name"><span class="venue-card__letter">${v.letter}</span>${v.fan ? `${badge("fan", B.fan)} ` : ""}${cardTitle ? `${br(cardTitle)}<small class="venue-card__area">${br(v.name)}</small>` : `${headName(v)}<small class="venue-card__area">${br(v.area)}</small>`}</h3>
+          <h3 class="venue-card__name"><span class="venue-card__letter">${v.letter}</span>${v.official ? "" : `${badge("fan", B.fan)} `}${br(cardTitle)}<small class="venue-card__area">${br(v.place)}</small></h3>
           ${list}
           ${
             live
@@ -815,7 +813,7 @@
   };
 
   // 予定カードの内容（OPEN 帯＋文字）が高さに収まらないとき、バッジ→サブタイトル→時刻→OPEN の文字の順に隠し、最後はタイトルだけにする。
-  // それでも収まらず、短いタイトル（minTitle）があれば、それに差し替える（非公式のラベルは常に出す）。
+  // それでも収まらなければ、短いタイトル（shortTitle）に差し替える（非公式のラベルは常に出す）。
   // OPEN の文字を消すと帯は背景に回り、タイトルが上に詰まる。
   // 文字の大きさがカードの高さに比例するため、境目で出たり消えたりしないよう、一度隠したものを戻すには余裕（SLACK）を要求する
   const HIDE = ["ev--nobadge", "ev--nosub", "ev--notime", "ev--noopentext", "ev--mintitle"];
