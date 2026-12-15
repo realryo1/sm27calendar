@@ -1,7 +1,7 @@
-// 雪ミク電車の現在位置表示（ダイヤ・ピンは assets/2027/train.js）
+// 雪ミク電車の現在位置表示（ダイヤ・ピンは assets/2027/data.js の train）
 (() => {
   const T = window.TT_TRAIN;
-  const TEXT = window.TT_DATA.site.train; // 画面の文言は assets/js/config.js と assets/2027/data.js
+  const TEXT = { ...window.TT_DATA.site.train, ...window.TT_YEAR.train }; // 共通文言は config.js、年固有文言・画像は data.js
   const N = T.stations.length; // pos N は一周して戻った西4丁目
 
   const $root = document.getElementById("trainLive");
@@ -31,7 +31,7 @@
   // 運行期間外は、カレンダーの最初に表示する日（defaultDay）の 12:45 を表示しておく
   const state = {
     live: inPeriod,
-    dateId: inPeriod ? init.dateId : window.TT_DATA.defaultDay,
+    dateId: inPeriod ? init.dateId : window.TT_YEAR.calendar.defaultDay,
     min: inPeriod ? init.min : toMin("12:45"),
   };
   const at = parseAt();
@@ -105,8 +105,8 @@
     return `<text x="${tx}" y="${ty}" text-anchor="${anchor}"><tspan>${st.name}</tspan><tspan x="${tx}" dy="1.2em" class="tl-map__time" data-time="${i}"></tspan></text>`;
   };
 
-  // 場所のピン（assets/2027/train.js の pins）。名前は2行（[1行目, 2行目]）で、beside なら右横、そうでなければ下に置く
-  const pin = ({ at: [x, y], label: [a, b], cls, beside }) => `<g class="tl-zepp${cls ? ` tl-${cls}` : ""}" transform="translate(${x},${y})">
+  // 場所のピン（assets/2027/data.js の train.pins）。名前は2行（[1行目, 2行目]）で、beside なら右横、そうでなければ下に置く。色は共通の theme-*
+  const pin = ({ at: [x, y], label: [a, b], theme, beside }) => `<g class="tl-pin${theme ? ` theme-${theme}` : ""}" transform="translate(${x},${y})">
         <path d="M0,0C-7,-9 -10,-13 -10,-18A10,10 0 1 1 10,-18C10,-13 7,-9 0,0Z"/>
         <circle cx="0" cy="-18" r="4"/>
         ${

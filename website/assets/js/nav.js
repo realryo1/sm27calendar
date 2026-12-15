@@ -69,7 +69,7 @@
     )
     .join("")}</div>
     <div class="day-nav" role="group" aria-label="日付へ移動">
-      <span id="dayNav" style="display:contents">${TT_UTIL.dayChips(window.TT_DATA.days)}</span>
+      <span id="dayNav" style="display:contents">${TT_UTIL.dayChips(window.TT_YEAR.calendar.days)}</span>
       ${site.train.showChip === false ? "" : `<a class="day-chip day-chip--train" href="#train-live" data-train>${TT_UTIL.trainChip(site.train)}</a>`}
     </div>`;
   document.body.append($nav);

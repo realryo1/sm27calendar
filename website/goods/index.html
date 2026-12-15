@@ -29,14 +29,15 @@
   <!-- フォントの CSS は表示を止めないよう非同期で読み込む（カレンダーと同じ） -->
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap"></noscript>
-  <!-- 配色・フォント・背景・フッターはカレンダーと共通の base.css をそのまま使う（変えたときに、このページも一緒に変わるように） -->
+  <!-- 配色・フォントは年の theme.css、UI構造・背景・フッターは共通の base.css -->
+  <link rel="stylesheet" href="../assets/2027/theme.css">
   <link rel="stylesheet" href="../assets/css/base.css">
   <link rel="stylesheet" href="wishlist.css">
   <link rel="stylesheet" href="goods.css">
   <!-- アプリの枠の中（?embed=1）の下ごしらえ（カレンダー・会場マップと共通） -->
   <script src="../assets/js/embed.js"></script>
-  <!-- 27年のデータ（会場マップと共通） -->
-  <script src="../assets/2027/goods.js" defer></script>
+  <!-- 27年のデータ（全ページ共通の data.js） -->
+  <script src="../assets/2027/data.js" defer></script>
   <script src="../assets/js/util.js" defer></script>
   <!-- データの整理（売り場ごとに分ける・タグ。window.TT_CATALOG。会場マップも使う） -->
   <script src="../assets/js/catalog.js" defer></script>

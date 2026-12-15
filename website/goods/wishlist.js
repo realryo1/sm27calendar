@@ -3,10 +3,11 @@
 // まとめ方（タグ・ブース）と並び順（値段・ブース）、個数を持ち、PDF はブラウザの印刷で、画像は印刷と同じ表を写して PNG で出す（印刷用の表 #wishPrint だけを印刷する。wishlist.css の @media print）。
 // リストはリンク（カレンダーの ?view=goods&wish=id.個数,…）にでき、PDF にはそのリンクと QR コードを載せる。リンクを開くと、今のリストに合わせるか置き換えるかを選んで読み込む。
 // 2カラム（641px〜）では、浮かぶボタンの代わりに左カラム（#wish）に常時表示する。
-// 使い方：ページの一覧を描いたあとに window.TT_WISH(TT_GOODS, TT_CATALOG の戻り値)
-window.TT_WISH = (D, C) => {
+// 使い方：ページの一覧を描いたあとに window.TT_WISH(TT_YEAR, TT_CATALOG の戻り値)
+window.TT_WISH = (Y, C) => {
   const { esc } = window.TT_UTIL;
-  const KEY = `sm27-wish-${D.year}`;
+  const G = Y.goods;
+  const KEY = `sm27-wish-${Y.year}`;
   const GROUP_KEY = "sm27-wish-group";
   const SORT_KEY = "sm27-wish-sort";
   const TAGS_KEY = "sm27-wish-tags";
@@ -88,7 +89,7 @@ window.TT_WISH = (D, C) => {
   // 品を外すボタンのゴミ箱の形
   const TRASH = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>`;
 
-  const goodsBy = new Map(D.goods.map((g) => [g.id, g]));
+  const goodsBy = new Map(G.items.map((g) => [g.id, g]));
   const { yen } = C;
 
   // ---------- 保存（{ グッズの id: 個数 }。データに無くなった id は捨てる） ----------
@@ -156,10 +157,9 @@ window.TT_WISH = (D, C) => {
   // 情報元のタグは、企業ブースにまとまる品だけ（公式物販などにも出る品には付けない）
   const tagOpts = (g) => ({ src: !g.floor && !!g.booth });
   const byTags = (a, b) => C.byTags({ src: true })(a, b);
-  // タグの名前と色（catalog.js の tagHtml と同じ決まり。タグの無いまとまりは「タグなし」）
-  const tagName = (k) => (!k ? TEXT.noTag : k === "maker" || k === "official" ? C.TEXT.tags[k] : D.places[k] ?? k);
-  const tagKind = (k) => (!k ? "" : k === "maker" || k === "official" || k in D.places ? k : "note");
-  // まとまり（[{ head: 見出しの文字, key: まとめたタグ（タグでまとめたときだけ。中の品には出さない）, kind: 見出しの帯の色（そのタグの色。goods.css の .tag--○○）, items }]）。
+  // タグの名前とクラス（catalog.js の tagHtml / tagCls と同じ決まり。タグの無いまとまりは「タグなし」）
+  const tagName = (k) => (!k ? TEXT.noTag : k === "maker" || k === "official" ? C.TEXT.tags[k] : G.places[k] ?? k);
+  // まとまり（[{ head: 見出しの文字, key: まとめたタグ（タグでまとめたときだけ。中の品には出さない）, cls: 見出しの帯の色クラス（C.tagCls）, items }]）。
   // まとめ方で分け、まとまりの順はタグなら TAG_ORDER、ブースならブースの順。中は並び順で並べる。
   // map は { id: 個数 }（既定は今のリスト。リンクから読み込む前のプレビューでも使う）
   function groupsOf(map = wish) {
@@ -177,7 +177,7 @@ window.TT_WISH = (D, C) => {
     };
     return [...groups]
       .sort((a, b) => order(a) - order(b))
-      .map(([k, list]) => ({ head: group === "tag" ? tagName(k) : k, key: group === "tag" ? k : "",kind: group === "tag" ? tagKind(k) : "", items: list.sort(within) }));
+      .map(([k, list]) => ({ head: group === "tag" ? tagName(k) : k, key: group === "tag" ? k : "", cls: group === "tag" ? C.tagCls(k) : "", items: list.sort(within) }));
   }
   const totals = (map = wish) => {
     let n = 0;
@@ -244,7 +244,7 @@ window.TT_WISH = (D, C) => {
           return html;
         });
         return `<section class="wishgroup">
-          <h3 class="wishgroup__head${gr.kind ? ` tag--${esc(gr.kind)}` : ""}"><span>${esc(gr.head)}</span><span>${yen(subOf(gr.items, map))}</span></h3>
+          <h3 class="wishgroup__head${gr.cls ? ` ${esc(gr.cls)}` : ""}"><span>${esc(gr.head)}</span><span>${yen(subOf(gr.items, map))}</span></h3>
           <ul class="wishgroup__items">${rows.join("")}</ul>
         </section>`;
       })
@@ -449,7 +449,7 @@ window.TT_WISH = (D, C) => {
     const url = shareUrl();
     const qr = await qrSvg(url);
     const t = totals();
-    const name = D.event?.name ?? "";
+    const name = Y.event?.name ?? "";
     // まとまりごとに見出しの行（小計つき）と品の行。ブースでまとめたときは見出しがブースなので、売り場の列を出さない。
     // タグでまとめたときは、見出しの行の背景をそのタグの薄い色にする（goods.css の --tag-bg）
     const showWhere = group === "tag";
@@ -468,7 +468,7 @@ window.TT_WISH = (D, C) => {
     const bodies = groupsOf()
       .map(
         (gr) => `<tbody>
-          <tr class="wishprint__group${gr.kind ? ` tag--${esc(gr.kind)}` : ""}"><td colspan="${cols.length - 1}">${esc(gr.head)}</td><td class="wishprint__num">${yen(subOf(gr.items, wish))}</td></tr>
+          <tr class="wishprint__group${gr.cls ? ` ${esc(gr.cls)}` : ""}"><td colspan="${cols.length - 1}">${esc(gr.head)}</td><td class="wishprint__num">${yen(subOf(gr.items, wish))}</td></tr>
           ${gr.items.map((g) => row(g, gr.key)).join("")}
         </tbody>`
       )
@@ -495,7 +495,7 @@ window.TT_WISH = (D, C) => {
     await buildPrint();
     $dlg.close();
     const title = document.title;
-    document.title = TEXT.printFile(D.event?.name ?? "");
+    document.title = TEXT.printFile(Y.event?.name ?? "");
     window.addEventListener("afterprint", () => (document.title = title), { once: true });
     window.print();
   }
@@ -511,7 +511,7 @@ window.TT_WISH = (D, C) => {
       $print.classList.add("is-capture");
       const canvas = await h2c($print, { scale: 2, backgroundColor: "#ffffff", logging: false });
       // data URL にする（iPhone で長押しの「写真に保存」が確実に出るように）
-      showImage(canvas.toDataURL("image/png"), `${TEXT.printFile(D.event?.name ?? "")}.png`);
+      showImage(canvas.toDataURL("image/png"), `${TEXT.printFile(Y.event?.name ?? "")}.png`);
     } catch {
       alert(TEXT.imageFail);
     } finally {

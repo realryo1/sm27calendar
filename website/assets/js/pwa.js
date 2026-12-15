@@ -155,7 +155,7 @@
         closed = localStorage.getItem(REINSTALL_KEY) === "1";
       } catch {}
       if (closed) return;
-      const year = (window.TT_DATA.defaultDay || window.TT_DATA.days?.[0]?.date || "").slice(0, 4);
+      const year = String(window.TT_YEAR?.year ?? "");
       let wishEntries = [];
       try {
         const raw = JSON.parse(localStorage.getItem(`sm27-wish-${year}`) || "{}");
@@ -186,7 +186,7 @@
             <button type="button" class="migrate__btn" data-copy>リンクコピー</button>
           </div>
           <figure class="migrate__shot">
-            <img src="assets/2027/img/irenaoshi.webp" alt="入れ直し前と入れ直し後の比較">
+            <img src="${esc(window.TT_YEAR?.event?.reinstallImage || "")}" alt="入れ直し前と入れ直し後の比較">
           </figure>
           <button type="button" class="migrate__close" aria-label="閉じる">×</button>
         </div>`;

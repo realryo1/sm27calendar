@@ -1,12 +1,14 @@
 // 会場マップ（map/index.html）
-// 年のデータ（グッズと同じ ../assets/2027/goods.js の window.TT_GOODS）を、データの整理（../assets/js/catalog.js）で分けて使う。ここは年に関係なく使う。
+// 年のデータ（全ページ共通の ../assets/2027/data.js の window.TT_YEAR）を、データの整理（../assets/js/catalog.js）で分けて使う。ここは年に関係なく使う。
 // 会場マップは公式の画像を使わず、データのブース・売り場の位置からSVGで描く。
 // 一覧・しぼり込みはグッズのページ（../goods/goods.js）が受け持ち、ここはマップの描画と操作（拡大・移動・回す）だけ。
 // ブース・売り場を押すと、グッズのページ（../goods/）のそのカードへ移る（下の「ページどうしのやりとり」）
 (() => {
-  const D = window.TT_GOODS;
-  if (!D) return;
-  const C = window.TT_CATALOG(D);
+  const Y = window.TT_YEAR;
+  if (!Y) return;
+  const M = Y.map;
+  const G = Y.goods;
+  const C = window.TT_CATALOG(Y);
 
   // ---------- ページどうしのやりとり ----------
   // カレンダーの中（iframe）では、親（nav.js）にメッセージを送ってグッズのページに切り替えてもらい、取り次いでもらう（やりとりの中身は ../goods/goods.js の「ページどうしのやりとり」）。
@@ -35,7 +37,7 @@
 
   // 会場のタブ（このデータのフロア）。データに osm があれば、先頭に周辺の地図（OpenStreetMap）を置き、開いたときはそれを出す
   const OSM = "osm";
-  const TABS = [...(D.osm ? [{ floor: OSM, label: D.osm.label }] : []), ...D.floors.map((f) => ({ floor: f.id, label: f.label, sub: f.sub }))];
+  const TABS = [...(M.osm ? [{ floor: OSM, label: M.osm.label }] : []), ...M.floors.map((f) => ({ floor: f.id, label: f.label, sub: f.sub }))];
 
   // 画面の文言（年に関係しないもの）。日付・会場・注意書きなど、年ごとに変わるものはデータ側
   const TEXT = {
@@ -62,15 +64,15 @@
 
   // ブースの種類と色・検索用の文字（boothInfo）などは catalog.js。データの書き写しの確認も catalog.js
   const { short, yen, onSale, boothBy, goodsAt, boothInfo: info, boothLabel } = C;
-  const booths = D.booths;
+  const booths = G.booths;
   // 中にブースがある売り場（ガチャコーナー）。ブース → 売り場
-  const spotOf = new Map(Object.entries(D.spots).flatMap(([id, s]) => (s.booths ?? []).map((no) => [no, id])));
+  const spotOf = new Map(Object.entries(M.spots).flatMap(([id, s]) => (s.booths ?? []).map((no) => [no, id])));
 
   // ---------- 会場マップ ----------
   const FLOOR_DARK = true; // ダークモード時に会場マップの中身（床・区画・ブース）も暗くするか（false でライト配色）
   const $map = $("map");
   $map.classList.toggle("is-floor-light", !FLOOR_DARK);
-  let floor = D.floors[0];
+  let floor = M.floors[0];
   let setFloorIndex = () => {};
   const tileOf = (f) => f.tile ?? [57, 35]; // ブースの大きさ（フロアごとのデータ。無ければ公式の会場マップのブースと同じ）
   // ブースの四角。データは [x, y]（大きさは tile）か、そのブースだけ大きさを変えるときは [x, y, 幅, 高さ]、
@@ -226,7 +228,7 @@
             return text(c, tx, ty, /[ー－〜～（）()「」]/.test(c) ? ` transform="rotate(90 ${r1(tx)} ${r1(ty)})"` : "");
           })
         );
-      const spot = a.spot && D.spots[a.spot];
+      const spot = a.spot && M.spots[a.spot];
       // 名前のない帯やパネルも押せるが、Tab では止まらない（同じ説明に何度も止まらないように）
       const attrs = spot
         ? ` data-pick="${esc(a.spot)}"${lines.length ? ` tabindex="0" role="button" aria-label="${esc(spot.title)}"` : ""}`
@@ -345,9 +347,9 @@
       return box(no, x, y, w, h, deg);
     });
     const inAreas = f.areas
-      .filter((a) => a.label && D.spots[a.spot]?.booths)
+      .filter((a) => a.label && M.spots[a.spot]?.booths)
       .flatMap((a) => {
-        const nos = D.spots[a.spot].booths;
+        const nos = M.spots[a.spot].booths;
         const h = (a.h - INSET * 2) / nos.length;
         return nos.map((no, i) => box(no, a.x + INSET, a.y + INSET + h * i, a.w - INSET * 2, h));
       });
@@ -382,7 +384,7 @@
     // 公式の会場マップ（データの officialMap のうち、このフロアのもの）と画像の出典（images の credit・source）：
     // 左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。どちらも無いフロアでは出さない
     const credits = [
-      ...[].concat(D.officialMap ?? []).filter((m) => m.floor === floor.id).map((m) => ({ text: m.label, url: m.url })),
+      ...[].concat(M.officialMap ?? []).filter((m) => m.floor === floor.id).map((m) => ({ text: m.label, url: m.url })),
       ...(floor.images ?? []).filter((im) => im.credit).map((im) => ({ text: im.credit, url: im.source })),
     ];
     const $credit = $("credit");
@@ -815,7 +817,7 @@
 
   // 選んだブース・売り場をマップで強調する（ガチャコーナーとその中のブースは一緒に）
   function markPicked() {
-    const ids = new Set(picked ? [picked, spotOf.get(picked), ...(D.spots[picked]?.booths ?? [])] : []);
+    const ids = new Set(picked ? [picked, spotOf.get(picked), ...(M.spots[picked]?.booths ?? [])] : []);
     $map.querySelectorAll("[data-pick]").forEach((el) => {
       const on = ids.has(el.dataset.pick);
       el.classList.toggle("is-picked", on);
@@ -833,14 +835,14 @@
   // マップにあるブース・売り場か（中にブースがある売り場のブースは、その売り場）
   const onMap = (id) => {
     const key = spotOf.get(id) ?? id;
-    return D.floors.some((x) => key in x.booths || x.areas.some((a) => a.spot === key));
+    return M.floors.some((x) => key in x.booths || x.areas.some((a) => a.spot === key));
   };
 
   // マップへ移る。ほかのフロアのブースならフロアを切り替え、拡大しているときはブースを枠のまん中に出す
   function showOnMap(id) {
     setOsm(false);
     const key = spotOf.get(id) ?? id;
-    const f = D.floors.find((x) => key in x.booths || x.areas.some((a) => a.spot === key));
+    const f = M.floors.find((x) => key in x.booths || x.areas.some((a) => a.spot === key));
     if (f && f !== floor) {
       floor = f;
       unTilt();
@@ -862,7 +864,7 @@
     $map.classList.toggle("is-filtering", filtering);
     $map.querySelectorAll("[data-pick]").forEach((el) => {
       const id = el.dataset.pick;
-      el.classList.toggle("is-hit", hits.has(id) || (D.spots[id]?.booths ?? []).some((no) => hits.has(no)));
+      el.classList.toggle("is-hit", hits.has(id) || (M.spots[id]?.booths ?? []).some((no) => hits.has(no)));
     });
   }
   function setHits(next, active) {
@@ -1229,7 +1231,7 @@
     if (k === "in") lmap.zoomIn();
     else if (k === "out") lmap.zoomOut();
     else if (k === "fit") {
-      const [w, s, e, n] = D.osm.bbox;
+      const [w, s, e, n] = M.osm.bbox;
       lmap.fitBounds([[w, s], [e, n]], { padding: 8, bearing: 0 });
     } else if (k === "geo") locate(b);
   });
@@ -1286,7 +1288,7 @@
     if (lmap) return;
     $osm.innerHTML = "";
     const ML = window.maplibregl;
-    const [w, s, e, n] = D.osm.bbox;
+    const [w, s, e, n] = M.osm.bbox;
     // 回すのは二本指だけ（マウスの右ドラッグ・キーボードでは回さない。傾けない）。地名は MapLibre が読める向きに保つ。「全体」で北が上に戻る。
     // ホイール・トラックパッドの拡大は MapLibre 標準（なめらか）。左上の出典のリンクは MapLibre の既定で新しいタブ
     lmap = new ML.Map({ container: $osm, style, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 8 }, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false });
@@ -1313,10 +1315,13 @@
       addChika(lmap);
       addRail(lmap);
     });
-    // ピン：カレンダーの会場の記号（A・B…）と名前。しずく形の先（まん中から下へ約20px）が場所。近いピンどうしで文字が重なるときは labelY（px）で文字だけ上下にずらす
-    for (const p of D.osm.pins ?? []) {
+    // ピン：カレンダーの会場の記号（A・B…）と名前。色はピン指定が無ければ calendar.events の同じ letter から自動補完する。
+    // しずく形の先（まん中から下へ約20px）が場所。近いピンどうしで文字が重なるときは labelY（px）で文字だけ上下にずらす
+    const themeByLetter = new Map((Y.calendar?.events ?? []).map((ev) => [ev.letter, ev.theme]));
+    for (const p of M.osm.pins ?? []) {
       const dy = p.labelY ? ` style="--dy:${p.labelY}px"` : "";
-      const el = Object.assign(document.createElement("div"), { className: "pin", title: p.name, innerHTML: `<span class="theme-${esc(p.theme ?? "pink")}"><b>${esc(p.letter)}</b></span><em class="pin__label"${dy}>${esc(p.name)}</em>` });
+      const theme = p.theme ?? themeByLetter.get(p.letter) ?? "pink";
+      const el = Object.assign(document.createElement("div"), { className: "pin", title: p.name, innerHTML: `<span class="theme-${esc(theme)}"><b>${esc(p.letter)}</b></span><em class="pin__label"${dy}>${esc(p.name)}</em>` });
       new ML.Marker({ element: el, anchor: "top-left", offset: [-14, -34] }).setLngLat([p.at[1], p.at[0]]).addTo(lmap);
     }
     new ResizeObserver(() => {
@@ -1415,11 +1420,11 @@
   }
   // フロアを切り替える（#map-○○ で開いたときも）
   function setFloor(id) {
-    if (id === OSM && D.osm) {
+    if (id === OSM && M.osm) {
       setOsm(true);
       return true;
     }
-    const f = D.floors.find((x) => x.id === id);
+    const f = M.floors.find((x) => x.id === id);
     if (!f) return false;
     setOsm(false);
     if (f !== floor) {
@@ -1608,7 +1613,7 @@
   // ---------- 開始 ----------
   renderStatic();
   renderMap();
-  if (D.osm) setOsm(true);
+  if (M.osm) setOsm(true);
   show();
 
   // ---------- ハッシュとグッズのページからの知らせ ----------

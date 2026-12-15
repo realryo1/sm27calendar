@@ -1325,16 +1325,10 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .tl-sub__link { stroke: #9b98b5; stroke-width: 1.5; stroke-dasharray: 2 3; }
 .tl-sub__odori rect { fill: var(--col-paper); stroke: #9b98b5; stroke-width: 1.5; }
 .tl-sub__odori text { font-size: 11px; font-weight: 900; fill: #55536b; }
-/* 路線図の場所のピン（assets/2027/train.js の pins）。.tl-zepp が紺の基本形、cls で色を変える */
-.tl-zepp path { fill: var(--col-ink-primary); }
-.tl-zepp circle { fill: #fff; }
-.tl-zepp text { font-size: 10.5px; font-weight: 900; fill: var(--col-primary-dark); paint-order: stroke; stroke: var(--col-paper); stroke-width: 3px; }
-/* cls: "sync"（オレンジ） */
-.tl-sync path { fill: #D08100; }
-.tl-sync text { fill: #8f5900; }
-/* cls: "statue"（雪ミク雪像。水色） */
-.tl-statue path { fill: #39C5D9; }
-.tl-statue text { fill: #1f7f8c; }
+/* 路線図の場所のピン（assets/2027/data.js の train.pins）。色は共通の .theme-*（--c / --c-dark）を使う */
+.tl-pin path { fill: var(--c, var(--col-ink-primary)); }
+.tl-pin circle { fill: #fff; }
+.tl-pin text { font-size: 10.5px; font-weight: 900; fill: var(--c-dark, var(--col-primary-dark)); paint-order: stroke; stroke: var(--col-paper); stroke-width: 3px; }
 
 .tl-map__track > path:first-child {
   fill: none;
@@ -1739,7 +1733,5 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .tl-sub__odori rect { stroke: #6e6994; }
 :where(html[data-theme="dark"]) .tl-sub__odori text { fill: #dcd8f5; }
 :where(html[data-theme="dark"]) .tl-map__time { fill: var(--c-dark); }
-:where(html[data-theme="dark"]) .tl-sync text { fill: #ffd185; }
-:where(html[data-theme="dark"]) .tl-statue text { fill: #8ee2ee; }
 :where(html[data-theme="dark"]) .tl-timetable__img img,
 :where(html[data-theme="dark"]) .vc-image img { filter: brightness(.92); }

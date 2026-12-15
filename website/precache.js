@@ -12,6 +12,7 @@ self.PRECACHE = [
   "./",
   "precache.js",
   "manifest.webmanifest",
+  "assets/2027/theme.css",
   "assets/css/base.css",
   "assets/css/nav.css",
   "assets/css/app.css",
@@ -22,7 +23,7 @@ self.PRECACHE = [
   "assets/js/pwa.js",
   // 枠の中の iframe（カレンダー・グッズ・マップ）が、枠から安全な余白をもらう
   "assets/js/embed.js",
-  // 年に関係ない設定と、その年のカレンダーのデータ（どちらも枠とカレンダーが読む）
+  // 年に関係ない設定と、その年のデータ（全ページ共通）
   "assets/js/config.js",
   "assets/2027/data.js",
   // カレンダー（calendar/。枠の中の iframe）
@@ -30,9 +31,8 @@ self.PRECACHE = [
   "calendar/style.css",
   "calendar/app.js",
   "calendar/train-view.js",
-  // 雪ミク電車（共通の部分と、その年の時刻表。マップも読む）
+  // 雪ミク電車（停留場座標・共通計算。年の時刻表は assets/2027/data.js にある）
   "assets/js/train.js",
-  "assets/2027/train.js",
 ];
 
 // 画像の一覧（{ パス: 版 }）。コードとは別の長持ちのキャッシュ（sm27-img）に持ち、更新ボタンでも版が同じなら取り直さない。
@@ -53,10 +53,9 @@ if (self.SM27_SITE === "pages") self.PRECACHE_IMAGES["assets/img/icon-calendar-5
 // github.io はマニフェストを消している（tools/split-sites.sh）ので、更新ボタンで取得しない
 if (self.SM27_SITE === "pages") self.PRECACHE = self.PRECACHE.filter((p) => !p.endsWith(".webmanifest"));
 
-// グッズ（goods/）と会場マップ（map/。データは assets/2027/goods.js、その整理は assets/js/catalog.js、共通のCSSは assets/css/base.css）。サイドバーから開く。
+// グッズ（goods/）と会場マップ（map/。データは assets/2027/data.js、その整理は assets/js/catalog.js、共通のCSSは base.css）。サイドバーから開く。
 // github.io ではサイドバーを出さないので、更新ボタンでも取得しない
 self.PRECACHE_GOODS = [
-  "assets/2027/goods.js",
   "assets/js/catalog.js",
   "goods/",
   "goods/wishlist.css",

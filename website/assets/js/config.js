@@ -1,5 +1,5 @@
 // アプリの設定のうち年に関係ないもの（最終更新日時・画面の決まった文言・サイドバー・引っ越しの案内）。window.TT_DATA。
-// その年のデータ（assets/2027/data.js）がこの後に読み込まれ、TT_DATA に足す。読むページでは、必ずこのファイルを先に読み込む。
+// 年ごとのデータは assets/2027/data.js（window.TT_YEAR）にある。
 // 枠（index.html）とカレンダー（calendar/）が読む。
 
 window.TT_DATA = {
@@ -32,7 +32,7 @@ window.TT_DATA = {
       unannounced: "未発表",
       allDayUnannounced: "時間<wbr>未発表",
     },
-    // 雪ミク電車いまどこ（市電マップ）の文言。運行ダイヤの画像・注記は assets/2027/data.js、運行期間・時刻表は assets/2027/train.js
+    // 雪ミク電車いまどこ（市電マップ）の共通文言。年ごとの文言・運行ダイヤ画像・運行期間・時刻表は assets/2027/data.js の train
     train: {
       // 日付ボタンの並びの「市電いまどこ」ボタン（会場一覧の市電の欄へ移る）。false で出さない（市電の欄は残る）
       showChip: true,
@@ -61,7 +61,7 @@ window.TT_DATA = {
   // 新しいドメインと手元だけで出し、github.io では切り替えボタンを出さない（日付のガラスのバーは出す。precache.js の SM27_SITE）。先頭の項目がカレンダー。
   // url のページは iframe で重ねて表示する（?embed=1 で、向こうのページのカレンダーへ戻るリンクなどを隠す）。
   // url の無い項目（カレンダー以外）は、中身の無い表示（背景だけ）。
-  // マップ（map/）とグッズ（goods/）は別のページで、別の iframe。データはどちらも assets/2027/goods.js。行き来は nav.js が取り次ぐ。
+  // マップ（map/）とグッズ（goods/）は別のページで、別の iframe。データはどちらも assets/2027/data.js。行き来は nav.js が取り次ぐ。
   // localUrl は、手元（localhost・127.0.0.1）で開いたときに url の代わりに開くページ（運行情報は、公開前の変更を手元の hokkaido_delay/ で確かめるため）。
   // preload: true は、開く前に裏で読み込んでおく（運行情報は1分ごとに取得し続けるので、押そうとしたときだけ読み込む）。
   // pass は、カレンダーの URL からそのページへ渡す引数（ほしいものリストのリンク ?view=goods&wish=… の wish と、雪ミク電車の日時 at）

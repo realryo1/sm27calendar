@@ -1,6 +1,8 @@
 // カレンダー（枠の index.html の中の iframe）。サイドバー・更新の処理は枠（../assets/js/nav.js・refresh.js）が受け持ち、ここは postMessage でやりとりする（下の「枠とのやりとり」）
 (() => {
-  const { site, range, defaultDay, updatedAt } = window.TT_DATA;
+  const { updatedAt } = window.TT_DATA;
+  const site = { ...window.TT_DATA.site, ...window.TT_YEAR.event };
+  const { range, defaultDay, days: rawDays, events: rawEvents } = window.TT_YEAR.calendar;
   const { esc, nl, toMin, nowJST, dayInfo } = window.TT_UTIL;
   // data.js の画像などのパスはサイトの一番上から書いているので、ここ（calendar/）から見た場所に直す
   const asset = (p) => new URL(p, new URL("../", location.href)).href;
@@ -8,14 +10,14 @@
   const TALK = "calendar";
   const tell = (msg) => parent !== window && parent.postMessage({ sm27: TALK, ...msg }, TT_UTIL.msgOrigin);
   // sessions を持つ予定は、共通項目に公演ごとの項目を重ねて、公演ごとの予定に展開する
-  const events = window.TT_DATA.events.flatMap(({ sessions, ...common }) => (sessions ? sessions.map((s) => ({ ...common, ...s })) : [common]));
+  const events = rawEvents.flatMap(({ sessions, ...common }) => (sessions ? sessions.map((s) => ({ ...common, ...s })) : [common]));
   // データ中の文字列に "\n" を入れると改行（<br>）になる。本文は br（エスケープ＋改行）、属性は esc を使う
   const nlAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, nl(v)]));
   const B = nlAll(site.badges);
   const L = nlAll(site.labels);
   // 日付は data.js に id（"YYYY-MM-DD"）だけを書き、表示する日付・曜日は util.js の dayInfo で作る
   const dayOf = dayInfo;
-  const days = window.TT_DATA.days.map(dayOf);
+  const days = rawDays.map(dayOf);
   const dayIndex = (id) => days.findIndex((d) => d.id === id);
   // 会場は各イベントの会場フィールドから重複を除いて集め、letter 順に並べる
   const venues = [...new Map(events.map((e) => [e.letter, e])).values()].sort((x, y) => x.letter.localeCompare(y.letter));
@@ -172,7 +174,7 @@
 
   // 日付のバー（スマホのとき、時間割の下端に重ねる。2カラムでは枠のサイドバーに出すので、こちらは隠す。style.css）
   function renderNav() {
-    $dayNav.innerHTML = TT_UTIL.dayChips(window.TT_DATA.days);
+    $dayNav.innerHTML = TT_UTIL.dayChips(rawDays);
   }
 
   function renderBoard() {

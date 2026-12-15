@@ -29,15 +29,15 @@
   <!-- フォントの CSS は大きく表示を止めてしまうので、非同期で読み込む（読み込むまでは端末のフォントで表示） -->
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap"></noscript>
+  <link rel="stylesheet" href="../assets/2027/theme.css">
   <link rel="stylesheet" href="../assets/css/base.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../assets/css/nav.css">
   <script src="../assets/js/util.js" defer></script>
-  <!-- 共通のものの後に、その年のもの（年のデータが共通のものに足す） -->
+  <!-- 共通設定・年固有データ（data.js）を読み、市電の共通計算（train.js）へ渡す -->
   <script src="../assets/js/config.js" defer></script>
   <script src="../assets/2027/data.js" defer></script>
   <script src="../assets/js/train.js" defer></script>
-  <script src="../assets/2027/train.js" defer></script>
   <script src="app.js" defer></script>
   <script src="train-view.js" defer></script>
 </head>

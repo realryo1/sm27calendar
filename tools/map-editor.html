@@ -233,7 +233,7 @@
 </main>
 <script>
 (() => {
-  const DATA_SRC = new URLSearchParams(location.search).get("data") ?? "../website/assets/2027/goods.js";
+  const DATA_SRC = new URLSearchParams(location.search).get("data") ?? "../website/assets/2027/data.js";
   // サイトの website/（画像の src はここからのパス。データの場所にかかわらず、このエディタ（tools/）の隣）。オフライン用に保存する画像の一覧（precache.js の PRECACHE_IMAGES）を読み、無い画像を警告する
   const SITE = new URL("../website/", location.href);
   let siteImages = null;
@@ -404,9 +404,9 @@
   const evalData = (text) => {
     const w = {};
     new Function("window", text)(w);
-    // 前年の見本（archive/goods/data-2026fix.js）は古い名前の window.GM_DATA のまま
-    const data = w.TT_GOODS ?? w.GM_DATA;
-    if (!data?.floors) throw new Error("TT_GOODS.floors が見つかりません");
+    // 新形式（window.TT_YEAR.map）と旧形式（TT_GOODS / 前年見本 GM_DATA）の両方を読む
+    const data = w.TT_YEAR?.map ?? w.TT_GOODS ?? w.GM_DATA;
+    if (!data?.floors) throw new Error("floors が見つかりません");
     return data;
   };
 
@@ -2294,7 +2294,7 @@
   // データの選択。選ぶと、そのデータで読み込み直す（未保存の変更があれば確かめる）
   {
     const SRCS = [
-      ["../website/assets/2027/goods.js", "2027"],
+      ["../website/assets/2027/data.js", "2027"],
       ["../archive/goods/data-2026fix.js", "2026（前年の見本。archive/）"],
     ];
     if (!SRCS.some(([src]) => src === DATA_SRC)) SRCS.push([DATA_SRC, DATA_SRC.split("/").pop()]);
@@ -2306,7 +2306,7 @@
   }
 
   const script = Object.assign(document.createElement("script"), { src: DATA_SRC });
-  script.onload = () => (window.TT_GOODS ?? window.GM_DATA) ? loadData(window.TT_GOODS ?? window.GM_DATA) : ($("status").textContent = "データが読めません。「開く…」で選んでください");
+  script.onload = () => (window.TT_YEAR?.map ?? window.TT_GOODS ?? window.GM_DATA) ? loadData(window.TT_YEAR?.map ?? window.TT_GOODS ?? window.GM_DATA) : ($("status").textContent = "データが読めません。「開く…」で選んでください");
   script.onerror = () => ($("status").textContent = `${DATA_SRC} が読めません。「開く…」で選んでください`);
   document.head.append(script);
 

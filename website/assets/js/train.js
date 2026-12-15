@@ -1,5 +1,5 @@
 // 雪ミク電車の年に関係ないデータ（停留場・路線図の座標）と共通の位置計算。window.TT_TRAIN。
-// 運行期間・時刻表・路線図のピンは年ごとなので assets/2027/train.js（このファイルの後に読み込み、TT_TRAIN に足す）。
+// 運行期間・時刻表・路線図のピンは年固有の assets/2027/data.js（window.TT_YEAR.train）から取り込む。
 // カレンダーの在線予測は train-view.js、周辺の地図の現在位置ピンは map/map.js が受け持つ
 
 window.TT_TRAIN = {
@@ -75,9 +75,10 @@ window.TT_TRAIN = {
   TRANSFER: ["01", "04", "17", "20", "23", "24"],
 };
 
-// 共通の運行計算（カレンダー train-view.js・周辺の地図 map/map.js で共用。util.js の後に読み込む）
+// 共通の運行計算（カレンダー train-view.js・周辺の地図 map/map.js で共用。data.js と util.js の後に読み込む）
 (() => {
   const T = window.TT_TRAIN;
+  if (window.TT_YEAR?.train) Object.assign(T, window.TT_YEAR.train);
   const N = T.stations.length; // pos N は一周して戻った西4丁目
   const kpsCache = {};
 

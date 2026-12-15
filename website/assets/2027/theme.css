@@ -1,0 +1,115 @@
+/* SNOW MIKU 2027 のデザインシステム（カラーパレット・グラデーション・会場テーマ色・フォント）。
+   UI構造とレイアウト土台は assets/css/base.css に置き、年が変わったらこのファイル（assets/2027/theme.css）を作り直す。
+   配色は SNOW MIKU 2027 公式サイトのパレットに準拠。 */
+:root {
+  color-scheme: light dark;
+  --col-ink: #4F458F;
+  --col-ink-primary: #DD67E2;
+  --col-paper: #FFFFFF;
+  --col-paper-muted: #F8F8F8;
+  --col-on-accent: #FFFFFF;
+  --col-primary: #e9a1eb;
+  --col-primary-light: #F7BFFF;
+  --col-primary-dark: #873890;
+  --col-secondary: #9185DE;
+  --col-secondary-light: #BFB5FF;
+  --col-secondary-lighter: #f4f1ff;
+  --col-secondary-dark: #6E63B3;
+  --col-link: #D08100;
+  --col-link-light: #ffc567;
+  --col-link-lighter: #ffe7b8;
+  --col-gold-dark: #736B32;
+  --col-gold: #D9CA5E;
+  --col-fan: #C2354F;
+  --col-border: #ece8fb;
+  --col-border-dashed: #e6e1fb;
+  --col-muted: #8b8b96;
+  --col-shadow: rgb(79 69 143 / .08);
+  --col-shadow-strong: rgb(79 69 143 / .3);
+  --col-backdrop: rgb(79 69 143 / .35);
+  --brand-gradient-light: linear-gradient(135deg, #9185de 0%, #e9a1eb 100%);
+  --brand-gradient: var(--brand-gradient-light);
+  --gold-gradient: linear-gradient(to right, #736B32 0%, #D9CA5E 20%, #FFFFFF 30%, #D9CA5E 50%, #736B32 90%);
+  /* すりガラスのバーの配色 */
+  --glass-bg: rgb(244 241 255 / .9);
+  --glass-dark-bg: rgb(79 69 143 / .9);
+  --glass-knob-bg: rgb(255 255 255 / .7);
+  --glass-knob-drag-bg: rgb(255 255 255 / .45);
+  --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 1px 1px rgb(255 255 255 / .8), 0 2px 8px rgb(79 69 143 / .16);
+  --glass-glider-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 -1px 2px rgb(79 69 143 / .08), 0 2px 10px rgb(79 69 143 / .16);
+  --glass-dark-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 2px 8px rgb(79 69 143 / .25);
+  --top-blur-tint: rgb(255 255 255 / .3);
+  /* 曜日の色（[data-wd]） */
+  --col-weekday: #8a8799;
+  --col-sat: #3b78d4;
+  --col-sun: #d6455e;
+  /* フォント（本文は端末フォント、見出しは Dela Gothic One） */
+  --font-base: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "YuGothic", Meiryo, sans-serif;
+  --font-display: "Dela Gothic One", var(--font-base);
+  --font-display-scale: .93 1.08; /* 公式サイト（scaleX(0.86)）と同じ縦横比（0.93÷1.08≒0.86）を保ちつつ面積約100%を維持 */
+}
+
+/* 会場・タグ・ピン共通のテーマ色
+   --c-base / --c-base-light / --c-base-dark / --c-base-tint はライト基準色（印刷用 .wishprint でも使用）。
+   --c-deep は予定ブロック下部のグラデ・目印ラベルなど白抜き文字の背景用 */
+.theme-pink   { --c-base: #DD67E2; --c-base-light: #F7BFFF; --c-base-dark: #873890; --c-base-tint: #fcecfd; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #873890; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-violet { --c-base: #9185DE; --c-base-light: #BFB5FF; --c-base-dark: #6E63B3; --c-base-tint: #f4f1ff; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #6E63B3; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-orange { --c-base: #D08100; --c-base-light: #ffc567; --c-base-dark: #8f5900; --c-base-tint: #fff4dc; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #8f5900; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-gold   { --c-base: #b5a43a; --c-base-light: #D9CA5E; --c-base-dark: #736B32; --c-base-tint: #f8f4d8; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #736B32; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-indigo { --c-base: #4F458F; --c-base-light: #9185DE; --c-base-dark: #352d6b; --c-base-tint: #ecebf7; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #352d6b; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-teal   { --c-base: #2E9CAA; --c-base-light: #8edbe6; --c-base-dark: #1d6571; --c-base-tint: #e6f6f8; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #1d6571; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-sky    { --c-base: #2F8FD8; --c-base-light: #a8dcff; --c-base-dark: #1a6f9a; --c-base-tint: #ddf2fc; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #1a6f9a; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-rose   { --c-base: #E4568F; --c-base-light: #ffb3d0; --c-base-dark: #b02a63; --c-base-tint: #ffe2ee; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #b02a63; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+
+/* ダークモード（assets/js/theme.js が data-theme / data-theme-mode を設定。2027公式パレットに調和する深い紺紫基調） */
+:root[data-theme-mode="dark"] { color-scheme: dark; }
+:root[data-theme-mode="light"] { color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  /* JS 無効時のフォールバック */
+  html:not([data-theme]) { --col-ink: #eae6ff; --col-paper: #1c1830; --col-secondary-lighter: #120f21; }
+}
+html[data-theme="dark"] {
+  --col-ink: #eae6ff;
+  --col-ink-primary: #f29ef7;
+  --col-paper: #1c1830;
+  --col-paper-muted: #24203b;
+  --col-primary: #df85e3;
+  --col-primary-light: #5c2c66;
+  --col-primary-dark: #f2a8f5;
+  --col-secondary: #a99ef0;
+  --col-secondary-light: #433b6e;
+  --col-secondary-lighter: #120f21;
+  --col-secondary-dark: #bfb7f2;
+  --col-link: #f5b342;
+  --col-link-light: #a66a0c;
+  --col-link-lighter: #593d12;
+  --col-gold-dark: #e5d87e;
+  --col-gold: #c7b64a;
+  --col-fan: #f26b83;
+  --col-border: #312b52;
+  --col-border-dashed: #352f59;
+  --col-muted: #9c99b3;
+  --col-shadow: rgb(4 2 14 / .45);
+  --col-shadow-strong: rgb(4 2 14 / .6);
+  --col-backdrop: rgb(6 4 18 / .65);
+  --brand-gradient: linear-gradient(135deg, #6e60c4 0%, #c45bc9 100%);
+  --glass-bg: rgb(32 27 56 / .86);
+  --glass-dark-bg: rgb(96 82 184 / .9);
+  --glass-knob-bg: rgb(255 255 255 / .14);
+  --glass-knob-drag-bg: rgb(255 255 255 / .22);
+  --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), inset 0 1px 1px rgb(255 255 255 / .18), 0 2px 10px rgb(4 2 14 / .45);
+  --glass-glider-shadow: inset 0 1px 1px rgb(255 255 255 / .24), inset 0 -1px 2px rgb(4 2 14 / .25), 0 2px 10px rgb(4 2 14 / .35);
+  --glass-dark-shadow: inset 0 1px 1px rgb(255 255 255 / .22), 0 2px 10px rgb(4 2 14 / .45);
+  --top-blur-tint: rgb(20 24 38 / .3);
+  --col-weekday: #a8a4be;
+  --col-sat: #74aef7;
+  --col-sun: #f47a8e;
+}
+:where(html[data-theme="dark"]) .theme-pink   { --c: #c952ce; --c-dark: #f7b3fa; --c-deep: #873090; --c-light: #6e3575; --c-tint: #2d1b33; }
+:where(html[data-theme="dark"]) .theme-violet { --c: #7c70cc; --c-dark: #cfc8ff; --c-deep: #554a9e; --c-light: #4e4685; --c-tint: #231f3b; }
+:where(html[data-theme="dark"]) .theme-orange { --c: #c47a08; --c-dark: #ffd185; --c-deep: #8c5400; --c-light: #754e16; --c-tint: #2e2318; }
+:where(html[data-theme="dark"]) .theme-gold   { --c: #a3922e; --c-dark: #ede18c; --c-deep: #6e6320; --c-light: #665d28; --c-tint: #2a2719; }
+:where(html[data-theme="dark"]) .theme-indigo { --c: #675cb5; --c-dark: #c9c3f7; --c-deep: #433a82; --c-light: #4a4280; --c-tint: #201e36; }
+:where(html[data-theme="dark"]) .theme-teal   { --c: #288f9c; --c-dark: #94e2ec; --c-deep: #1a626e; --c-light: #26606b; --c-tint: #172930; }
+:where(html[data-theme="dark"]) .theme-sky    { --c: #2a7fc0; --c-dark: #87d6fa; --c-deep: #175f85; --c-light: #215575; --c-tint: #183242; }
+:where(html[data-theme="dark"]) .theme-rose   { --c: #cc4a80; --c-dark: #ff99c2; --c-deep: #8c2650; --c-light: #74304f; --c-tint: #3d1e2e; }

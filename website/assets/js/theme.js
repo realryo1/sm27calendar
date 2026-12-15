@@ -8,8 +8,6 @@
 //   SM27_THEME.toggle()   → いま見えている色の反対へ切替（OS 設定と一致する側へ戻すときは "system" に戻す）
 (() => {
   const KEY = "sm27-theme";
-  const DARK_BG = "#1c1830";
-  const LIGHT_BG = "#ffffff";
   const isFile = location.protocol === "file:";
   const msgOrigin = isFile ? "*" : location.origin;
   const sameOrigin = (ev) => isFile || ev.origin === location.origin;
@@ -28,12 +26,13 @@
   let mode = read();
   let resolved = resolvedOf(mode);
 
-  // iOS Safari は既存 <meta name="theme-color"> の content 書き換えを再描画しないことがあるため要素ごと差し替える
+  // iOS Safari は既存 <meta name="theme-color"> の content 書き換えを再描画しないことがあるため要素ごと差し替える。
+  // 色は年の theme.css の --col-paper から動的に読む（CSS 読み込み前はスキップし、DOMContentLoaded / load で追随）
   const syncThemeColor = () => {
     const old = document.querySelector('meta[name="theme-color"]');
     if (!old) return;
-    const c = resolved === "dark" ? DARK_BG : LIGHT_BG;
-    if (old.content === c) return;
+    const c = getComputedStyle(document.documentElement).getPropertyValue("--col-paper").trim();
+    if (!c || old.content === c) return;
     const m = document.createElement("meta");
     m.name = "theme-color";
     m.content = c;
@@ -115,6 +114,8 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) syncThemeColor();
   });
+  addEventListener("DOMContentLoaded", syncThemeColor);
+  addEventListener("load", syncThemeColor);
   addEventListener("pageshow", syncThemeColor);
 
   window.SM27_THEME = {
