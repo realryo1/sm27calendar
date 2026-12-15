@@ -60,6 +60,7 @@
 .theme-teal   { --c-base: #2E9CAA; --c-base-light: #8edbe6; --c-base-dark: #1d6571; --c-base-tint: #e6f6f8; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #1d6571; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
 .theme-sky    { --c-base: #2F8FD8; --c-base-light: #a8dcff; --c-base-dark: #1a6f9a; --c-base-tint: #ddf2fc; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #1a6f9a; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
 .theme-rose   { --c-base: #E4568F; --c-base-light: #ffb3d0; --c-base-dark: #b02a63; --c-base-tint: #ffe2ee; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #b02a63; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
+.theme-navy   { --c-base: #1e5a9f; --c-base-light: #9bd8ef; --c-base-dark: #13254a; --c-base-tint: #eef3fa; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #13254a; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
 
 /* ダークモード（assets/js/theme.js が data-theme / data-theme-mode を設定。2027公式パレットに調和する深い紺紫基調） */
 :root[data-theme-mode="dark"] { color-scheme: dark; }
@@ -113,3 +114,4 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .theme-teal   { --c: #288f9c; --c-dark: #94e2ec; --c-deep: #1a626e; --c-light: #26606b; --c-tint: #172930; }
 :where(html[data-theme="dark"]) .theme-sky    { --c: #2a7fc0; --c-dark: #87d6fa; --c-deep: #175f85; --c-light: #215575; --c-tint: #183242; }
 :where(html[data-theme="dark"]) .theme-rose   { --c: #cc4a80; --c-dark: #ff99c2; --c-deep: #8c2650; --c-light: #74304f; --c-tint: #3d1e2e; }
+:where(html[data-theme="dark"]) .theme-navy   { --c: #1e5a9f; --c-dark: #9bd8ef; --c-deep: #13254a; --c-light: #2c4a74; --c-tint: #0f1a30; }
