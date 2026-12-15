@@ -44,7 +44,7 @@ const edit = (path, fn) => {
 // ---------- 写す ----------
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const SKIP = new Set(["sw.js", "manifest.webmanifest", "manifest-dev.webmanifest", "vercel.json"]);
+const SKIP = new Set(["sw.js", "manifest.webmanifest", "manifest-dev.webmanifest", "vercel.json", "robots.txt", "llms.txt"]);
 cpSync(join(ROOT, "website"), DIR, {
   recursive: true,
   filter: (src) => {

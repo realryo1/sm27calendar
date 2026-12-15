@@ -1,0 +1,5 @@
+# SNOWMIKU2027非公式アプリ
+# AI・LLM向けの構造化データ案内は /llms.txt を参照してください。
+User-agent: *
+Allow: /
+Disallow: /test_

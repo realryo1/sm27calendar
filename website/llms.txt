@@ -1,0 +1,34 @@
+# SNOWMIKU2027非公式アプリ
+
+> SNOW MIKU 2027（2027年2月4日〜2月7日）の非公式Webアプリです。会場別カレンダー・雪ミク電車の公式運行ダイヤと在線予測・周辺地図および会場マップ・グッズ一覧・ほしいものリストをまとめています。
+
+本サイトはJavaScriptで動的描画する静的サイトです。2027年の全イベント・雪ミク電車ダイヤ・会場マップ・グッズの最新データは、単一のデータファイル `/assets/2027/data.js`（非圧縮・コメント付き）に一元化されています。AI・LLMによる情報取得時は、HTMLをスクレイピングする代わりに `/assets/2027/data.js` を直接参照することを推奨します。
+
+## 構造化データ（推奨）
+
+- [2027年データ一式（`window.TT_YEAR`）](https://sm27app.realryo1.jp/assets/2027/data.js): カレンダー・雪ミク電車・マップ・グッズの全データを1つのオブジェクトツリーにまとめた正本ファイル（デプロイ時も非圧縮）。
+- [共通設定・最終更新日時（`window.TT_DATA`）](https://sm27app.realryo1.jp/assets/js/config.js): 最終更新日時（`updatedAt`・日本時間）と画面の固定文言・ナビゲーション設定。
+- [札幌市電停留場・座標データ（`window.TT_TRAIN`）](https://sm27app.realryo1.jp/assets/js/train.js): 全24停留場名・緯度経度（`GEO`）・乗継指定駅・運行位置計算ロジック。
+
+## `assets/2027/data.js` のデータ構造
+
+`window.TT_YEAR`は以下のトップレベルキーで構成されます。
+
+- `year` / `updated`: 開催年（`2027`）と公式情報の確認日（`YYYY-MM-DD`）。
+- `event`: イベント名（`name`）、主要会場（`venue`）、免責事項（`disclaimer`）、凡例（`legend`）。
+- `calendar`: 表示時間帯（`range`）、会期日付配列（`days`）、初期表示日（`defaultDay`）、イベント一覧（`events`：会場記号`letter`・会場名・住所・最寄り・料金・開催日・開演/終演時刻・複数公演`sessions`・公式リンク`links`・注記`note`）。
+- `train`: 雪ミク電車2027の運行期間（`period`）、土日祝ダイヤ扱い日（`holidays`）、平日内回り・土日祝外回りの全24停留場時刻表（`weekday` / `holiday`）、路線図ピン（`pins`）。
+- `map`: 公式会場マップリンク（`officialMap`）、周辺地図の初期範囲と会場座標ピン（`osm.bbox` / `osm.pins`）、ウイングベイ小樽・チ・カ・ホの会場マップ座標（`floors`）、各売り場・設備の説明（`spots`）。
+- `goods`: 税込注記（`priceNote`）、出典（`sources` / `notices`）、売り場タグ定義（`places`）、ポップアップ・ライブ物販案内（`popup` / `live`）、出展ブース一覧（`booths`）、グッズ一覧（`items`：ID・品名・メーカー・税込価格・売り場・ブース番号・URL）。
+
+## ページ
+
+- [トップページ（カレンダー・アプリ枠）](https://sm27app.realryo1.jp/): サイドバーからカレンダー・マップ・グッズ・運行情報を切り替え可能。
+- [マップ](https://sm27app.realryo1.jp/?view=map): 周辺地図（会場ピン・路線図・地下街・雪ミク電車現在地）とウイングベイ小樽・チ・カ・ホの会場マップ。
+- [グッズ・ほしいものリスト](https://sm27app.realryo1.jp/?view=goods): 売り場・出展ブース別のグッズ検索とほしいものリスト。
+
+## 注意事項
+
+- 本サイトはファン制作の非公式アプリです。公式の最新情報・最終判断は各データ内の`links`・`sources`・`notices`に記載された公式サイトを確認してください。
+- `calendar.events`のうち`official: false`（`fan: true`）のイベントはファン主催の非公式イベントです。
+- ソースコードはMITライセンス（画像など一部出典付き素材を除く）で公開されています（[GitHubリポジトリ](https://github.com/realryo1/sm27calendar)）。
