@@ -31,11 +31,12 @@
   --brand-gradient: var(--brand-gradient-light);
   --gold-gradient: linear-gradient(to right, #736B32 0%, #D9CA5E 20%, #FFFFFF 30%, #D9CA5E 50%, #736B32 90%);
   /* すりガラスのバーの配色 */
-  --glass-bg: rgb(244 241 255 / .9);
+  --glass-bg: rgb(244 241 255 / .95);
   --glass-dark-bg: rgb(79 69 143 / .9);
   --glass-knob-bg: rgb(255 255 255 / .7);
   --glass-knob-drag-bg: rgb(255 255 255 / .45);
-  --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 1px 1px rgb(255 255 255 / .8), 0 2px 8px rgb(79 69 143 / .16);
+  /* 後ろの薄紫の内容（会場カードなど）に溶けないよう、外側に細い紫の縁と、濃い影を付ける（PCの縦バーは外側の余白10pxで切れるので、広がりはその中に収める） */
+  --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 1px 1px rgb(255 255 255 / .8), 0 0 0 1px rgb(79 69 143 / .12), 0 2px 8px rgb(79 69 143 / .32);
   --glass-glider-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 -1px 2px rgb(79 69 143 / .08), 0 2px 10px rgb(79 69 143 / .16);
   --glass-dark-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 2px 8px rgb(79 69 143 / .25);
   --top-blur-tint: rgb(255 255 255 / .3);
@@ -94,11 +95,11 @@ html[data-theme="dark"] {
   --col-shadow-strong: rgb(4 2 14 / .6);
   --col-backdrop: rgb(6 4 18 / .65);
   --brand-gradient: linear-gradient(135deg, #6e60c4 0%, #c45bc9 100%);
-  --glass-bg: rgb(32 27 56 / .86);
+  --glass-bg: rgb(32 27 56 / .92);
   --glass-dark-bg: rgb(96 82 184 / .9);
   --glass-knob-bg: rgb(255 255 255 / .14);
   --glass-knob-drag-bg: rgb(255 255 255 / .22);
-  --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), inset 0 1px 1px rgb(255 255 255 / .18), 0 2px 10px rgb(4 2 14 / .45);
+  --glass-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), inset 0 1px 1px rgb(255 255 255 / .18), 0 0 0 1px rgb(4 2 14 / .3), 0 2px 8px rgb(4 2 14 / .6);
   --glass-glider-shadow: inset 0 1px 1px rgb(255 255 255 / .24), inset 0 -1px 2px rgb(4 2 14 / .25), 0 2px 10px rgb(4 2 14 / .35);
   --glass-dark-shadow: inset 0 1px 1px rgb(255 255 255 / .22), 0 2px 10px rgb(4 2 14 / .45);
   --top-blur-tint: rgb(20 24 38 / .3);
