@@ -89,7 +89,9 @@
   if (!map.isStyleLoaded()) await new Promise((ok) => map.once("styledata", ok));
 
   // 会場のピンと路線（選ぶときの目安）
-  for (const p of window.TT_YEAR?.map?.osm?.pins ?? []) new maplibregl.Marker({ element: Object.assign(document.createElement("div"), { className: "pin", textContent: p.letter, title: p.name }) }).setLngLat([p.at[1], p.at[0]]).addTo(map);
+  for (const ev of window.TT_YEAR?.calendar?.events ?? []) {
+    for (const [name, [lat, lng]] of Object.entries(ev.mapDisp ?? {})) new maplibregl.Marker({ element: Object.assign(document.createElement("div"), { className: "pin", textContent: ev.letter, title: name }) }).setLngLat([lng, lat]).addTo(map);
+  }
   const EMPTY = { type: "FeatureCollection", features: [] };
   map.addSource("rail", { type: "geojson", data: { type: "FeatureCollection", features: (window.TT_RAIL ?? []).map((r) => ({ type: "Feature", properties: { color: r.color }, geometry: { type: "MultiLineString", coordinates: r.lines } })) } });
   map.addLayer({ id: "rail", type: "line", source: "rail", paint: { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.6 } });

@@ -50,6 +50,8 @@ window.TT_YEAR = {
     // official：公式なら true、ファン主催の非公式イベントなら false（列・カードの「非公式」表示はこれで決める）。
     // title：会場カードの見出しと予定の名前。shortTitle：列の見出しと、予定に title が入りきらないときの短い名前。
     // place：場所の名前（会場カードの見出しに添える）。floor：建物の中の場所・テナントなど。address：住所だけ（無ければ書かない）
+    // mapDisp：周辺の地図のピン。{ 地図に出す名前: [緯度, 経度] }（地点が複数なら並べる。書かなければピンを出さない）。
+    //   近いピンと名前が重なるときは3つ目の数（px）で名前だけ上下にずらす
     events: [
       {
         id: "wingbay",
@@ -57,6 +59,7 @@ window.TT_YEAR = {
         shortTitle: "ウイングベイ",
         letter: "A",
         place: "ウイングベイ小樽",
+        mapDisp: { "ウイングベイ小樽": [43.18391, 141.02273] },
         floor: "5番街2F・3番街2F 他",
         station: "JR函館本線「小樽築港駅」",
         price: "無料",
@@ -98,6 +101,7 @@ window.TT_YEAR = {
         shortTitle: "雪ミクライブ",
         letter: "B",
         place: "Zepp Sapporo",
+        mapDisp: { "Zepp Sapporo": [43.04935, 141.35316] },
         address: "北海道札幌市中央区南9条西4丁目",
         station: "地下鉄南北線「中島公園駅」／市電「山鼻9条駅」",
         price: ["1Fスタンディング 9,000円", "2F着席指定席 9,500円", "U-18席（着席指定席） 3,900円", "※入場時別途ドリンク代600円必要"],
@@ -119,6 +123,7 @@ window.TT_YEAR = {
         shortTitle: "デジスタ",
         letter: "C",
         place: "SYNC north",
+        mapDisp: { "SYNC north": [43.057105, 141.350519] },
         address: "北海道札幌市中央区南2条西5丁目6-1 Sプラザ2.5ビル",
         station: "地下鉄南北線「すすきの駅」",
         price: ["4,400円（税込）", "※入場時別途ワンドリンク代600円（現金）必要"],
@@ -145,6 +150,10 @@ window.TT_YEAR = {
         shortTitle: "チ・カ・ホ",
         letter: "D",
         place: "チ・カ・ホ（札幌駅前通地下歩行空間）",
+        mapDisp: {
+          "チ・カ・ホ 北3条交差点広場（西）": [43.064278, 141.35084, -8],
+          "チ・カ・ホ 憩いの空間（北1東）": [43.062695, 141.351727, 8],
+        },
         floor: "北3条交差点広場・憩いの空間 北1東",
         station: "地下鉄「さっぽろ駅」／JR「札幌駅」",
         theme: "teal",
@@ -165,6 +174,7 @@ window.TT_YEAR = {
         shortTitle: "HMV",
         letter: "F",
         place: "札幌ステラプレイス 4F（イースト）",
+        mapDisp: { "HMV 札幌ステラプレイス": [43.067868, 141.352143] },
         floor: "札幌駅直結",
         station: "JR「札幌駅」／地下鉄「さっぽろ駅」",
         price: "無料",
@@ -185,6 +195,7 @@ window.TT_YEAR = {
         shortTitle: "スカイタウン",
         letter: "G",
         place: "新千歳空港",
+        mapDisp: { "雪ミク スカイタウン": [42.787303, 141.680853] },
         floor: "国内線ターミナルビル4F（オアシス・パーク内）",
         station: "JR「新千歳空港駅」",
         theme: "sky",
@@ -201,6 +212,7 @@ window.TT_YEAR = {
         shortTitle: "銀華祭",
         letter: "H",
         place: "北海道大学 クラーク会館講堂",
+        mapDisp: { "北海道大学 クラーク会館": [43.06962, 141.34344, -10] },
         address: "北海道札幌市北区北8条西7丁目",
         station: "JR北海道「札幌駅」",
         price: "無料",
@@ -231,6 +243,7 @@ window.TT_YEAR = {
         shortTitle: "スノクロ",
         letter: "J",
         place: "苫小牧市文化交流センター アイビー・プラザ",
+        mapDisp: { "苫小牧市文化交流センター アイビー・プラザ": [42.6303489, 141.5946636] },
         address: "北海道苫小牧市本町1丁目6番1号",
         station: "JR北海道「苫小牧駅」",
         price: "入場無料(事前申込み制)",
@@ -353,21 +366,10 @@ window.TT_YEAR = {
       { floor: "chikaho", label: "チ・カ・ホの広場マップ", url: "https://www.sapporo-chikamichi.jp/guide/" },
     ],
     // 会場マップのタブの先頭に出す周辺の地図（OpenStreetMap）。bbox は開いたときの範囲 [西, 南, 東, 北]（札幌市部。小樽のピンは外にあり、動かすと見られる）。
-    // pins は会場のピン（letter はカレンダーの会場記号。theme は省略すると calendar.events の同じ letter から自動補完する。at は [緯度, 経度]、labelY は文字だけ上下にずらす px）。
+    // 会場のピンは calendar.events の mapDisp から作る
     osm: {
       label: "地図",
       bbox: [141.330, 43.032, 141.388, 43.074],
-      pins: [
-        { letter: "A", name: "ウイングベイ小樽", at: [43.18391, 141.02273] },
-        { letter: "B", name: "Zepp Sapporo", at: [43.04935, 141.35316] },
-        { letter: "C", name: "SYNC north", at: [43.057105, 141.350519] },
-        { letter: "D", name: "チ・カ・ホ 北3条交差点広場（西）", at: [43.064278, 141.35084], labelY: -8 },
-        { letter: "D", name: "チ・カ・ホ 憩いの空間（北1東）", at: [43.062695, 141.351727], labelY: 8 },
-        { letter: "F", name: "HMV 札幌ステラプレイス", at: [43.067868, 141.352143] },
-        { letter: "G", name: "雪ミク スカイタウン", at: [42.787303, 141.680853] },
-        { letter: "H", name: "北海道大学 クラーク会館", at: [43.06962, 141.34344], labelY: -10 },
-        { letter: "J", name: "苫小牧市文化交流センター アイビー・プラザ", at: [42.6303489, 141.5946636] },
-      ],
     },
     floors: [
       // ウイングベイ。上に3番街2F 展示エリア、まん中に2Fの全体図（images）、下に5番街2F 物販エリアを縦に並べた。

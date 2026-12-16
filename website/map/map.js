@@ -1315,14 +1315,14 @@
       addChika(lmap);
       addRail(lmap);
     });
-    // ピン：カレンダーの会場の記号（A・B…）と名前。色はピン指定が無ければ calendar.events の同じ letter から自動補完する。
-    // しずく形の先（まん中から下へ約20px）が場所。近いピンどうしで文字が重なるときは labelY（px）で文字だけ上下にずらす
-    const themeByLetter = new Map((Y.calendar?.events ?? []).map((ev) => [ev.letter, ev.theme]));
-    for (const p of M.osm.pins ?? []) {
-      const dy = p.labelY ? ` style="--dy:${p.labelY}px"` : "";
-      const theme = p.theme ?? themeByLetter.get(p.letter) ?? "pink";
-      const el = Object.assign(document.createElement("div"), { className: "pin", title: p.name, innerHTML: `<span class="theme-${esc(theme)}"><b>${esc(p.letter)}</b></span><em class="pin__label"${dy}>${esc(p.name)}</em>` });
-      new ML.Marker({ element: el, anchor: "top-left", offset: [-14, -34] }).setLngLat([p.at[1], p.at[0]]).addTo(lmap);
+    // ピン：calendar.events の mapDisp（{ 名前: [緯度, 経度] }）から、カレンダーの会場の記号（A・B…）と列の色で立てる。
+    // しずく形の先（まん中から下へ約20px）が場所。近いピンどうしで文字が重なるときは3つ目の数（px）で文字だけ上下にずらす
+    for (const ev of Y.calendar?.events ?? []) {
+      for (const [name, [lat, lng, labelY]] of Object.entries(ev.mapDisp ?? {})) {
+        const dy = labelY ? ` style="--dy:${labelY}px"` : "";
+        const el = Object.assign(document.createElement("div"), { className: "pin", title: name, innerHTML: `<span class="theme-${esc(ev.theme ?? "pink")}"><b>${esc(ev.letter)}</b></span><em class="pin__label"${dy}>${esc(name)}</em>` });
+        new ML.Marker({ element: el, anchor: "top-left", offset: [-14, -34] }).setLngLat([lng, lat]).addTo(lmap);
+      }
     }
     new ResizeObserver(() => {
       if (!$osm.clientWidth) return;
