@@ -76,17 +76,17 @@
   .split::before {
     content: "";
     width: 6px;
-    height: 48px;
+    height: 77px;
     border-radius: 999px;
     background: var(--col-secondary-light);
     transition: background-color .15s, width .15s, height .15s;
   }
-  /* 触れられる範囲は、見た目の列の倍の幅（左右に --gap の半分ずつ、隣の列の端にかぶせる。カレンダーと同じ） */
-  .split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) / -2); }
+  /* 触れられる範囲は、横だけ見た目の列の3倍の幅（左右に --gap ずつ、上下は列の高さのまま。隣の列の端にかぶせる。カレンダーと同じ） */
+  .split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
   .split:focus-visible::before,
-  .split.is-dragging::before { width: 10px; height: 72px; background: var(--col-primary); }
+  .split.is-dragging::before { width: 10px; background: var(--col-primary); }
   @media (hover: hover) {
-    .split:hover::before { width: 10px; height: 72px; background: var(--col-primary); }
+    .split:hover::before { width: 10px; background: var(--col-primary); }
   }
   /* ドラッグ中のカードは枠だけ幅に合わせ、中身は押した時の幅（--cw、goods.js の freeze）のまま組み直さない。
      手を止めたら（.is-frozen が外れたら）中身も組み直す（カレンダーの会場カードと同じ） */
