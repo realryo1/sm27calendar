@@ -28,8 +28,9 @@
     --pad-b: calc(var(--gap) + var(--safe-b)); /* 下の隙間（右の列はこの分も下へ広げる） */
     padding: var(--pad-t) calc(var(--gap) + var(--safe-r)) var(--pad-b) calc(var(--gap) + var(--safe-l));
   }
-  /* カレンダーの下に横バーがあるとき（641〜1023px）は、親の枠がすでにバーの上端＋--gap で切れているので --safe-b を重ねない */
-  .is-embed-bar .shell { --pad-b: var(--gap); }
+  /* カレンダーの下に横バーがあるとき（641〜1023px）は、iframe がバーの裏まで広がっているので、左の列はバーの帯の上端（--embed-nav-h）で止める。
+     右の一覧は下の余白の分だけ下へ広げているので、バーの裏に流れる */
+  .is-embed-bar .shell { --pad-b: var(--embed-nav-h); }
   .cols {
     display: grid;
     /* 持ち手の列の幅は --gap。左の列の幅（--side-w）は持ち手で変える（goods.js が入れる）。
@@ -123,7 +124,7 @@
 }
 @media (min-width: 641px) and (max-height: 500px) {
   .shell { --pad-b: calc(var(--gap) / 2 + var(--safe-b)); padding-top: var(--pad-t); padding-bottom: var(--pad-b); }
-  .is-embed-bar .shell { --pad-b: var(--gap); padding-bottom: var(--pad-b); }
+  .is-embed-bar .shell { --pad-b: var(--embed-nav-h); padding-bottom: var(--pad-b); }
 }
 .sec[hidden],
 .card[hidden],

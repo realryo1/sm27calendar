@@ -65,13 +65,14 @@ window.TT_DATA = {
   // localUrl は、手元（localhost・127.0.0.1）で開いたときに url の代わりに開くページ（運行情報は、公開前の変更を手元の hokkaido_delay/ で確かめるため）。
   // preload: true は、開く前に裏で読み込んでおく（運行情報は1分ごとに取得し続けるので、押そうとしたときだけ読み込む）。
   // pass は、カレンダーの URL からそのページへ渡す引数（ほしいものリストのリンク ?view=goods&wish=… の wish と、雪ミク電車の日時 at）
+  // underBar: true は、641〜1023pxの2カラムで iframe を下のバーの裏まで広げる（右の列をバーの裏に流す。左の列をバーの上で止めるのは向こうのページ。app.css の .app-view--under）
   nav: {
     label: "表示の切り替え",
     items: [
       { id: "calendar", label: "カレンダー", icon: "calendar" },
       { id: "map", label: "マップ", icon: "map", url: "map/?embed=1", preload: true, pass: ["at"] },
-      { id: "goods", label: "グッズ", icon: "bag", url: "goods/?embed=1", preload: true, pass: ["wish"] },
-      { id: "delay", label: "運行情報", icon: "train", url: "https://realryo1.github.io/hokkaido_delay/?embed=1", localUrl: "/hokkaido_delay/website/?embed=1" },
+      { id: "goods", label: "グッズ", icon: "bag", url: "goods/?embed=1", preload: true, pass: ["wish"], underBar: true },
+      { id: "delay", label: "運行情報", icon: "train", url: "https://realryo1.github.io/hokkaido_delay/?embed=1", localUrl: "/hokkaido_delay/website/?embed=1", underBar: true },
     ],
   },
 };

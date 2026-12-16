@@ -165,7 +165,7 @@
     $v = document.createElement("div");
     // 外部URLのページ（運行情報など、embed.js を読まないページ）は、親の枠側で画面の端の安全な余白（パンチホール等）を空ける
     const isExt = isExtUrl(it.url);
-    $v.className = `app-view${isExt ? " app-view--ext" : ""}`;
+    $v.className = `app-view${isExt ? " app-view--ext" : ""}${it.underBar ? " app-view--under" : ""}`;
     if (it.url) {
       const src = srcOf(it);
       if (isExt) extOf.set($v, { label: it.label, src, origin: new URL(src).origin });

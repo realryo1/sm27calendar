@@ -137,27 +137,31 @@ html, body { height: 100%; overflow: hidden; }
   /* マップ・運行情報も画面の下端まで出し、下のバーを重ねる（向こうのページは ?embed=1 で下に余白を足す） */
   .app-view { inset: 0 0 var(--view-b, 0px); }
 }
-/* 縦・横に余裕のあるスマホ（nav.css と同じ条件）：バーが高くなるのに合わせてアイコンと文字も大きくする */
-@media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
+/* 縦・横に余裕のあるスマホと、縦に余裕のある2カラム（nav.css と同じ条件）：バーが高くなるのに合わせてアイコンと文字も大きくする */
+@media (min-width: 390px) and (max-width: 640px) and (min-height: 640px),
+  (min-width: 641px) and (max-width: 1023px) and (min-height: 640px) {
   .app-nav__item { gap: 3px; font-size: .68rem; }
   .app-nav__icon { width: 22px; height: 22px; }
 }
-/* 幅が1023px以下の2カラム（横向きのスマホ・開いた折りたたみスマホ・縦向きのタブレット）：日付のバー・市電いまどこ・切り替えバーを
+/* 幅が1023px以下の2カラム（横向きのスマホ・開いた折りたたみスマホ・縦向きのタブレット）：日付のバーと切り替えバーを
    画面の下に横一列に並べる（日付は左の時間割に関わるので左）。
-   バーは内容に重ねず、時間割・会場一覧の下に置く（重ねると、横に長いバーが両方の列の下端を広く隠すため。カレンダーの中で高さを縮めている） */
+   バーは時間割の下に置き（重ねると、横に長いバーが下端を広く隠すため。カレンダーの中で高さを縮めている）、会場一覧はバーの裏まで流す */
 @media (min-width: 641px) and (max-width: 1023px) {
-  /* 日付のボタンの枠は外し、日付のバー・市電いまどこ・切り替えバーを .app-nav に直接並べる。
-     2つのバーは、ボタンの数（glassBar の --n）に合わせて広げ、日付のボタンと切り替えボタンの幅をそろえる（基準の8pxはバーの左右の余白） */
+  /* 日付のボタンの枠は外し、日付のバーと切り替えバーを .app-nav に直接並べ、ちょうど半分ずつの幅にする。
+     市電いまどこは出さない（会場一覧の市電の欄はスクロールで行ける） */
   .app-nav .day-nav { display: contents; }
-  .app-nav #dayNav,
-  .app-nav .day-chip--train { order: -1; }
-  .app-nav .glass-bar { flex: var(--n, 1) 1 8px; }
-  /* バーの帯はページの背景と同じ色で塗り、スクロールする会場一覧が裏に透けないようにする */
-  .app-nav { padding-bottom: var(--glass-gap); background: var(--col-secondary-lighter); }
+  .app-nav #dayNav { order: -1; }
+  .app-nav .day-chip--train { display: none; }
+  .app-nav .glass-bar { flex: 1 1 0; }
+  /* 左右の安全な余白（パンチホールなど）が違っても、2つのバーの境目が画面の真ん中に来るよう、左右の余白を広いほうにそろえる */
+  .app-nav { padding-left: calc(var(--gap) + max(var(--safe-l), var(--safe-r))); padding-right: calc(var(--gap) + max(var(--safe-l), var(--safe-r))); }
+  /* バーの帯は塗らず、会場一覧がバーの裏に透ける */
+  .app-nav { padding-bottom: var(--glass-gap); }
   .has-nav .install { bottom: calc(var(--nav-h) + var(--gap)); }
-  /* マップ・運行情報もバーの帯の上まで。ただし向こうのページの下の隙間（2カラムで --gap。カレンダーの .board と同じ）は帯の裏に入れ、
-     内容の下端を時間割の下端とそろえる */
-  .app-view { inset: 0 0 calc(var(--nav-h) - var(--gap) + var(--view-b, 0px)) 0; }
+  /* マップの iframe はバーの帯の上まで。ただし向こうのページの下の隙間（2カラムで --gap。カレンダーの .board と同じ）は帯の裏に入れ、
+     内容の下端を時間割の下端とそろえる。枠は下端まで広げ、帯の部分を枠の背景で塗る（裏のカレンダーが透けないように）。
+     グッズ・運行情報（config.js の underBar）は iframe も下端まで広げ、右の列をバーの裏に流す（左の列は向こうが --embed-nav-h の分だけ上で止める） */
+  .app-view:not(.app-view--under) { padding-bottom: calc(var(--nav-h) - var(--gap)); }
 }
 /* 切り替えボタン（ガラスのバーの中。ガラスのバーの共通部分は base.css、向きは nav.css）。選んでいるボタンは塗らず、文字の色と板で示す */
 .glass-bar .app-nav__item { border-radius: calc(var(--glass-radius) - 4px); }

@@ -1616,13 +1616,13 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
     transition: opacity .2s, transform .2s;
   }
 }
-/* 幅が1023px以下の2カラム：枠の下の帯（日付のバー・市電いまどこ・切り替えバー）は内容に重ねず、時間割・会場一覧の下に置く
-   （重ねると、横に長いバーが両方の列の下端を広く隠すため） */
+/* 幅が1023px以下の2カラム：枠の下の帯（日付のバー・切り替えバー）は、時間割の下に置き、会場一覧には重ねる
+   （時間割に重ねると、横に長いバーが下端を広く隠すため） */
 @media (min-width: 641px) and (max-width: 1023px) {
   /* 時間割（と持ち手）は、バーの帯の上端まで（バーとの間は帯の上の余白） */
   .has-nav .board,
   .has-nav .split { height: calc(var(--app-h, 100dvh) - var(--pad-t) - var(--nav-h)); }
-  .has-nav .main__inner { height: calc(var(--app-h, 100dvh) - var(--nav-h)); padding-bottom: 0; } /* 下は帯の上端まで（帯は不透明で、その上の余白が隙間になる） */
+  .has-nav .main__inner { padding-bottom: var(--nav-h); } /* 会場一覧は画面の下端までバーの裏に流し、最後までスクロールしたときの下端は時間割とそろえる */
 }
 /* 並べ替えモード：見出しの下のボタンで列を動かす */
 .tt.is-sorting .tt-col .ev,
