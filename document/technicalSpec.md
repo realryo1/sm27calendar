@@ -260,7 +260,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 - **`tools/chika-editor.html`**：周辺の地図の地下街（`website/map/chika.js`）をMapLibre上で編集・書き戻すエディタ。OSMの通路の線・モールの面と、PLATEAUの面の外周・穴の頂点を動かす・足す・消す、新しい通路・面を描く、通路を延ばす、線を閉じる（終点に始点を足した輪の通路。始点を動かす・消すと終点もついてくる）、線を閉じて面にする（通路を`areas`に移す）、選んだものを削除（Deleteキーは押した頂点、なければ選んだもの）、PLATEAU・OSMの表示の切り替え。面は中では輪を閉じずに持ち、保存で閉じる（何も直さずに保存すると元と同じ中身になる）。`plateau-chika.py`でPLATEAUの面を作り直すと、エディタで直した`plateau`は上書きされる。保存後は`sw.js`の`VERSION`を上げる。
 - **`tools/rail-editor.html`**：周辺の地図の路線図（`website/map/rail.js`）をMapLibre上で編集・書き戻すエディタ。保存後は`sw.js`の`VERSION`を上げる。
 - **`tools/map-tiles-editor.html`**：オフライン保存する拡大率14のタイル（`website/map/tiles.js`）を地図上で選択・書き戻すエディタ。範囲変更時は`offline.js`の`TEXT.range`と`sw.js`の`VERSION`も更新する。
-- **`tools/icon-app.html`・`iconnew.html`・`ogp.html`**：アイコン・favicon（`?favicon`）・OGP画像の元HTML。
+- **`tools/icon-app.html`・`iconnew.html`・`ogp.html`**：アイコン・favicon（`?favicon`）・OGP画像の元HTML。OGP・紹介動画・SNS用の画像の見た目は`document/promoDesign.md`にそろえる。
 
 ### 9.3 画像形式（WebP・PNG-8減色）
 
