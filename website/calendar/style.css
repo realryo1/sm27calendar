@@ -1583,7 +1583,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 /* スマホ（1カラム） */
 @media (max-width: 640px) {
-  /* 日付ボタンのバーは画面下端（下のバーの上）に常時重ねる（枠・白い背景は持たない）。「市電いまどこ」は日付のバーの右に置く */
+  /* 日付ボタンのバーは画面下端（下のバーの上）に常時重ねる（枠・白い背景は持たない）。「市電いまどこ」は出さない（nav.css） */
   .has-nav .day-nav {
     position: absolute;
     left: 0;

@@ -147,11 +147,9 @@ html, body { height: 100%; overflow: hidden; }
    画面の下に横一列に並べる（日付は左の時間割に関わるので左）。
    バーは時間割の下に置き（重ねると、横に長いバーが下端を広く隠すため。カレンダーの中で高さを縮めている）、会場一覧はバーの裏まで流す */
 @media (min-width: 641px) and (max-width: 1023px) {
-  /* 日付のボタンの枠は外し、日付のバーと切り替えバーを .app-nav に直接並べ、ちょうど半分ずつの幅にする。
-     市電いまどこは出さない（会場一覧の市電の欄はスクロールで行ける） */
+  /* 日付のボタンの枠は外し、日付のバーと切り替えバーを .app-nav に直接並べ、ちょうど半分ずつの幅にする（市電いまどこは nav.css で隠す） */
   .app-nav .day-nav { display: contents; }
   .app-nav #dayNav { order: -1; }
-  .app-nav .day-chip--train { display: none; }
   .app-nav .glass-bar { flex: 1 1 0; }
   /* 左右の安全な余白（パンチホールなど）が違っても、2つのバーの境目が画面の真ん中に来るよう、左右の余白を広いほうにそろえる */
   .app-nav { padding-left: calc(var(--gap) + max(var(--safe-l), var(--safe-r))); padding-right: calc(var(--gap) + max(var(--safe-l), var(--safe-r))); }

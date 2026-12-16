@@ -51,9 +51,6 @@
   text-align: center;
 }
 .day-chip--train .day-chip__week { color: var(--col-secondary-light); }
-@media (max-width: 360px) {
-  .day-chip--train { font-size: .68rem; }
-}
 
 /* ---------- バーの大きさと向き ---------- */
 /* バーの置き方は画面の幅だけで決める：
@@ -99,16 +96,11 @@
   }
   .is-pressed > .glass-glider { scale: 1.06 1.12; }
   .is-dragging > .glass-glider { scale: 1.12 1.22; }
-  .has-nav .day-nav .day-chip--train {
-    flex: none;
-    height: var(--glass-h);
-    padding: 0 calc(var(--glass-h) * .28); /* 高さに合わせて左右の余白も変える */
-  }
-  .has-nav .day-chip--train .day-chip__label { overflow: visible; text-overflow: clip; }
+  /* 下のバーでは「市電いまどこ」を出さない（横幅が狭く、日付のボタンを広く取るため。縦のバーだけに出す） */
+  .has-nav .day-nav .day-chip--train { display: none; }
 }
-/* 縦・横に余裕のあるスマホ（base.css と同じ条件）：高くなったバーに合わせて日付文字と市電ボタンの余白を整える */
+/* 縦・横に余裕のあるスマホ（base.css と同じ条件）：高くなったバーに合わせて日付文字を大きくする */
 @media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
-  .has-nav .day-nav .day-chip--train { padding: 0 14px; }
   .has-nav .day-chip__date { font-size: 1.15rem; }
   .has-nav .day-chip__week { font-size: .62rem; }
 }
@@ -126,7 +118,6 @@
     --glass-h: 64px;
     --glass-radius: 22px;
   }
-  .has-nav .day-nav .day-chip--train { padding: 0 14px; }
   .has-nav .day-chip__date { font-size: 1.15rem; }
   .has-nav .day-chip__week { font-size: .62rem; }
 }
