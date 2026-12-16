@@ -2,7 +2,7 @@
 
 プロジェクト全体のタスクと進み具合だけを書く。一般向け概要はREADME.md、アプリ全体の構成・技術仕様・注意は`technicalSpec.md`、作業のルールはAGENTS.md。運行情報は別リポジトリ（`hokkaido_delay/`）なのでここには書かない。
 
-最終更新：2026-12-16（地図のピンを予定のmapDispに移した）
+最終更新：2026-12-16（data.jsの書き写しをなくした）
 
 ## これから
 
@@ -42,6 +42,7 @@
 
 ## 解決
 
+- [x] data.jsの書き写しをなくした：マップの売り場（`spots`）・ねんどろいど引換所・ライブ物販・HMVポップアップ・情報元は`event`で予定を指し、日時・場所・リンクを予定から作る。公式の会場マップ（`officialMap`）は予定のリンクの`map`に、免責文の非公式イベント名は`official: false`の予定の`title`から、売り場タグの色（`placeThemes`→`placeEvents`）は予定の色から取る（`sw.js` v114）
 - [x] 周辺の地図のピンを`map.osm.pins`から`calendar.events`の`mapDisp`（`{ 地図に出す名前: [緯度, 経度] }`）に移し、`letter`・`theme`を2か所に書かないようにした。名前は今のまま（`sw.js` v113）
 - [x] 表示する日より長く続く予定（HMV・雪ミク電車・スカイタウン）は日付を手で並べず、会期（`from`/`to`、雪ミク電車は`train.period`）から日・初日／最終日・会期の文字を自動で作るようにした。雪ミク電車の平日・土日祝は公演の`dayType`と`train.holidays`で振り分ける。これで3つとも2/8にも出る（`sw.js` v112）
 - [x] カレンダーの予定の会場項目を整理した：`name`・`short`・`area`・`minTitle`・`addressOnly`をやめ、`shortTitle`（列見出し・予定の短縮）・`place`（場所の名前）・`floor`（建物の中の場所・テナント）・`address`（住所のみ）にした。会場カードの見出しは全会場`title`＋`place`、場所の行は`address`・`place`・`floor`の順。公式・非公式は`fan`をやめて`official`だけで決める。住所の無いA・D・F・G・Eの`address`は空（`sw.js` v111）

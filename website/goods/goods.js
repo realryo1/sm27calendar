@@ -33,7 +33,6 @@
     empty: "見つかりませんでした。ほかのことばでさがすか、「すべて」を押してしぼり込みを外してみてください。",
     // 2カラムの左の列のほしいものリストの見出し
     drawer: "ほしいものリスト",
-    officialMap: "公式の会場マップ（画像）",
     updated: (date) => `データ：${date}時点の公式サイト`,
     disclaimer:
       "本ページは非公式です。\nこのページの問い合わせはx.com/realryo1にお願いします。\n情報の正確性には留意していますが、最終的な判断は利用者が行ってください。",
@@ -128,12 +127,12 @@
       before: `<button type="button" class="booth-no" data-map="${esc(b.no)}" aria-label="${esc(TEXT.showOnMap(C.boothName(b)))}">${esc(C.boothLabel(b))}</button>`,
       title: b.name,
       sub: b.org ? `<p class="card__org">${esc(b.org)}</p>` : "",
-      body: `${linkList([...(G.notices ?? []).filter((n) => n.booth === b.no), ...(b.links ?? [])])}
+      body: `${linkList([...C.notices.filter((n) => n.booth === b.no), ...(b.links ?? [])])}
         ${block("sale", C.saleOf(b.no).map((g) => boothRow(g, b)))}
         ${block("intro", (b.more ?? []).map((t) => textRow(t, { note: TEXT.noPrice, b })))}
         ${block("exhibit", [...gs.filter((g) => !onSale(g)).map((g) => showRow(g, b)),...(b.shows ?? []).map((t) => textRow(t, { b }))])}
         ${block("gift", (b.gifts ?? []).map((t) => textRow(t, { b })))}
-        ${(b.notes ?? []).map((t) => `<p class="note">${esc(t)}</p>`).join("")}`,
+        ${[...(C.eventOf(b) ? [C.whenOf(C.eventOf(b))] : []), ...(b.notes ?? [])].map((t) => `<p class="note">${esc(t)}</p>`).join("")}`,
     });
   }
 
@@ -168,22 +167,24 @@
     });
   }
 
-  // ライブ物販：売り場・販売方法が分からないうちは、そのことを書いておく（データの live）
+  // ライブ物販：売り場・販売方法が分からないうちは、そのことを書いておく（データの live）。
+  // event があれば先頭に会場と日付（予定から）、notices（情報元の id）のリンクを先に出す
   function liveCard() {
     if (!G.live && !liveGoods.length) return "";
     const V = G.live ?? {};
+    const ev = C.eventOf(V);
     return foldCard({
       theme: "violet",
       open: !!V.open,
       n: liveGoods.length,
       title: V.title ?? C.TEXT.at.live,
-      body: `${[...(V.lines ?? []), ...(V.status ?? [])].map((t) => `<p class="note">${esc(t)}</p>`).join("")}
-        ${linkList(V.links)}
+      body: `${[...(ev ? [`会場：${ev.place}　${C.daysText(ev.days)}`] : []), ...(V.lines ?? []), ...(V.status ?? [])].map((t) => `<p class="note">${esc(t)}</p>`).join("")}
+        ${linkList([...(V.notices ?? []).map((id) => noticeBy.get(id)).filter(Boolean), ...(V.links ?? [])])}
         ${liveGoods.length ? `<ul class="items">${[...liveGoods].sort(byTags({ here: ["live"] })).map((g) => goodsRow(g, { here: ["live"] })).join("")}</ul>` : `<p class="none">${esc(TEXT.liveNone)}</p>`}`,
     });
   }
 
-  // 会場の外のポップアップ：店舗と日程・特典などの文（データの popup）と、そこだけの品
+  // 会場の外のポップアップ：店舗と日程・特典などの文（データの popup）と、そこだけの品。event があれば、その予定のリンクを先に出す
   function popupCard() {
     const V = G.popup;
     if (!V) return "";
@@ -193,13 +194,14 @@
       n: popupGoods.length,
       title: V.title,
       body: `${(V.lines ?? []).map((t) => `<p class="note">${esc(t)}</p>`).join("")}
-        ${linkList(V.links)}
+        ${linkList([...(C.eventOf(V)?.links ?? []), ...(V.links ?? [])])}
         <ul class="items">${[...popupGoods].sort(byTags()).map((g) => goodsRow(g)).join("")}</ul>`,
     });
   }
 
-  // 会場の売り場・設備（ブースの無いもの：主催展示・ワークショップ・クロークなど）の説明。マップで押すと、ここへ移る
-  const infoSpots = Object.entries(M.spots).filter(([, s]) => !s.booths && !s.official);
+  // 会場の売り場・設備（ブースの無いもの：主催展示・ワークショップ・クロークなど）の説明。マップで押すと、ここへ移る。
+  // event があれば、日時・場所の行とリンクを予定から足す（catalog.js の spotOf）
+  const infoSpots = Object.entries(M.spots).filter(([, s]) => !s.booths && !s.official).map(([id, s]) => [id, C.spotOf(s)]);
   const spotsHtml = () =>
     infoSpots
       .map(([id, s]) =>
@@ -305,8 +307,7 @@
   window.TT_WISH(Y, C); // ほしいものリスト（wishlist.js。品の行の♡と、浮かぶボタン・左の列）
   $("empty").textContent = TEXT.empty;
   const [y, mo, d] = dateOf(Y.updated);
-  const officialMaps = [].concat(M.officialMap ?? []).map((m) => (typeof m === "string" ? { label: TEXT.officialMap, url: m } : m));
-  const sources = [...G.sources, ...(G.notices ?? []).filter((n) => n.kind === "maker"), ...officialMaps];
+  const sources = [...G.sources, ...C.notices.filter((n) => n.kind === "maker"), ...C.officialMaps];
   $("footer").innerHTML = `
     ${G.notice ? `<p>${esc(G.notice)}</p>` : ""}
     <p class="site-footer__updated">${esc(TEXT.updated(`${y}年${mo}月${d}日`))}</p>

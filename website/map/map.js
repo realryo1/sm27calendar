@@ -381,10 +381,10 @@
     $map.prepend($box.firstElementChild);
     prepareSvgImages($map.firstElementChild);
     sizeMap();
-    // 公式の会場マップ（データの officialMap のうち、このフロアのもの）と画像の出典（images の credit・source）：
+    // 公式の会場マップ（予定のリンクのうち map を書いたもの。catalog.js の officialMaps のうち、このフロアのもの）と画像の出典（images の credit・source）：
     // 左上に「i」だけに畳んで置き、押すと開く（周辺の地図の出典と同じ形）。どちらも無いフロアでは出さない
     const credits = [
-      ...[].concat(M.officialMap ?? []).filter((m) => m.floor === floor.id).map((m) => ({ text: m.label, url: m.url })),
+      ...C.officialMaps.filter((m) => m.floor === floor.id).map((m) => ({ text: m.label, url: m.url })),
       ...(floor.images ?? []).filter((im) => im.credit).map((im) => ({ text: im.credit, url: im.source })),
     ];
     const $credit = $("credit");

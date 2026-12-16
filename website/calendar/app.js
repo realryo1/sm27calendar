@@ -165,7 +165,9 @@
     else set("trainChip", TT_UTIL.trainChip(site.train));
     set("boardHint", br(site.boardHint));
     set("venuesTitle", br(site.venuesTitle));
-    set("disclaimer", br(site.disclaimer));
+    // 免責文の後ろに、非公式（official: false）の予定の名前（title）を並べる
+    const fans = rawEvents.filter((e) => e.official === false).map((e) => `・${e.title}`);
+    set("disclaimer", br([site.disclaimer, ...(fans.length ? ["", ...fans] : [])].join("<br>")));
     const $repo = document.getElementById("repoLink");
     $repo.href = site.repo.url;
     $repo.innerHTML = `${br(site.repo.label)} ↗`;

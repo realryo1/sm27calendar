@@ -2,10 +2,37 @@
 // 年のデータ（../assets/2027/data.js の window.TT_YEAR）を売り場・ブースごとに分け、タグ・検索・売り場の決まりをまとめる。カードなどの画面は各ページが作る。
 // 使い方：const C = window.TT_CATALOG(window.TT_YEAR)
 window.TT_CATALOG = (Y) => {
-  const { esc } = window.TT_UTIL; // 共通の ../assets/js/util.js
+  const { esc, dayInfo } = window.TT_UTIL; // 共通の ../assets/js/util.js
   const G = Y.goods;
   const M = Y.map;
-  const placeThemes = G.placeThemes ?? {};
+
+  // ---------- カレンダーの予定から引く ----------
+  // 売り場・ブース・ライブ物販・ポップアップ・情報元は event（予定の id）で予定を指し、日時・場所・リンク・色を予定から取る（同じことを2か所に書かない）
+  const eventBy = new Map((Y.calendar?.events ?? []).filter((e) => e.id).map((e) => [e.id, e]));
+  const eventOf = (x) => (x?.event ? eventBy.get(x.event) : undefined);
+  const dayText = (id) => `${dayInfo(id).label}（${dayInfo(id).weekJa}）`;
+  // 予定の日付。3日以上続くときは「初日〜最終日」、ほかは「・」で並べる
+  const daysText = (ds = []) =>
+    ds.length >= 3 && (Date.parse(ds.at(-1)) - Date.parse(ds[0])) / 864e5 === ds.length - 1 ? `${dayText(ds[0])}〜${dayText(ds.at(-1))}` : ds.map(dayText).join("・");
+  // 予定の日時の文（"2/6（土）・2/7（日）　10:00〜17:00（最終入場16:30）"。時間が未発表なら「時間未発表」）。price で料金も足す
+  const whenOf = (ev, { price = false } = {}) => {
+    const hm = (t) => t.replace(/^0/, "");
+    const time = ev.allDay ? "時間未発表" : ev.start && ev.end ? `${hm(ev.start)}〜${hm(ev.end)}${ev.lastEntry ? `（最終入場${hm(ev.lastEntry)}）` : ""}` : "";
+    return [daysText(ev.days), time].filter(Boolean).join("　") + (price && typeof ev.price === "string" ? `、${ev.price}` : "");
+  };
+  // 売り場の色：goods.placeEvents（売り場→予定の id）の予定の theme
+  const placeThemes = Object.fromEntries(Object.entries(G.placeEvents ?? {}).map(([k, id]) => [k, eventBy.get(id)?.theme]));
+  // 情報元：event があれば、URL はその予定の最初のリンク
+  const notices = (G.notices ?? []).map((n) => (n.url ? n : { ...n, url: eventOf(n)?.links?.[0]?.url }));
+  // 公式の会場マップ：予定のリンクのうち map（マップでの名前）を書いたもの。フロアは予定の id と同じ id のもの
+  const officialMaps = (Y.calendar?.events ?? []).flatMap((ev) => (ev.links ?? []).filter((l) => l.map).map((l) => ({ floor: ev.id, label: l.map, url: l.url })));
+  // 会場の売り場・設備の説明（map.spots）：event があれば、日時・場所（spot の floor、無ければ予定の floor）の行とリンクを予定から足す
+  const spotOf = (s) => {
+    const ev = eventOf(s);
+    if (!ev) return s;
+    const at = s.floor ?? ev.floor;
+    return { ...s, lines: [whenOf(ev, { price: true }), ...(at ? [`場所は${at}`] : []), ...(s.lines ?? [])], links: [...(ev.links ?? []).map(({ label, url }) => ({ label, url })), ...(s.links ?? [])] };
+  };
 
   // 文言（年に関係しないもの。popup の表示名のみ年データから取得）
   const TEXT = {
@@ -33,7 +60,7 @@ window.TT_CATALOG = (Y) => {
   // ---------- 売り場ごとに分ける ----------
   const booths = G.booths;
   const boothBy = new Map(booths.map((b) => [b.no, b]));
-  const noticeBy = new Map((G.notices ?? []).map((n) => [n.id, n]));
+  const noticeBy = new Map(notices.map((n) => [n.id, n]));
   // 情報元：src が無いグッズは公式のグッズ一覧だけに載るもの
   const srcOf = (g) => g.src ?? ["official"];
   // 会場で売るか（会場の売り場はデータの onSite）
@@ -101,7 +128,7 @@ window.TT_CATALOG = (Y) => {
       return 0;
     };
   }
-  // タグに付ける CSS クラス。売り場固有の色は data.js の goods.placeThemes から共通の .theme-* を付与する
+  // タグに付ける CSS クラス。売り場固有の色は data.js の goods.placeEvents の予定の色（共通の .theme-*）
   const tagCls = (k) => {
     if (!k) return "";
     if (k === "maker" || k === "official" || k === "no") return `tag--${k}`;
@@ -141,6 +168,9 @@ window.TT_CATALOG = (Y) => {
       if (g.floor && !["official", "live", "popup"].includes(g.floor)) warn(`売り場（floor）は official・live・popup のどれか: ${g.id} → ${g.floor}`);
       for (const n of srcOf(g)) if (n !== "official" && !noticeBy.has(n)) warn(`グッズの情報元が notices に無い: ${g.id} → ${n}`);
     }
+    for (const x of [...Object.values(M.spots), ...booths, ...notices, G.live, G.popup]) if (x?.event && !eventBy.has(x.event)) warn(`event の予定が無い: ${x.event}`);
+    for (const [k, id] of Object.entries(G.placeEvents ?? {})) if (!eventBy.has(id)) warn(`placeEvents の予定が無い: ${k} → ${id}`);
+    for (const m of officialMaps) if (!M.floors.some((f) => f.id === m.floor)) warn(`マップでの名前（map）のリンクの予定と同じ id のフロアが無い: ${m.floor}`);
     const onMap = new Set(M.floors.flatMap((f) => [...Object.keys(f.booths), ...f.areas.flatMap((a) => M.spots[a.spot]?.booths ?? [])]));
     for (const b of booths) if (!onMap.has(b.no)) warn(`マップに無いブース: ${b.no}`);
     for (const no of onMap) if (!boothBy.has(no)) warn(`一覧に無いブースがマップにある: ${no}`);
@@ -148,6 +178,7 @@ window.TT_CATALOG = (Y) => {
 
   return {
     TEXT, yen, short, norm, groupBy,
+    eventOf, daysText, whenOf, notices, officialMaps, spotOf,
     boothBy, noticeBy, srcOf, onSale, boothsOf, goodsAt, officialGoods, liveGoods, popupGoods, looseGoods, saleOf,
     KIND_THEME, boothInfo, boothText, boothLabel, boothName,
     rank, tagKeys, byTags, tagCls, tag, tagsOf, whereOf,

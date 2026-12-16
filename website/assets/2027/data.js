@@ -16,10 +16,11 @@ window.TT_YEAR = {
   updated: "2026-12-03",
 
   // イベント共通情報。サイト名を変えるときは index.html の title / meta も合わせて直す
+  // disclaimer の後ろには、非公式（official: false）の予定の title をカレンダー（calendar/app.js）が並べる
   event: {
     name: "SNOW MIKU 2027",
     venue: "ウイングベイ小樽・チ・カ・ホ",
-    disclaimer: "本サイトは非公式です。<br>このページの問い合わせはx.com/realryo1にお願いします。<br>情報の正確性には留意していますが、最終的な判断は利用者が行ってください。<br><br>「非公式」表示のイベントはファンが主催するもので、公式イベントではありません。<br><br>・初音銀華祭2027<br>・SNOW MIKU Chronicle 2027<wbr>「TO THE STARRY SNOWY TOWN」",
+    disclaimer: "本サイトは非公式です。<br>このページの問い合わせはx.com/realryo1にお願いします。<br>情報の正確性には留意していますが、最終的な判断は利用者が行ってください。<br><br>「非公式」表示のイベントはファンが主催するもので、公式イベントではありません。",
     // 凡例。mark は calendar/app.js の描き分けキー（badge 系は badges の名前、open / wait は帯の色見本）。今の画面に出ているものだけ載せる
     legend: [
       { mark: "fan", text: "非公式（ファン主催・公式とは無関係）" },
@@ -52,6 +53,8 @@ window.TT_YEAR = {
     // place：場所の名前（会場カードの見出しに添える）。floor：建物の中の場所・テナントなど。address：住所だけ（無ければ書かない）
     // mapDisp：周辺の地図のピン。{ 地図に出す名前: [緯度, 経度] }（地点が複数なら並べる。書かなければピンを出さない）。
     //   近いピンと名前が重なるときは3つ目の数（px）で名前だけ上下にずらす
+    // id：マップの売り場（map.spots）・グッズ（goods）の event はこの id で予定を指し、日時・場所・リンク・色をここから取る。
+    // links の map：公式の会場マップとして、マップの左上の「i」とグッズの出典にも出す名前（予定と同じ id のフロアに出す）
     events: [
       {
         id: "wingbay",
@@ -93,7 +96,7 @@ window.TT_YEAR = {
         lastEntry: "16:30",
         range: true,
         official: true,
-        links: [{ label: "公式ページ", url: "https://snowmiku.com/2027/event-wingbay.html" }],
+        links: [{ label: "公式ページ", url: "https://snowmiku.com/2027/event-wingbay.html", map: "ウイングベイ小樽の会場マップ（公式）" }],
       },
       {
         id: "official-live",
@@ -165,7 +168,7 @@ window.TT_YEAR = {
         note: "グッズ販売・展示など：北3条交差点広場（西）<br>マルシェ：憩いの空間（北1東）<br>開催時間は未発表。予定は変更になる可能性があります。",
         links: [
           { label: "会場一覧（公式）", url: "https://snowmiku.com/2027/info-venue.html" },
-          { label: "広場マップ（札幌駅前通まちづくり）", url: "https://www.sapporo-chikamichi.jp/guide/" },
+          { label: "広場マップ（札幌駅前通まちづくり）", url: "https://www.sapporo-chikamichi.jp/guide/", map: "チ・カ・ホの広場マップ" },
         ],
       },
       {
@@ -208,7 +211,8 @@ window.TT_YEAR = {
       },
       {
         id: "ginkasai",
-        title: "初音<wbr>銀華祭 <wbr>2027",
+        // 正式名称は空白なし（「初音銀華祭2027」）。<wbr> は折り返してよい位置
+        title: "初音<wbr>銀華祭<wbr>2027",
         shortTitle: "銀華祭",
         letter: "H",
         place: "北海道大学 クラーク会館講堂",
@@ -360,11 +364,6 @@ window.TT_YEAR = {
 
   // ---------- マップ（周辺の地図・会場マップ） ----------
   map: {
-    // floor があれば、そのフロアの会場マップの左上の「i」にも出す
-    officialMap: [
-      { floor: "wingbay", label: "ウイングベイ小樽の会場マップ（公式）", url: "https://snowmiku.com/2027/event-wingbay.html" },
-      { floor: "chikaho", label: "チ・カ・ホの広場マップ", url: "https://www.sapporo-chikamichi.jp/guide/" },
-    ],
     // 会場マップのタブの先頭に出す周辺の地図（OpenStreetMap）。bbox は開いたときの範囲 [西, 南, 東, 北]（札幌市部。小樽のピンは外にあり、動かすと見られる）。
     // 会場のピンは calendar.events の mapDisp から作る
     osm: {
@@ -449,16 +448,15 @@ window.TT_YEAR = {
         booths: {},
       },
     ],
+    // 売り場・設備の説明（グッズのページの「会場案内」のカード）。event（予定の id）があれば、先頭に日時・料金と「場所は（floor、無ければ予定の floor）」の行を足し、予定のリンクを先に出す
     spots: {
       wingbay: {
         title: "ウイングベイ小樽",
+        event: "wingbay",
         lines: [
-          "2/6（土）・2/7（日）　10:00〜17:00（最終入場16:30）、入場無料",
-          "場所は5番街2F・3番街2F ほか",
           "各種展示、ワークショップ、出展ブース、ステージ企画、グッズ販売コーナーなど",
           "物販は5番街2F、展示は3番街2F。出展ブースの内容は未発表",
         ],
-        links: [{ label: "ウイングベイ小樽（公式）", url: "https://snowmiku.com/2027/event-wingbay.html" }],
       },
       exhibit: {
         title: "主催展示",
@@ -470,19 +468,15 @@ window.TT_YEAR = {
       official: { title: "公式物販", official: true, lead: "ウイングベイ小樽5番街2Fの公式物販で販売予定の商品です。" },
       "chikaho-goods": {
         title: "チ・カ・ホ：グッズ販売・展示など",
-        lines: ["場所は北3条交差点広場（西）", "2/4（木）〜2/7（日）。時間と内容は未発表"],
-        links: [
-          { label: "会場一覧（公式）", url: "https://snowmiku.com/2027/info-venue.html" },
-          { label: "チ・カ・ホの広場マップ", url: "https://www.sapporo-chikamichi.jp/guide/" },
-        ],
+        event: "chikaho",
+        floor: "北3条交差点広場（西）",
+        lines: ["内容は未発表"],
       },
       "chikaho-marche": {
         title: "チ・カ・ホ：マルシェ",
-        lines: ["場所は憩いの空間（北1東）", "2/4（木）〜2/7（日）。時間と内容は未発表"],
-        links: [
-          { label: "会場一覧（公式）", url: "https://snowmiku.com/2027/info-venue.html" },
-          { label: "チ・カ・ホの広場マップ", url: "https://www.sapporo-chikamichi.jp/guide/" },
-        ],
+        event: "chikaho",
+        floor: "憩いの空間（北1東）",
+        lines: ["内容は未発表"],
       },
     },
   },
@@ -493,14 +487,15 @@ window.TT_YEAR = {
     sources: [
       { label: "SNOW MIKU 2027公式サイト", url: "https://snowmiku.com/2027/info-venue.html" },
     ],
-    // グッズの情報元（お品書き・告知）。企業のお品書きが出たら maker を足す
+    // グッズの情報元（お品書き・告知）。企業のお品書きが出たら maker を足す。url の代わりに event（予定の id）を書くと、その予定の最初のリンク
     notices: [
       { id: "official", kind: "official", label: "公式のグッズ一覧", url: "https://snowmiku.com/2027/goods.html" },
       { id: "hmv-news", kind: "maker", booth: "n1", label: "HMVの販売ページ（ねんどろいど）", url: "https://www.hmv.co.jp/news/article/261028138/#figure" },
-      { id: "hmv-popup", kind: "maker", label: "HMVのポップアップショップ告知", url: "https://www.hmv.co.jp/news/article/261116125/", date: "2026-12-10" },
+      { id: "hmv-popup", kind: "maker", label: "HMVのポップアップショップ告知", event: "hmv-popup", date: "2026-12-10" },
     ],
-    // 会場の外のポップアップショップ。グッズは items に floor: "popup" で入れる。tabLabel は絞り込みボタン・節の見出し名
+    // 会場の外のポップアップショップ。グッズは items に floor: "popup" で入れる。tabLabel は絞り込みボタン・節の見出し名。event の予定のリンクを先に出す
     popup: {
+      event: "hmv-popup",
       tabLabel: "HMVポップアップ",
       title: "HMV POP UP SHOP",
       lines: [
@@ -509,38 +504,39 @@ window.TT_YEAR = {
         "AR企画：アプリ「COCOAR」で店舗ごとのフォトフレーム",
         "取り置き・取り寄せ不可",
       ],
-      links: [{ label: "HMVの告知", url: "https://www.hmv.co.jp/news/article/261116125/" }],
     },
-    // ライブ物販。グッズは items に floor: "live" で入れ、places に売る場所を入れる
+    // ライブ物販。グッズは items に floor: "live" で入れ、places に売る場所を入れる。
+    // event の予定から先頭に「会場：（place）　（日付）」の行を足す。notices（情報元の id）のリンクを links より先に出す
     live: {
+      event: "official-live",
       title: "SNOW MIKU LIVE! 2027",
       lines: [
-        "会場：Zepp Sapporo（2/5〜2/7）",
         "事前物販：11/20〜12/21",
         "配送・受け取り：1/28から順次",
       ],
+      notices: ["official"],
       links: [
-        { label: "グッズ一覧（公式）", url: "https://snowmiku.com/2027/goods.html" },
         { label: "HMVの販売ページ", url: "https://www.hmv.co.jp/news/article/261028138/" },
       ],
     },
     // 売り場の名前（品名の前のタグ）。書いた順がタグとカードの中の品の並び順（catalog.js の TAG_ORDER）
     places: { hmvonly: "HMVPOP限定", wingbay: "小樽", chikaho: "チカホ", hmv: "HMV", skytown: "空港", live: "ライブ会場" },
-    // 売り場タグに付けるテーマ色（theme.css の .theme-*。指定しない売り場は既定の薄紫）
-    placeThemes: { hmvonly: "rose", hmv: "rose", skytown: "sky" },
+    // 売り場タグの色を、どの予定（calendar.events の id）の色にそろえるか。書かない売り場は既定の薄紫
+    placeEvents: { hmvonly: "hmv-popup", hmv: "hmv-popup", skytown: "skytown" },
     // 会場で売る売り場（places のキー）。ここにある売り場の品は販売として出し、ほかの売り場だけの品はブースの展示・体験として出す
     onSite: ["wingbay", "chikaho"],
     // 「売り場の記載がないグッズ」のカードの説明
     looseLead: "公式のグッズ一覧ではウイングベイで扱うとあるものの、売り場が書かれていません。",
-    // 出展ブース一覧（未発表。ねんどろいど引換所だけ先行掲載）
+    // 出展ブース一覧（未発表。ねんどろいど引換所だけ先行掲載）。event（予定の id）があれば、notes の先頭に予定の日時を足す
     booths: [
       {
         no: "n1",
+        event: "wingbay",
         label: "引換所",
         name: "ねんどろいど引換所",
         org: "株式会社グッドスマイルカンパニー",
         notes: [
-          "ウイングベイ小樽（5番街2F）の特設引換所。2/6（土）・2/7（日）10:00〜17:00",
+          "ウイングベイ小樽（5番街2F）の特設引換所",
           "事前先着販売（エンタGO）。12/5（土）12:00から、数量に達し次第終了。お一人様1つまで",
         ],
         links: [{ label: "エンタGOで購入 ※12月5日(土)12時から", url: "https://enta-go.com/shop/event/SM2027" }],
