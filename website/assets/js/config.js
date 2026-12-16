@@ -62,7 +62,7 @@ window.TT_DATA = {
   // url のページは iframe で重ねて表示する（?embed=1 で、向こうのページのカレンダーへ戻るリンクなどを隠す）。
   // url の無い項目（カレンダー以外）は、中身の無い表示（背景だけ）。
   // マップ（map/）とグッズ（goods/）は別のページで、別の iframe。データはどちらも assets/2027/data.js。行き来は nav.js が取り次ぐ。
-  // localUrl は、手元（localhost・127.0.0.1）で開いたときに url の代わりに開くページ（運行情報は、公開前の変更を手元の hokkaido_delay/ で確かめるため）。
+  // localUrl は、手元（localhost・127.0.0.1・tailscaleの*.ts.net）で開いたときに url の代わりに開くページ（運行情報は、公開前の変更を手元の hokkaido_delay/ で確かめるため）。
   // preload: true は、開く前に裏で読み込んでおく（運行情報は1分ごとに取得し続けるので、押そうとしたときだけ読み込む）。
   // pass は、カレンダーの URL からそのページへ渡す引数（ほしいものリストのリンク ?view=goods&wish=… の wish と、雪ミク電車の日時 at）
   // underBar: true は、641〜1023pxの2カラムで iframe を下のバーの裏まで広げる（右の列をバーの裏に流す。左の列をバーの上で止めるのは向こうのページ。app.css の .app-view--under）

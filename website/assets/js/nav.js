@@ -78,7 +78,8 @@
   // 隠している間も display: none にはしない（大きさ0で読み込むと、マップの初期の拡大率などが狂うため。app.css の .app-view）
   const views = new Map();
   // 手元で開いたときは localUrl（config.js）を開く。LiveServer はリポジトリのフォルダごと配信するので、手元の hokkaido_delay/ が見える
-  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  // tailscale（*.ts.net）で手元のサーバーを端末から開いたときも手元とみなす
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname) || location.hostname.endsWith(".ts.net");
   // pass（config.js）の名前の引数は、開いたときの URL から表示のページへ渡す（ほしいものリストのリンク ?view=goods&wish=… など）。
   // 渡した wish は URL から消す（読み込みは表示のページが行い、戻る・共有で何度も読み込まないように）
   const startParams = new URLSearchParams(location.search);

@@ -85,7 +85,7 @@
 - **Xの内蔵ブラウザ**：iPhone（UAの`Twitter for iPhone`）はステータスバーの下から表示するのに上の安全な余白（54px）も報告し、上が二重に空くので、`index.html`が`html.is-x-ios`を付けて`--safe-t`を0にする（中のiframeは`embed.js`で受け継ぐ）。ホーム画面に追加できないので、`pwa.js`は追加の手順の案内を出さない。Android（UAの`TwitterAndroid`）は、12.41では投稿のシートが下のバーに重なったが、12.46.1以降は下のバーがシートの上に出る。
 - **Androidのアプリ内ブラウザ（WebView。UAの`; wv)`）の下のずれ**：Xの投稿のシートを上げ下げすると、ページの高さ（`innerHeight`・`100dvh`）も`resize`も変わらず、`bottom: 0`の要素（`.app-nav`）だけが上にずれる（上下いっぱいの要素はずれない）。そのままだとカレンダー・マップ・運行情報のiframeの中が気づけず、下のバーとずれる。`nav.js`が300msごとに`.app-nav`の実際の下端を測り、`innerHeight`とのずれを`--view-b`にし、`.app-home`・`.app-view`の下をその分縮める（スマホの下のバーのときだけ）。測った値は試験ページ`test_inapp/`で見られる。
 - **引数の受け渡し（`pass`）**：枠のURLの指定クエリをiframeへ引き継ぐ（マップ：`at`、グッズ：`wish`）。`wish`は引き継ぎ後に枠のURLから除去する。
-- **手元確認用URL（`localUrl`）**：`localhost`または`127.0.0.1`で開いた場合、運行情報は公開URLではなく手元の`/hokkaido_delay/website/?embed=1`を開く。
+- **手元確認用URL（`localUrl`）**：`localhost`・`127.0.0.1`・tailscaleの`*.ts.net`（端末から手元のサーバーを開くとき）で開いた場合、運行情報は公開URLではなく手元の`/hokkaido_delay/website/?embed=1`を開く。
 - **先読みとオフライン**：`preload: true`の項目（マップ・グッズ）は`load`後に`requestIdleCallback`で1つずつ裏で先読みする（`navigator.connection.saveData`が有効な場合は先読みしない）。運行情報は1分ごとの自動取得があるため、ポインタ接触・フォーカス時（`warm`）または選択時に読み込む。外部URLはオフライン時にiframeを作らず「オフラインのため、運行情報は表示できません。」と表示し、`online`イベントで復帰させる（`fillExt`）。
 - **マップ⇄グッズ間の連携**：`nav.js`が`sm27: "booth"`の`postMessage`を中継する。相手iframeの読み込み完了（`ready`）前に届いたメッセージはキューに保持し、`hits`は最後の状態を保持して後発読み込み時にも反映する。
   - マップ→親→グッズ：`{ type: "booth", id }`→グッズへ切り替え、`{ type: "card", id }`を送信
