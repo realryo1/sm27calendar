@@ -185,10 +185,31 @@ window.TT_YEAR = {
         ],
       },
       {
+        // 雪ミク雪像。雪像は24時間見られ、カレンダーの時間はライトアップ
+        id: "snow-sculpture",
+        title: "雪ミク<wbr>雪像",
+        shortTitle: "雪像",
+        sub: "ライトアップ",
+        letter: "D",
+        place: "さっぽろ雪まつり 大通会場11丁目",
+        mapDisp: { "雪ミク雪像（大通会場11丁目）": [43.058999, 141.340602] },
+        station: "地下鉄東西線「西11丁目駅」",
+        price: "無料",
+        theme: "sky",
+        from: "2027-02-04",
+        to: "2027-02-11",
+        start: "18:00",
+        end: "22:00",
+        range: true,
+        official: true,
+        note: "雪像は24時間見られます。ライトアップは18:00～22:00に定期的に行い、テーマソング「メタモルヒロイン」に合わせた演出があります。<br>天候により中止になる場合があります。グッズの販売はありません。長時間の撮影や場所の専有は控えるよう案内されています。",
+        links: [{ label: "公式ページ", url: "https://snowmiku.com/2027/event-sculpture.html" }],
+      },
+      {
         id: "chikaho",
         title: "グッズ販売・<wbr>展示・<wbr>マルシェ",
         shortTitle: "チ・カ・ホ",
-        letter: "D",
+        letter: "E",
         place: "チ・カ・ホ（札幌駅前通地下歩行空間）",
         mapDisp: {
           "チ・カ・ホ 北3条交差点広場（西）": [43.064278, 141.35084, -8],
@@ -212,7 +233,7 @@ window.TT_YEAR = {
         id: "hmv-popup",
         title: "HMV<wbr>ポップ<wbr>アップ",
         shortTitle: "HMV",
-        letter: "F",
+        letter: "G",
         place: "札幌ステラプレイス 4F（イースト）",
         // 道外の店舗はピンだけ立てる（会場カードに書かない）
         mapDisp: {
@@ -238,7 +259,7 @@ window.TT_YEAR = {
         id: "skytown",
         title: "雪ミク<wbr>スカイ<wbr>タウン",
         shortTitle: "スカイタウン",
-        letter: "G",
+        letter: "H",
         place: "新千歳空港",
         mapDisp: { "雪ミク スカイタウン": [42.787303, 141.680853] },
         floor: "国内線ターミナルビル4F（オアシス・パーク内）",
@@ -256,7 +277,7 @@ window.TT_YEAR = {
         // 正式名称は空白なし（「初音銀華祭2027」）。<wbr> は折り返してよい位置
         title: "初音<wbr>銀華祭<wbr>2027",
         shortTitle: "銀華祭",
-        letter: "H",
+        letter: "J",
         place: "北海道大学 クラーク会館講堂",
         mapDisp: { "北海道大学 クラーク会館": [43.06962, 141.34344, -10] },
         address: "北海道札幌市北区北8条西7丁目",
@@ -287,7 +308,7 @@ window.TT_YEAR = {
         // 語の間は \u00A0（改行しない空白）でつなぎ、改行は「2027」と「「」の間（<wbr>）だけにする
         title: "SNOW\u00A0MIKU\u00A0Chronicle\u00A02027<wbr>「TO\u00A0THE\u00A0STARRY\u00A0SNOWY\u00A0TOWN」",
         shortTitle: "スノクロ",
-        letter: "J",
+        letter: "K",
         place: "苫小牧市文化交流センター アイビー・プラザ",
         mapDisp: { "苫小牧市文化交流センター アイビー・プラザ": [42.6303489, 141.5946636] },
         address: "北海道苫小牧市本町1丁目6番1号",
@@ -308,7 +329,7 @@ window.TT_YEAR = {
       {
         title: "雪ミク<wbr>電車",
         shortTitle: "雪ミク電車",
-        letter: "E",
+        letter: "F",
         place: "札幌市電",
         floor: "全線",
         station: "市電各停留場",
@@ -399,8 +420,8 @@ window.TT_YEAR = {
     pins: [
       { at: [405, 296], label: ["Zepp", "Sapporo"] }, // 南9条西4丁目＝山鼻9条〜中島公園の線上、中島公園駅のすぐ西
       { at: [350, 110], label: ["SYNC", "north"], theme: "orange" }, // 南2条西5丁目＝狸小路の停留場のすぐ左
-      // 2026年の雪ミク雪像の場所（さっぽろ雪まつり 大通会場 11丁目）。27年の場所は公式の発表待ち
-      { at: [163, 2], label: ["26年に雪ミク雪像があった場所", "（大通会場11丁目）"], theme: "teal", beside: true },
+      // 雪ミク雪像（さっぽろ雪まつり 大通会場 11丁目）
+      { at: [163, 2], label: ["雪ミク雪像", "（大通会場11丁目）"], theme: "sky", beside: true },
     ],
   },
 
