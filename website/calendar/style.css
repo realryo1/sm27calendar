@@ -721,7 +721,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .ev__edge {
   display: block;
   width: fit-content;
-  margin: 0 auto 4px;
+  margin: 0 0 4px; /* 横の中央寄せは .ev__inner の align-items に任せる（auto だと、枠より広いときに右へはみ出す） */
   padding: 1px 8px;
   border-radius: 999px;
   font-size: round(clamp(.68rem, 7cqw, 1.1rem), 1px);
