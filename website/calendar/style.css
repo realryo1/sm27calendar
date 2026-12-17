@@ -812,6 +812,14 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 .ev--allday .ev__time { font-family: var(--font-base); font-weight: 700; background: var(--c-deep); }
 
+/* 同じ列で時間が重なるとき、前面に出す予定（data.js の front） */
+/* どの予定も z-index を持たせて中身（ev__inner の z-index: 1）を予定の中に閉じ込め、後ろの予定の文字が前の予定の上に出ないようにする */
+.ev { z-index: 0; }
+.ev--front { z-index: 1; }
+/* 後ろの予定も、ホバー中（キーボードの選択中）だけは前面に出す。重なり順は列の中だけで決め、時刻軸（2）の前には出さない（isolation） */
+.ev:is(:hover, :focus-visible) { z-index: 2; }
+.tt-col { isolation: isolate; }
+
 @media (max-width: 640px) {
   .ev { left: 3px; right: 3px; }
   .ev__time,

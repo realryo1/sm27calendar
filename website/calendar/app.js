@@ -147,7 +147,9 @@
   // 列見出しの名前（shortTitle）の幅の目安（全角=1、半角=0.6）。狭い見出しで改行せず収まる文字サイズを CSS で出すのに使う
   // 文字だけ（<wbr> などのタグを除く。幅の目安と読み上げの名前に使う）
   const plain = (s) => s.replace(/<[^>]*>/g, "");
-  const nameWidth = (v) => [...plain(v.shortTitle)].reduce((w, c) => w + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0).toFixed(1);
+  // 列見出しの名前（中身の違う予定をまとめた列は colTitle）
+  const colName = (v) => plain(v.colTitle ?? v.shortTitle);
+  const nameWidth = (v) => [...colName(v)].reduce((w, c) => w + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0).toFixed(1);
 
   // 仮の時刻は取り消し線で示す（tentative: true＝すべて仮、"end"＝終演のみ仮）
   // 表示する時刻は先頭の0を省く（07:00 → 7:00）。データは "HH:MM" のまま
@@ -200,7 +202,7 @@
     const visCount = shown.filter((v) => !off(v)).length;
     // 並べ替え中、見出しの真下にくっつけて出す表示・非表示のボタン（列ごとに1つ。見出しと一緒に貼り付く）
     const visBtn = (v) => `<button type="button" class="tt-vis" data-vis="${v.letter}" aria-pressed="${!off(v)}" ${!off(v) && visCount <= 1 ? "disabled" : ""}><span>${off(v) ? "表示<wbr>する" : "非表示<wbr>にする"}</span></button>
-      <span class="tt-move"><button type="button" data-move="${v.letter}:-1" aria-label="${esc(plain(v.shortTitle))}を左へ" ${shown[0] === v ? "disabled" : ""}>← 左</button><button type="button" data-move="${v.letter}:1" aria-label="${esc(plain(v.shortTitle))}を右へ" ${shown.at(-1) === v ? "disabled" : ""}>右 →</button></span>`;
+      <span class="tt-move"><button type="button" data-move="${v.letter}:-1" aria-label="${esc(colName(v))}を左へ" ${shown[0] === v ? "disabled" : ""}>← 左</button><button type="button" data-move="${v.letter}:1" aria-label="${esc(colName(v))}を右へ" ${shown.at(-1) === v ? "disabled" : ""}>右 →</button></span>`;
     $tt.classList.toggle("is-sorting", sorting);
     const hours = [];
     for (let h = range.start; h <= range.end; h++) hours.push(h);
@@ -217,7 +219,7 @@
       .map(
         (v) => `<div class="tt-head-cell${off(v) ? " is-off" : ""}" data-l="${v.letter}"><div class="tt-head theme-${v.theme}">
           <span class="tt-head__letter">${v.letter}</span>
-          <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.place)}">${esc(plain(v.shortTitle))}</span>
+          <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.place)}">${esc(colName(v))}</span>
           <span class="tt-head__kind tt-head__kind--${v.official ? "official" : "fan"}"><span class="tt-head__kind-text">${v.official ? B.official : B.fan}</span></span>
         </div>${sorting ? visBtn(v) : ""}</div>`
       )
@@ -389,7 +391,7 @@
         </div>`
       )
       .join("");
-    return `${waitPart}${marks}<button class="ev${e.official ? "" : " ev--fan"}${e.tentative === "end" ? " ev--tentative-end" : e.tentative ? " ev--tentative" : ""}" data-ev="${e.id}"
+    return `${waitPart}${marks}<button class="ev${e.official ? "" : " ev--fan"}${e.tentative === "end" ? " ev--tentative-end" : e.tentative ? " ev--tentative" : ""}${e.front ? " ev--front" : ""}${e.blockTheme ? ` theme-${e.blockTheme}` : ""}" data-ev="${e.id}"
         style="top:${pos(top)};height:${span(top, end)}">
       ${openPart}
       <span class="ev__inner">
@@ -443,8 +445,10 @@
         const commonTitle = multi && groups.every((g) => g.e.title === groups[0].e.title) ? groups[0].e.title : "";
         const dayText = (g) => daysText(g.days);
         // 見出しはイベント名（公演ごとに違うときは最初の予定の名前）にして、場所（place）を小さく添える
-        const cardTitle = (commonTitle || groups[0].e.title).replace(/\n/g, " ");
+        const cardTitle = (v.cardTitle || commonTitle || groups[0].e.title).replace(/\n/g, " ");
         const commonDays = multi && groups.every((g) => dayText(g) === dayText(groups[0])) ? dayText(groups[0]) : "";
+        // 会期（period）が全公演で同じなら、日付の並びの代わりに会期をカードに1回だけ出し、各枠には出さない
+        const commonPeriod = multi && groups.every((g) => g.e.period && g.e.period === groups[0].e.period) ? groups[0].e.period : "";
         // 値段は「最寄り」の下に並べる。複数公演のカードでは、全公演で同じときだけカードに出す
         const commonPrice = multi && groups.every((g) => JSON.stringify(g.e.price) === JSON.stringify(groups[0].e.price)) ? groups[0].e.price : undefined;
         // note も全公演で同じならカードに1回だけ出し、各枠には出さない
@@ -456,8 +460,8 @@
           ? renderLiveHead(groups)
           : single
           ? renderVenueEventBody(single.e, single.days, place + priceRows, { simple: true })
-          : `${commonDays ? `<p class="vc-days">${commonDays}</p>` : ""}<dl class="venue-card__info">${place}${priceRows}</dl>${noteBlocks(commonNote)}
-            <ul class="vc-events">${groups.map(({ ids, days: ds, e }) => renderVenueEvent(e, ids, ds, { simple: true, commonTitle, commonDays, hideNote: !!commonNote, hideLinks: commonLinks.length > 0 })).join("")}</ul>${commonLinks.length ? linkButtons(commonLinks) : ""}`;
+          : `${commonPeriod ? `<p class="vc-live__period">${br(commonPeriod)}</p>` : commonDays ? `<p class="vc-days">${commonDays}</p>` : ""}<dl class="venue-card__info">${place}${priceRows}</dl>${noteBlocks(commonNote)}
+            <ul class="vc-events">${groups.map(({ ids, days: ds, e }) => renderVenueEvent(e, ids, ds, { simple: true, commonTitle, commonDays, commonPeriod, hideNote: !!commonNote, hideLinks: commonLinks.length > 0 })).join("")}</ul>${commonLinks.length ? linkButtons(commonLinks) : ""}`;
         const flatIds = single ? single.ids : live ? groups.flatMap((g) => g.ids) : null;
         return `${fanTitle}<article class="venue-card theme-${v.theme}${v.official ? "" : " venue-card--fan"}${live ? " venue-card--wide venue-card--live" : ""}${single ? " venue-card--single" : ""}" id="venue-${v.letter}"${
           flatIds ? ` data-ids="${flatIds.join(" ")}"` : ""
@@ -543,7 +547,7 @@
         </details>`
       : "";
     // period（カレンダーの日付の外まで続く会期）があれば、日付の並びの代わりに市電と同じ形で出す
-    const head = e.period
+    const head = e.period && !opts.commonPeriod
       ? `<p class="vc-live__period">${br(e.period)}</p>`
       : opts.simple
       ? opts.commonDays
