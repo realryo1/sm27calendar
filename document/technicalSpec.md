@@ -52,7 +52,7 @@
 - **時間軸と拡大縮小**：表示時間帯は`data.js`の`range`（6〜23時）。縦ピンチ（時間方向：28〜220px/時、偶数px丸め）と横ピンチ（会場列幅：75〜420px）に対応。PCでは`Ctrl+ホイール`で縦、`Ctrl+Shift+ホイール`で横を拡大縮小する。タッチのピンチ中は`--hour`・`--colmin`やスクロール位置を変えず表全体（`.tt.is-pinching`）を`transform`（`translate3d`・`scale`）でGPU合成し、日付帯・会場見出し・時刻軸・カード内文字は逆変換で位置と縦横比を保ち、指を離したときに正確なレイアウトとスクロールへ確定する。縮小時は`fitEvents`で予定カードの中身を「バッジ→サブタイトル→時刻→OPEN文字→`shortTitle`」の順に段階的に省略し、境界でのちらつきを防ぐため復帰時に`SLACK = 10px`の余裕を設ける。
 - **並べ替えモード**：右上の「並べ替え」ボタンで各会場列の左右移動・表示／非表示を切り替えられる（最低1列は残す）。設定は`localStorage`の`sm27-venue-pref`に保存し、更新ボタン実行時も維持する。
 - **予定詳細・現在時刻**：時間割の予定タップで対応する会場カードへスクロールして強調表示（`.is-flash`）。開催期間中は現在時刻ライン（`.tt-now`）を1分ごとに更新する。URLハッシュ`#YYYY-MM-DD`で該当日に初期移動し、開催当日は現在時刻付近、それ以外（開催前など）は`data.js`の`defaultDay`（`2027-02-06`）を初期表示する。
-- **起動時の最新確認**（枠の`refresh.js`）：オンラインかつ同一セッション初回（`sessionStorage`の`sm27-update-checked`）のみ`assets/js/config.js`を`cache: "no-cache"`で取得し、`updatedAt`が変わっていれば自動でリロードする。
+- **起動時の最新確認**（枠の`refresh.js`）：オンラインかつ同一セッション初回（`sessionStorage`の`sm27-update-checked`）のみ`assets/js/config.js`を`cache: "no-cache"`で取得し、`updatedAt`が変わっていれば（「更新があります！」ダイアログ表示中・更新処理中でない場合）、全ファイル・版変更画像・Service Worker更新（`SM27_SYNC_CACHE`）を揃えてから自動でリロードする。
 
 ### 2.2 雪ミク電車の在線予測（`assets/js/train.js`・`assets/2027/data.js`・`calendar/train-view.js`）
 
@@ -196,7 +196,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 |キャッシュ名|対象|方針|バージョン更新・更新ボタン時|
 |---|---|---|---|
-|`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除（installは旧版の取得から3分以内の応答を写して使う。旧版がない初回のinstallは`force-cache`でHTTPキャッシュから写し、古い応答は開いたときに3分のルールで取り直す）。更新ボタンの取得で最新に置き換わる|
+|`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存（`cache.put`完了を待つ）。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除（installは旧版の取得から3分以内の応答を写して使い、それ以外は`no-cache`で取得する。旧版がない初回のinstallは`force-cache`でHTTPキャッシュから写し、古い応答は開いたときに3分のルールで取り直す）。更新ボタンの取得で最新に置き換わる|
 |`sm27-img`|画像（`PRECACHE_IMAGES`の`{ パス: 版 }`）。URLに`?v=版`を付けた鍵で保存|版が変わらない限り再取得しない。取得は条件付き（`no-cache`）で、初回表示で読んだ画像は304で済ませる。画像を差し替えたら該当行の版を上げる|残す（更新ボタンでは版が変わった画像のみ再取得）|
 |`sm27-fonts`|Google Fonts（見出し用`Dela Gothic One`のみ。本文は端末フォント）|キャッシュ優先|残す|
 |`sm27-lib`|cdnjsライブラリ（`qrcode-generator`・`html2canvas`・`maplibre-gl`）|URLに版が含まれるためキャッシュにあれば再取得しない（CORS応答のみ保存）|残す|
@@ -212,13 +212,13 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 1. 最新の`precache.js`を`cache: "no-cache"`で取得・評価し、最新のコード一覧と画像版一覧を得る。
 2. コード一覧（フォルダURLはクエリを外して条件付き304取得に寄せる）と、版が変わった画像のみをネットワークから取得し、進捗を吹き出しに表示する。1件でも失敗したら何も消さず中断する（オフライン時に真っ白にならないようにするため）。
-3. すべて成功したら、Service Workerの`update()`でsw.jsを確かめ、新しい版に替わる（activated）のを待つ。2の取得はService Workerを通って`sm27-{VERSION}`を最新にしているので、キャッシュは消さない（消すと読み込み直しと再登録で同じファイルを取り直す）。Service Workerがページを制御していないときだけ、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
+3. すべて成功したら、Service Workerの`update()`でsw.jsを確かめ、新しい版に替わる（activated）のを待つ。2の取得はService Workerを通って`sm27-{VERSION}`を最新にしているので、キャッシュは消さない（消すと読み込み直しと再登録で同じファイルを取り直す）。途中でService Workerが新しい版に切り替わった場合のみ、新しいキャッシュに旧版の3分以内の応答が残らないようコード一覧をもう一度条件付き取得（`no-cache`）する。Service Workerがページを制御していないときだけ、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
 4. `localStorage`の`sm27-install-dismissed`・`sm27-board-w`・`sm27-goods-wish-w`をリセットする（`sm27-venue-pref`やほしいものリストは保持）。`config.js`の`updatedAt`が変わっていたときのみ`sm27-reinstall-dismissed`もリセットする。
 5. `sessionStorage`に`sm27-refreshed`を残してリロードし、再読み込み後に「更新に成功しました！」を表示する（カレンダーの`ready`を待って送る）。カレンダーの描画完了前は`html:not(.is-ready) .main`で空枠を隠す。
 
 ### 6.3 インストール案内とgithub.ioからの引っ越し（`pwa.js`・`tools/sw-pages.js`）
 
-- **新しい内容の知らせ**：`sw.js`が裏で取り直した同じオリジンのファイルが保存済みと違っていたら（ETagが同じなら同じとみなし、それ以外は中身を比べる）、取り直しがすべて終わったところで枠のページに`sm27-updated`を送る。途中で送ると、読み込み直したときに古いファイルが混ざるため。`pwa.js`はこれを受けたときと、`VERSION`が上がって新しいService Workerに替わったとき（`controllerchange`。初めての登録と、更新ボタンの途中（`SM27_REFRESHING`）は除く）に、引っ越し案内と同じ形のダイアログ（`.migrate--update`）で「更新があります！」と但し書き（何度か出るかもしれない）と大きな「更新する」を出す（閉じるボタン・自動で消えるタイマーはない。開いている間に1回だけ。スタンドアロンでも出す）。キャッシュはもう新しいので、押したら読み込み直すだけ。インストール案内が出ていれば隠し、出ている間はインストール案内を出さない。github.io・パッケージ版では出さない。
+- **新しい内容の知らせ**：`sw.js`が裏で取り直した同じオリジンのファイルが保存済みと違っていたら（ETagが同じなら同じとみなし、それ以外は中身を比べる）、取り直しがすべて終わったところで枠のページに`sm27-updated`を送る。途中で送ると、読み込み直したときに古いファイルが混ざるため。`pwa.js`はこれを受けたときと、`VERSION`が上がって新しいService Workerに替わったとき（`controllerchange`。初めての登録と、更新ボタン・起動時更新の途中（`SM27_REFRESHING`）は除く）に、引っ越し案内と同じ形のダイアログ（`.migrate--update`）で「更新があります！」と大きな「更新する」を出す（閉じるボタン・自動で消えるタイマーはない。開いている間に1回だけ。スタンドアロンでも出す）。押すと「更新中…」表示になり、`refresh.js`の`SM27_SYNC_CACHE`で未取得の先読みページ（`map/`・`goods/`）や版変更画像、新しいService Workerの切り替えまで（`no-cache`の304中心で）すべて揃えてから読み込み直すことで、1回で完了するようにしている（`localStorage`のリセットは行わず、オフライン等で失敗した場合はそのまま読み込み直す）。インストール案内が出ていれば隠し、出ている間はインストール案内を出さない。github.io・パッケージ版では出さない。
 - **インストール案内**：スタンドアロン／フルスクリーン表示でなく未閉じ（`sm27-install-dismissed`）の場合、Chrome/Edge/Androidでは`beforeinstallprompt`、iOSでは共有メニュー手順の案内を表示する（10秒タイマーで自動フェードアウト）。
 - **iOSホーム画面アプリの入れ直し案内**：`navigator.standalone === true`かつ縦向きで、`load`後に実要素で測った`--safe-t`が`0px`の端末（旧`status-bar-style="default"`のまま入れている端末）にのみ、`.migrate--reinstall`形式の入れ直し推奨ダイアログ（左に説明・QR・リンクコピー、右に`assets/2027/img/irenaoshi.webp`）を表示する。×で閉じると`sm27-reinstall-dismissed`に`"1"`を保存し、更新ボタン（`refresh.js`）で版（`updatedAt`）が変わったときのみリセットして再表示する。ほしいものリストに品がある場合は共有リンクのQRコードも併せて表示する。
 - **github.ioの扱い**：`SM27_SITE === "pages"`では`pwa.js`がService Workerを解除し`sm27-`キャッシュを削除する（前の版のService Workerがページを制御しているときは、解除せず`update()`で解除用の`sw-pages.js`に替え、削除・解除・読み込み直しを任せる。先に解除すると、閉じるまで前の版が制御したまま残り、キャッシュを作り直すため）。また`assets/js/config.js`の`migrate.enabled`が`true`なら、開くたびに新ドメインのURLコピー付き引っ越し案内を表示する（Android WebAPKでは外部リンクがアプリ内Custom Tabで開くためコピー方式を採用）。デプロイ時に差し替える`tools/sw-pages.js`は、旧版PWA導入済み端末の`sm27-`キャッシュ削除・登録解除・ページ再読み込みのみを行う。

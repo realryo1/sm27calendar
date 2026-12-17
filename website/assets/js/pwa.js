@@ -103,8 +103,9 @@
   }
 
   // 新しい内容の知らせ：sw.js が裏で取り直したファイルが変わっていたとき（sm27-updated）と、新しい版の Service Worker に替わったとき
-  // （初めての登録で替わったときは出さない。更新ボタンの途中（refresh.js の SM27_REFRESHING）も、すぐ読み込み直すので出さない）。
-  // キャッシュはもう新しいので、更新ボタンのように取り直さず、読み込み直すだけ。画面を暗くして真ん中に出し、閉じられない（古い内容のまま使わせない）
+  // （初めての登録で替わったときは出さない。更新ボタンや起動時更新の途中（refresh.js の SM27_REFRESHING）も、すぐ読み込み直すので出さない）。
+  // 押されたときに、まだ取り直していない先読みページ（map/・goods/）や新しい Service Worker の切り替えまですべて揃えてから読み込み直す（1回で終えるため）。
+  // 画面を暗くして真ん中に出し、閉じられない（古い内容のまま使わせない）
   const sw = navigator.serviceWorker;
   if (sw) {
     let told = false;
@@ -120,11 +121,19 @@
       $m.setAttribute("aria-labelledby", "updateTitle");
       $m.innerHTML = `<div class="migrate__card">
           <p class="migrate__title" id="updateTitle">更新があります！</p>
-          <p class="migrate__note">何度か更新ボタンが出るかもしれません</p>
           <button type="button" class="migrate__btn">更新する</button>
         </div>`;
       const $btn = $m.querySelector("button");
-      $btn.addEventListener("click", () => location.reload());
+      $btn.addEventListener("click", async () => {
+        if ($btn.disabled) return;
+        $btn.disabled = true;
+        $btn.textContent = "更新中…";
+        window.SM27_REFRESHING = true;
+        try {
+          if (navigator.onLine) await window.SM27_SYNC_CACHE?.();
+        } catch {}
+        location.reload();
+      });
       document.body.append($m);
       $btn.focus();
     };

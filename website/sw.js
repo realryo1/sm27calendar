@@ -1,7 +1,7 @@
 // オフライン閲覧用の Service Worker（新しいドメインと手元だけ。github.io では解除用の tools/sw-pages.js に差し替える）
 // 初回に全ファイルを保存し、以降はキャッシュから即表示しつつ裏で最新に更新する（stale-while-revalidate）。
 // ファイルを追加・削除したときは precache.js を更新し、VERSION を上げる。
-const VERSION = "v115";
+const VERSION = "v116";
 const CACHE = `sm27-${VERSION}`;
 importScripts("precache.js"); // self.PRECACHE（保存するファイルの一覧）・self.PRECACHE_IMAGES（画像）
 const PRECACHE = self.PRECACHE;
@@ -113,7 +113,7 @@ async function settle() {
 async function precache() {
   const cache = await caches.open(CACHE);
   const olds = await Promise.all((await caches.keys()).filter((k) => /^sm27-v\d+$/.test(k) && k !== CACHE).map((k) => caches.open(k)));
-  const init = olds.length ? {} : { cache: "force-cache" };
+  const init = olds.length ? { cache: "no-cache" } : { cache: "force-cache" };
   await Promise.all(
     PRECACHE.map(async (p) => {
       const url = new URL(p, self.registration.scope).href;
@@ -218,7 +218,7 @@ self.addEventListener("fetch", (event) => {
       if (sameOrigin && (req.cache === "no-cache" || req.cache === "reload")) {
         try {
           const res = await fetch(req);
-          if (res.ok) cache.put(plain, res.clone());
+          if (res.ok) await cache.put(plain, res.clone());
           return res;
         } catch (err) {
           // ページ自体の再読み込み（Ctrl+R は no-cache の navigate）はオフラインなら保存済みを返す。
@@ -240,7 +240,7 @@ self.addEventListener("fetch", (event) => {
       revalidating++;
       const network = fetch(req)
         .then(async (res) => {
-          if (res && (res.ok || res.type === "opaque")) cache.put(key, res.clone());
+          if (res && (res.ok || res.type === "opaque")) await cache.put(key, res.clone());
           if (old && res?.ok && (await differs(old, res.clone()))) changed = true;
           return res;
         })
