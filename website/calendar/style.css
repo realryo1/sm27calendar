@@ -731,10 +731,14 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 }
 .ev__edge--first { color: #4a2a00; background: #ffe45c; box-shadow: 0 0 0 2px #fff; }
 .ev__edge--last { color: #b3142e; background: #fff; border: 2px solid #b3142e; }
+.ev__edge--cinema { color: var(--c-dark); background: #fff; border: 2px solid var(--c-dark); }
 /* 予定の高さに収まらないときは app.js の fitEvents が付けるクラスで、バッジ→サブタイトル→時刻の順に隠す（最後はタイトルのみ） */
 .ev--nobadge .ev__badges,
 .ev--nosub .ev__sub,
 .ev--notime .ev__time { display: none; }
+/* 時刻もバッジも隠れたとき、上に初日・最終日・映画館のバッジがあれば、空になった行ごと消してバッジとタイトルの間を詰める
+   （バッジが無い予定では、空の行がタイトルを上端から離す役なので残す） */
+.ev--notime.ev--nobadge .ev__edge + .ev__meta { display: none; }
 /* タイトルも収まらないときは短いタイトル（data.js の shortTitle）に差し替える。非公式のラベルは消さない */
 .ev__title-min,
 .ev--mintitle .ev__title-full { display: none; }
@@ -940,6 +944,8 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   line-height: 1.4;
 }
 .badge--tentative { color: #5c5c66; background: #f0f0f3; border: 1px dashed #8b8b96; }
+/* 映画館（ライブビューイングの会場カードの見出し）：会場の色の枠 */
+.badge--cinema { color: var(--c-dark); background: var(--col-paper); border: 1.5px solid var(--c); font-size: .68rem; line-height: 1.4; }
 
 .legend {
   display: flex;

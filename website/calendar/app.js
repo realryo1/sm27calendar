@@ -32,6 +32,8 @@
   const dayIndex = (id) => days.findIndex((d) => d.id === id);
   // 会場は各イベントの会場フィールドから重複を除いて集め、letter 順に並べる
   const venues = [...new Map(events.map((e) => [e.letter, e])).values()].sort((x, y) => x.letter.localeCompare(y.letter));
+  // カレンダーの列にする会場（cardOnly の予定は会場カードだけに出す）
+  const boardAll = venues.filter((v) => !v.cardOnly);
 
   // カレンダーの列の並びと表示・非表示（並べ替えボタンで変える。この端末に覚える）。下の会場カードは変えない
   const PREF_KEY = "sm27-venue-pref";
@@ -52,9 +54,9 @@
   };
   // 覚えた並び（なくなった会場は捨て、新しい会場は末尾に足す）
   const orderedVenues = () => {
-    const by = new Map(venues.map((v) => [v.letter, v]));
+    const by = new Map(boardAll.map((v) => [v.letter, v]));
     const first = pref.order.filter((l) => by.has(l));
-    return [...new Set([...first, ...venues.map((v) => v.letter)])].map((l) => by.get(l));
+    return [...new Set([...first, ...boardAll.map((v) => v.letter)])].map((l) => by.get(l));
   };
   const boardVenues = () => orderedVenues().filter((v) => !pref.hidden.includes(v.letter));
 
@@ -139,9 +141,13 @@
   const badges = (ev) =>
     (ev.official ? "" : badge("fan", B.fan)) +
     (ev.tentative === true ? badge("tentative", B.tentative) : "");
+  // 映画館：その日に、この予定を指す（with）映画館の予定（cinema。ライブビューイング）があるか
+  const hasCinema = (ev, dayId) => events.some((x) => x.cinema && x.with === ev.id && x.days.includes(dayId));
 
   // 列見出しの名前（shortTitle）の幅の目安（全角=1、半角=0.6）。狭い見出しで改行せず収まる文字サイズを CSS で出すのに使う
-  const nameWidth = (v) => [...v.shortTitle].reduce((w, c) => w + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0).toFixed(1);
+  // 文字だけ（<wbr> などのタグを除く。幅の目安と読み上げの名前に使う）
+  const plain = (s) => s.replace(/<[^>]*>/g, "");
+  const nameWidth = (v) => [...plain(v.shortTitle)].reduce((w, c) => w + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0).toFixed(1);
 
   // 仮の時刻は取り消し線で示す（tentative: true＝すべて仮、"end"＝終演のみ仮）
   // 表示する時刻は先頭の0を省く（07:00 → 7:00）。データは "HH:MM" のまま
@@ -194,7 +200,7 @@
     const visCount = shown.filter((v) => !off(v)).length;
     // 並べ替え中、見出しの真下にくっつけて出す表示・非表示のボタン（列ごとに1つ。見出しと一緒に貼り付く）
     const visBtn = (v) => `<button type="button" class="tt-vis" data-vis="${v.letter}" aria-pressed="${!off(v)}" ${!off(v) && visCount <= 1 ? "disabled" : ""}><span>${off(v) ? "表示<wbr>する" : "非表示<wbr>にする"}</span></button>
-      <span class="tt-move"><button type="button" data-move="${v.letter}:-1" aria-label="${esc(v.shortTitle)}を左へ" ${shown[0] === v ? "disabled" : ""}>← 左</button><button type="button" data-move="${v.letter}:1" aria-label="${esc(v.shortTitle)}を右へ" ${shown.at(-1) === v ? "disabled" : ""}>右 →</button></span>`;
+      <span class="tt-move"><button type="button" data-move="${v.letter}:-1" aria-label="${esc(plain(v.shortTitle))}を左へ" ${shown[0] === v ? "disabled" : ""}>← 左</button><button type="button" data-move="${v.letter}:1" aria-label="${esc(plain(v.shortTitle))}を右へ" ${shown.at(-1) === v ? "disabled" : ""}>右 →</button></span>`;
     $tt.classList.toggle("is-sorting", sorting);
     const hours = [];
     for (let h = range.start; h <= range.end; h++) hours.push(h);
@@ -211,7 +217,7 @@
       .map(
         (v) => `<div class="tt-head-cell${off(v) ? " is-off" : ""}" data-l="${v.letter}"><div class="tt-head theme-${v.theme}">
           <span class="tt-head__letter">${v.letter}</span>
-          <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.place)}">${br(v.shortTitle)}</span>
+          <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.place)}">${esc(plain(v.shortTitle))}</span>
           <span class="tt-head__kind tt-head__kind--${v.official ? "official" : "fan"}"><span class="tt-head__kind-text">${v.official ? B.official : B.fan}</span></span>
         </div>${sorting ? visBtn(v) : ""}</div>`
       )
@@ -344,11 +350,12 @@
   }
 
   function renderEvent(e, dayId) {
-    // 会期の初日・最終日の枠に出すバッジ。縮小しても消さないよう、ほかのバッジ（ev__badges）とは分ける
-    const edge = ["firstDay", "lastDay"]
-      .filter((k) => e[k] === dayId)
-      .map((k) => `<span class="ev__edge ev__edge--${k === "firstDay" ? "first" : "last"}">${B[k]}</span>`)
-      .join("");
+    // 会期の初日・最終日と映画館（ライブビューイングがある日）の枠に出すバッジ。縮小しても消さないよう、ほかのバッジ（ev__badges）とは分ける
+    const edge =
+      ["firstDay", "lastDay"]
+        .filter((k) => e[k] === dayId)
+        .map((k) => `<span class="ev__edge ev__edge--${k === "firstDay" ? "first" : "last"}">${B[k]}</span>`)
+        .join("") + (hasCinema(e, dayId) ? `<span class="ev__edge ev__edge--cinema">${B.cinema}</span>` : "");
     if (e.allDay) {
       return `<button class="ev ev--allday${e.official ? "" : " ev--fan"}" data-ev="${e.id}">
         <span class="ev__inner">
@@ -430,7 +437,7 @@
         // 場所の行は住所（address）・場所の名前（place）・建物の中の場所（floor）の順。無い項目は飛ばす
         const where = [v.address, v.place, v.floor].filter(Boolean).map(br).join("<br>");
         const place = `${where ? `<dt>${L.place}</dt><dd>${where}</dd>` : ""}
-            <dt>${L.station}</dt><dd>${br(v.station)}</dd>`;
+            ${v.station ? `<dt>${L.station}</dt><dd>${br(v.station)}</dd>` : ""}`;
         // 複数公演が並ぶカード：イベント名が共通なら見出しに出し、日付が共通なら見出しの下に1行で出す（各枠はシンプルに）
         const multi = !live && !single && groups.length > 1;
         const commonTitle = multi && groups.every((g) => g.e.title === groups[0].e.title) ? groups[0].e.title : "";
@@ -455,7 +462,7 @@
         return `${fanTitle}<article class="venue-card theme-${v.theme}${v.official ? "" : " venue-card--fan"}${live ? " venue-card--wide venue-card--live" : ""}${single ? " venue-card--single" : ""}" id="venue-${v.letter}"${
           flatIds ? ` data-ids="${flatIds.join(" ")}"` : ""
         }>
-          <h3 class="venue-card__name"><span class="venue-card__letter">${v.letter}</span>${v.official ? "" : `${badge("fan", B.fan)} `}${br(cardTitle)}<small class="venue-card__area">${br(v.place)}</small></h3>
+          <h3 class="venue-card__name"><span class="venue-card__letter">${v.letter}</span>${v.official ? "" : `${badge("fan", B.fan)} `}${v.cinema ? `${badge("cinema", B.cinema)} ` : ""}${br(cardTitle)}<small class="venue-card__area">${br(v.place)}</small></h3>
           ${list}
           ${
             live
@@ -510,8 +517,8 @@
     const times = [
       e.open && [L.open, fmtTime(e, "open")],
       [
-        e.open ? L.startWithOpen : L.startOnly,
-        e.allDay ? L.unannounced : opts.simple && e.showEnd ? fmtTime(e, "start") : opts.simple && e.tentative ? `${fmtTime(e, "start")} 〜` : `${fmtTime(e, "start")} – ${fmtTime(e, "end")}`,
+        e.startLabel ?? (e.open ? L.startWithOpen : L.startOnly),
+        e.allDay ? L.unannounced : (opts.simple && e.showEnd) || !e.end ? fmtTime(e, "start") : opts.simple && e.tentative ? `${fmtTime(e, "start")} 〜` : `${fmtTime(e, "start")} – ${fmtTime(e, "end")}`,
       ],
       // showEnd：終演を開演とは別の行で出す（仮の終演は斜線を使わず「（目安）」を付ける）
       opts.simple && e.showEnd && [L.endTime, e.tentative ? `${hm(e.end)}<span class="vc-time__note">（目安）</span>` : hm(e.end)],
