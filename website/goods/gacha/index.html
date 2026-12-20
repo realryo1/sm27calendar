@@ -26,13 +26,30 @@
   <main class="gacha">
     <h1 class="gacha__title">グッズガチャ</h1>
     <div class="packs">
-      <button class="pack" type="button" data-n="1">
+      <button class="pack" type="button" data-kind="1">
         <span class="pack__foil"></span>
         <span class="pack__name">単発</span>
       </button>
-      <button class="pack pack--ten" type="button" data-n="10">
+      <button class="pack pack--ten" type="button" data-kind="10">
         <span class="pack__foil"></span>
         <span class="pack__name">10連</span>
+      </button>
+      <div class="packcell">
+        <button class="pack pack--budget" type="button" data-kind="budget">
+          <span class="pack__foil"></span>
+          <span class="pack__name">予算</span>
+          <span class="pack__sub" id="budgetAmount"></span>
+        </button>
+        <div class="chips" role="radiogroup" aria-label="予算">
+          <button type="button" role="radio" data-budget="5000">5千</button>
+          <button type="button" role="radio" data-budget="10000">1万</button>
+          <button type="button" role="radio" data-budget="30000">3万</button>
+        </div>
+      </div>
+      <button class="pack pack--daily" type="button" data-kind="daily">
+        <span class="pack__foil"></span>
+        <span class="pack__name">デイリー</span>
+        <span class="pack__sub" id="dailyNote" hidden></span>
       </button>
     </div>
     <div class="opts">
@@ -66,6 +83,10 @@
       <div class="result__btns">
         <button type="button" id="again" class="btn btn--primary">もう1回</button>
         <button type="button" id="close" class="btn">閉じる</button>
+      </div>
+      <div class="result__share">
+        <a id="post" target="_blank" rel="noopener noreferrer">Xにポスト</a>
+        <button type="button" id="copy">リンクをコピー</button>
       </div>
     </div>
   </div>
