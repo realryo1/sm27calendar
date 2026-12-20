@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>グッズガチャ 画像の切り抜きエディタ</title>
+<!-- 手元専用。グッズの画像（公式サイトの画像を直接表示）の上で四角をドラッグし、data.js の img の1行を作る。
+     画像はリポジトリに保存しない（AGENTS.md）。別オリジンの画像は表示だけで、canvas には描かない。 -->
+<script src="../website/assets/2027/data.js"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 0; display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
+  aside { overflow: auto; border-right: 1px solid #8884; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+  main { overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li button { width: 100%; text-align: left; padding: 6px 8px; border: 0; background: none; cursor: pointer; border-radius: 6px; font: inherit; }
+  li button:hover { background: #8882; }
+  li button[aria-current="true"] { background: #39c5bb44; }
+  li small { opacity: .6; display: block; }
+  label { display: flex; gap: 6px; align-items: center; }
+  input[type="url"], input[type="text"] { flex: 1; min-width: 0; font: inherit; padding: 4px 6px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .stage { position: relative; align-self: flex-start; user-select: none; touch-action: none; cursor: crosshair; }
+  .stage img { display: block; max-width: min(100%, 900px); max-height: 75vh; }
+  .rect { position: absolute; border: 2px solid #39c5bb; background: #39c5bb22; box-shadow: 0 0 0 9999px #0006; pointer-events: none; }
+  pre { margin: 0; padding: 8px; background: #8882; border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
+  .preview { width: 160px; aspect-ratio: var(--ratio, 1); overflow: hidden; border-radius: 8px; background: #8883; position: relative; }
+  .preview img { position: absolute; max-width: none; }
+</style>
+</head>
+<body>
+<aside>
+  <strong>品</strong>
+  <ul id="items"></ul>
+</aside>
+<main>
+  <label>画像のURL <input id="url" type="url" placeholder="https://snowmiku.com/2027/images/..."></label>
+  <div class="bar">
+    <label>集合画像のキー <input id="key" type="text" placeholder="空なら個別画像（url）"></label>
+    <label>縦横比
+      <select id="ratio">
+        <option value="0">自由</option>
+        <option value="1" selected>1:1</option>
+        <option value="0.75">3:4</option>
+        <option value="0.7071">カード（1:√2）</option>
+      </select>
+    </label>
+    <button id="clear">切り抜きなし</button>
+  </div>
+  <div class="stage" id="stage"><img id="img" alt=""><div class="rect" id="rect" hidden></div></div>
+  <div class="bar"><span id="size"></span></div>
+  <div class="bar" style="align-items: flex-start">
+    <div class="preview" id="preview"><img id="pimg" alt=""></div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+      <pre id="out"></pre>
+      <pre id="src" hidden></pre>
+      <div class="bar"><button id="copy">品の img をコピー</button><button id="copySrc" hidden>imageSources の行をコピー</button></div>
+    </div>
+  </div>
+</main>
+<script>
+  const goods = window.TT_YEAR?.goods || {};
+  const sources = goods.imageSources || {};
+  const $ = (id) => document.getElementById(id);
+  const img = $("img"), rect = $("rect"), stage = $("stage");
+  let uv = null; // [u0, v0, u1, v1]
+
+  const round = (n) => Math.round(n * 1000) / 1000;
+
+  // 品の一覧（data.js の goods.items）
+  for (const it of goods.items || []) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.innerHTML = `${it.name}<small>${it.id}${it.img ? "" : "（画像なし）"}</small>`;
+    b.onclick = () => {
+      document.querySelectorAll("li button").forEach((x) => x.removeAttribute("aria-current"));
+      b.setAttribute("aria-current", "true");
+      const s = it.img?.src && sources[it.img.src];
+      $("key").value = it.img?.src || "";
+      $("url").value = s?.url || it.img?.url || "";
+      uv = it.img?.uv ? [...it.img.uv] : null;
+      load();
+    };
+    li.append(b);
+    $("items").append(li);
+  }
+
+  function load() {
+    img.src = $("url").value.trim();
+  }
+  $("url").onchange = () => { uv = null; load(); };
+  $("key").oninput = render;
+  $("ratio").onchange = render;
+  $("clear").onclick = () => { uv = null; render(); };
+  img.onload = render;
+
+  // ドラッグで四角を引く（縦横比を指定したら、その比で幅に合わせる）
+  let start = null;
+  const pos = (e) => {
+    const r = img.getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+  };
+  stage.onpointerdown = (e) => { if (!img.naturalWidth) return; start = pos(e); stage.setPointerCapture(e.pointerId); };
+  stage.onpointermove = (e) => {
+    if (!start) return;
+    let [u, v] = pos(e);
+    const ratio = +$("ratio").value; // 幅÷高さ（画素で）
+    if (ratio) {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const w = Math.abs(u - start[0]) * W;
+      const h = w / ratio;
+      v = start[1] + Math.sign(v - start[1] || 1) * h / H;
+      v = Math.min(1, Math.max(0, v));
+    }
+    uv = [Math.min(start[0], u), Math.min(start[1], v), Math.max(start[0], u), Math.max(start[1], v)].map(round);
+    render();
+  };
+  stage.onpointerup = () => { start = null; };
+
+  function render() {
+    const W = img.naturalWidth, H = img.naturalHeight;
+    $("size").textContent = W ? `元の寸法 ${W}×${H}px` : "";
+    rect.hidden = !uv;
+    if (uv) Object.assign(rect.style, {
+      left: uv[0] * 100 + "%", top: uv[1] * 100 + "%",
+      width: (uv[2] - uv[0]) * 100 + "%", height: (uv[3] - uv[1]) * 100 + "%",
+    });
+
+    // プレビュー（カードの縦横比の枠に、切り抜いた範囲を合わせる）
+    const ratio = +$("ratio").value || (uv && W ? ((uv[2] - uv[0]) * W) / ((uv[3] - uv[1]) * H) : 1);
+    const p = $("preview"), pimg = $("pimg");
+    p.style.setProperty("--ratio", ratio);
+    pimg.src = img.src;
+    const [u0, v0, u1, v1] = uv || [0, 0, 1, 1];
+    const pw = p.clientWidth;
+    const scale = pw / ((u1 - u0) * W || 1);
+    Object.assign(pimg.style, { width: W * scale + "px", height: H * scale + "px", left: -u0 * W * scale + "px", top: -v0 * H * scale + "px" });
+
+    // data.js の1行
+    const key = $("key").value.trim();
+    const parts = key ? [`src: ${JSON.stringify(key)}`] : [`url: ${JSON.stringify(img.src)}`];
+    if (uv) parts.push(`uv: [${uv.join(", ")}]`);
+    $("out").textContent = `img: { ${parts.join(", ")} }`;
+    $("src").hidden = $("copySrc").hidden = !key;
+    $("src").textContent = key ? `${JSON.stringify(key)}: { url: ${JSON.stringify(img.src)}, size: [${W}, ${H}] },` : "";
+  }
+
+  $("copy").onclick = () => navigator.clipboard.writeText($("out").textContent);
+  $("copySrc").onclick = () => navigator.clipboard.writeText($("src").textContent);
+</script>
+</body>
+</html>

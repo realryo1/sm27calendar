@@ -37,7 +37,7 @@
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`chika.js`・`tiles.js`・`offline.js`）|
 |`document/`|技術仕様（本ファイル）とタスクリスト（`sm27progress.md`）|
-|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
+|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、グッズガチャの画像の切り抜きエディタ（`gacha-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
 |`.github/workflows/deploy-pages.yml`|GitHub Pages・Vercelへのビルド加工および同時デプロイワークフロー|
 |`.vscode/launch.json`|VSCodeのF5デプロイ設定（単体・一括・確認のみ）|
 
@@ -165,7 +165,8 @@
 - **ファイル**：`website/assets/2027/data.js`（`window.TT_YEAR`の`map`・`goods`セクション。グッズ・マップとも直接読む）。前年の見本`data-2026fix.js`は`archive/goods/`に移し、公開しない（`?year=`による読み分けはやめた）。
 - **主要フィールド**（`goods`・`map`配下）：
   - 複数の売り場で売る品は、1件のまま書く：`booth`はブースの番号1つか配列で、`floor`と併記できる。一覧は`floor`の売り場と各ブースのカードに出し（♡は連動）、「すべて」の点数とほしいものリストでは1件。リストの売り場は`floor`を優先し、無ければ最初のブース
-  - `goods.items`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`（ブースの無い売り場。`"official"`＝公式物販、`"live"`＝ライブ物販、`"popup"`＝会場の外のポップアップ）・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）
+  - `goods.items`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`（ブースの無い売り場。`"official"`＝公式物販、`"live"`＝ライブ物販、`"popup"`＝会場の外のポップアップ）・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）・`img`（グッズガチャのカードの画像。画像ファイルは持たず、端末で公式サイトから取得する。個別画像は`{ url }`、集合画像は`{ src: goods.imageSources のキー, uv: [u0, v0, u1, v1] }`（元画像に対する0〜1の切り抜き）。個別画像でも切り抜くときは`uv`を併記できる。座標は`tools/gacha-editor.html`で作る）
+  - `goods.imageSources`：集合画像の一覧（キー→`{ url, size: [幅, 高さ] }`）。品の`img.src`が指す（`hmv-popup-goods`：HMVのポップアップのオリジナルグッズ3品）
   - `event`（予定の`id`）：売り場・ブース・物販の説明は、カレンダーの予定と同じことを書かずに予定を指す（`catalog.js`。指した予定が無ければ手元でコンソールに警告）。`map.spots`は先頭に日時・料金（`whenOf`。日付は3日以上続けば「初日〜最終日」、ほかは「・」、時間未発表の`allDay`は「時間未発表」）と「場所は（`spot`の`floor`、無ければ予定の`floor`）」の行を足し、予定の`links`を先に出す。`goods.booths`は`notes`の先頭に日時、`goods.live`は先頭に「会場：（`place`）（日付）」、`goods.popup`は予定の`links`を先に出し、`goods.notices`は`url`の代わりに予定の最初のリンク
   - 免責文：カレンダーは`event.disclaimer`の後ろに、非公式（`official: false`）の予定の`title`を並べる
   - `goods.places`・`goods.placeEvents`：売り場の名前（タグ）。書いた順がタグとカードの中の品の並び順。`placeEvents`（売り場→予定の`id`）で、売り場のタグをその予定の色（`theme`）にする
@@ -257,6 +258,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 ### 9.2 専用エディタ（`tools/`・手元専用）
 
 - **`tools/map-editor.html`**：会場マップのブース・売り場座標エディタ（Chrome/Edgeで直接またはLive Serverで開く）。ドラッグ移動・サイズ変更・複数選択・グリッド／要素吸着（Altで一時解除）・整列・等間隔・左右／上下反転（Shift+H / Shift+V。選んだものの外枠を軸に位置関係を保って鏡写しにし、壁の点と`labelY`も反転、名前の矢印を入れ替える）・グループ化（Ctrl+G / Ctrl+Shift+G、`floors.groups`に保存）・拡大時プレビューと警告チェック。売り場・ブースの追加・削除・複製（Ctrl+D・Delete）・重なり順の変更（最前面・最背面。Ctrl+Shift+] / [。壁・画像は最背面で売り場の下、最前面で売り場の上へ）、画像（`images`。パスを入れて足す・四隅の持ち手は縦横比を保つ・元の縦横比に戻す）、売り場の種類（`kind: "text"`は「文字だけ」で、枠も地も描かず、ブースの近さの警告にも数えない）・説明（`spot`）・名前・文字の大きさ・文字の色（`color`）・`labelY`、ブースの番号・そのブースだけの大きさ（チェックすると四隅と辺の持ち手で変えられる）・角度（反転すると逆向きになる）、壁（`lines`。足す・点の移動・ダブルクリックで点を足す・Alt+クリックで点を消す・太さ・閉じる・3点を通る円弧）、フロアの`id`・`label`・`sub`・`pending`・`bg`・`view`・`tile`、閉じた壁の`fill`も編集できる。Ctrl+Sで、開いているフロアの変えたところだけを書き戻す（変えた売り場はその1行を書き直し、ほかの行とコメントは残す。消した売り場の上のコメントは次の売り場へ付け替える。保存先ファイルはIndexedDBに記憶）。書き戻したあと読み直してエディタと同じか確かめ、違えば保存しない。フロアの追加・削除と`spots`・`booths`（一覧）の中身はデータファイルを直接編集。参照画像（公式の会場マップなど）を複数枚、マップの下に置ける。「位置を編集」（R）のあいだは画像だけを動かせ（ドラッグ・四隅で縦横比を保って拡大縮小・矢印）、画像ごとに表示・透過度・重なり順を変えられる。参照画像はデータに書かず、ブラウザのIndexedDBにデータとフロアの`id`ごとに保存する（開いたURLのオリジンごとに別。`file://`とLive Serverでは共有されない）。
+- **`tools/gacha-editor.html`**：グッズガチャのカードの画像の切り抜きエディタ（直接開く）。`data.js`を読み、左の品を選ぶとその画像を公式サイトから表示する。画像の上で四角をドラッグすると、`img`の1行（`url`または`src`と`uv`）と、集合画像なら`goods.imageSources`の1行（元の寸法付き）を作ってコピーできる。縦横比（自由・1:1・3:4・1:√2）で四角を絞れる。書き戻しはせず、出た行を`data.js`に貼る。別オリジンの画像はcanvasに描かず、表示だけで切り抜きを計算する。
 - **`tools/plateau-chika.py`**：PLATEAU札幌市（2020年度）の地下街モデルのGMLから、地下街の床を1つにした形をJSONで出す（`python -P tools/plateau-chika.py <gml> > plateau.json`、出力を`website/map/chika.js`の`plateau`に貼る）。shapelyが要る（`pip install --user shapely`。`-I`ではユーザーのパッケージが読まれないので`-P`）。CityGMLのZIPは2.7GBあるが、使うのは中のGML（24MB）1つだけ。元データはリポジトリに入れない。
 - **`tools/chika-editor.html`**：周辺の地図の地下街（`website/map/chika.js`）をMapLibre上で編集・書き戻すエディタ。OSMの通路の線・モールの面と、PLATEAUの面の外周・穴の頂点を動かす・足す・消す、新しい通路・面を描く、通路を延ばす、線を閉じる（終点に始点を足した輪の通路。始点を動かす・消すと終点もついてくる）、線を閉じて面にする（通路を`areas`に移す）、選んだものを削除（Deleteキーは押した頂点、なければ選んだもの）、PLATEAU・OSMの表示の切り替え。面は中では輪を閉じずに持ち、保存で閉じる（何も直さずに保存すると元と同じ中身になる）。`plateau-chika.py`でPLATEAUの面を作り直すと、エディタで直した`plateau`は上書きされる。保存後は`sw.js`の`VERSION`を上げる。
 - **`tools/rail-editor.html`**：周辺の地図の路線図（`website/map/rail.js`）をMapLibre上で編集・書き戻すエディタ。保存後は`sw.js`の`VERSION`を上げる。
@@ -321,7 +323,7 @@ zipを展開して`index.html`をダブルクリック（`file://`）するだ�
 
 ### 10.1 制作・データ作成時の注意
 
-- **著作権・引用**：`official/`はコミット禁止。公式の文章は書き写さず、事実とカラーパレットのみ使用する。公式画像はイラストを使わず、文字・図柄中心のものや一部分・引用の範囲に留め出典を示す。
+- **著作権・引用**：`official/`はコミット禁止。公式の文章は書き写さず、事実とカラーパレットのみ使用する。公式画像は原則リポジトリに保管せず、端末で公式サイトから取得して表示する（その都度の取得とキャッシュは可）。例外として、事実と情報が主体の画像は保管する（`assets/2027/img/`の早朝待機の案内図`souchou.webp`、雪ミク電車の運行ダイヤ`yukimiku_h.webp`・`yukimiku_y.webp`、ウイングベイ2Fの床`wingbay2F.svg`）。出典を示す。
 - **ライセンス**：リポジトリはMIT（`LICENSE`）。他者の画像はMITの対象外で、`LICENSE`の末尾に一覧する。他者の画像を足したり消したりしたら、その一覧も直す。
 - **グッズデータ整理**：1つのグッズは1行・1ブースにのみ入れ、公式グッズ一覧を正として企業のお品書きは`src`に追加する。品名・価格が不明な紹介品のみ`more`へ書く。26年と27年のデータは混ぜない。`floors.areas`の並びを変えたら`groups`の`"a"`番号も直す。チ・カ・ホ広場マップの面積・使用料は入れない。
 - **表記補正例**：2026年データで公式一覧に「ぬいくるみバッジ」とあったものは、ブース紹介・商品名に合わせて「ぬいぐるみバッジ」に統一している。

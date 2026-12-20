@@ -632,23 +632,27 @@ window.TT_YEAR = {
         links: [{ label: "エンタGOで購入 ※12月5日(土)12時から", url: "https://enta-go.com/shop/event/SM2027" }],
       },
     ],
+    // 集合画像（グッズガチャのカードで、品ごとに切り抜く。画像は公式サイトから端末で取得する）
+    imageSources: {
+      "hmv-popup-goods": { url: "https://img.hmv.co.jp/store/campaign/2026/snowmikupopup2026/images/goods.webp", size: [1150, 863] },
+    },
     // グッズ一覧（1品1行）
     items: [
       // ねんどろいど引換所：HMVの販売ページ。エンタGOで事前先着販売し、会場の特設引換所で渡す
-      { id: "nendoroid-miku", booth: "n1", maker: "株式会社グッドスマイルカンパニー", name: "ねんどろいど 初音ミク Snow Metamorph Ver.", price: 8300, note: "予約", places: ["wingbay"], url: "https://enta-go.com/shop/event/SM2027" },
+      { id: "nendoroid-miku", booth: "n1", maker: "株式会社グッドスマイルカンパニー", name: "ねんどろいど 初音ミク Snow Metamorph Ver.", price: 8300, note: "予約", places: ["wingbay"], url: "https://enta-go.com/shop/event/SM2027", img: { url: "https://img.hmv.co.jp/hybridimage/news/images/26/1028/138/body_174657.jpeg" } },
       // ライブ物販：公式のグッズ一覧（2026-11-19公開。事前通販：11/20〜12/21、価格は税込）
-      { id: "live-penlight", maker: "公式", name: "ペンライト", price: 4000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-penlight.html" },
-      { id: "live-happi", maker: "公式", name: "ハッピ", price: 7000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-happi.html" },
-      { id: "live-ringlight", maker: "公式", name: "リングライト", price: 1500, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-ringlight.html" },
-      { id: "live-towel", maker: "公式", name: "マフラータオル", price: 2300, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-towel.html" },
-      { id: "live-tshirt", maker: "公式", name: "Tシャツ（M・L・XL・XXL）", price: 4000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-t-shirt.html" },
+      { id: "live-penlight", maker: "公式", name: "ペンライト", price: 4000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-penlight.html", img: { url: "https://snowmiku.com/2027/images/subpage/goods/live-penlight.webp" } },
+      { id: "live-happi", maker: "公式", name: "ハッピ", price: 7000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-happi.html", img: { url: "https://snowmiku.com/2027/images/subpage/goods/live-happi.webp" } },
+      { id: "live-ringlight", maker: "公式", name: "リングライト", price: 1500, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-ringlight.html", img: { url: "https://snowmiku.com/2027/images/subpage/goods/live-ringlight.webp" } },
+      { id: "live-towel", maker: "公式", name: "マフラータオル", price: 2300, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-towel.html", img: { url: "https://snowmiku.com/2027/images/subpage/goods/live-towel.webp" } },
+      { id: "live-tshirt", maker: "公式", name: "Tシャツ（M・L・XL・XXL）", price: 4000, note: "予約", places: [], floor: "live", url: "https://snowmiku.com/2027/goods-detail_live-t-shirt.html", img: { url: "https://snowmiku.com/2027/images/subpage/goods/live-t-shirt.webp" } },
       // 公式物販：アルバム（KARENT。1/27発売）
-      { id: "karent-cd", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（限定盤）", price: 2800, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd.html" },
-      { id: "karent-cd-limited", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（2層アクリルボード付限定盤）", price: 5550, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd-limited.html" },
+      { id: "karent-cd", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（限定盤）", price: 2800, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd.html", img: { url: "https://snowmiku.com/2027/images/subpage/goods/karent-cd.webp" } },
+      { id: "karent-cd-limited", maker: "クリプトン・フューチャー・メディア株式会社", name: "Metamorphonic! feat. 初音ミク（2層アクリルボード付限定盤）", price: 5550, places: ["wingbay", "hmv", "skytown"], floor: "official", url: "https://snowmiku.com/2027/goods-detail_karent-cd-limited.html", img: { url: "https://snowmiku.com/2027/images/subpage/goods/karent-cd-limited.webp" } },
       // HMVのポップアップショップのオリジナルグッズ
-      { id: "hmv-shikishi", maker: "HMV", name: "クリア色紙（ランダム全11種）", price: 800, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"] },
-      { id: "hmv-carabiner", maker: "HMV", name: "アクリルカラビナ（全6種）", price: 1500, unit: "各", places: ["hmvonly"], floor: "popup", src: ["hmv-popup"] },
-      { id: "hmv-strap", maker: "HMV", name: "チャーム付きストラップ", price: 1200, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"] },
+      { id: "hmv-shikishi", maker: "HMV", name: "クリア色紙（ランダム全11種）", price: 800, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"], img: { src: "hmv-popup-goods", uv: [0.057, 0.366, 0.277, 0.758] } },
+      { id: "hmv-carabiner", maker: "HMV", name: "アクリルカラビナ（全6種）", price: 1500, unit: "各", places: ["hmvonly"], floor: "popup", src: ["hmv-popup"], img: { src: "hmv-popup-goods", uv: [0.369, 0.378, 0.64, 0.728] } },
+      { id: "hmv-strap", maker: "HMV", name: "チャーム付きストラップ", price: 1200, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"], img: { src: "hmv-popup-goods", uv: [0.741, 0.368, 0.92, 0.721] } },
     ],
   },
 };
