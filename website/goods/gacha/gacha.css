@@ -139,8 +139,23 @@
 }
 .stage[hidden] { display: none; }
 .stage.is-dark { background: rgb(14 10 34 / .9); }
+.stage.is-3d { background: radial-gradient(circle at 50% 45%, rgb(60 44 110 / .96), rgb(14 10 34 / .98) 70%); }
 
-/* パック（上の封と本体に分かれて、封がちぎれる） */
+/* 3Dのパック（pack3d.js）。切り終えたら（.is-3d-out）消えていき、カードに代わる */
+.stage__3d, .stage__trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+.stage__3d { touch-action: none; }
+.stage__trail { pointer-events: none; }
+.stage.is-3d :is(.stage__3d, .stage__trail) { display: block; }
+.stage.is-3d-out :is(.stage__3d, .stage__trail) { opacity: 0; transition: opacity .5s .1s; pointer-events: none; }
+.stage.is-3d .stage__pack { display: none; }
+
+/* 平面のパック（3Dが使えないとき。上の封と本体に分かれて、封がちぎれる） */
 .stage__pack {
   position: absolute;
   top: 50%;

@@ -218,7 +218,8 @@
     }
   };
 
-  async function open(p) {
+  // 開封の結果を見せる。via3d：3Dのパックを切り終えたところから続ける（パックの演出は済み。光とカードだけ）
+  async function open(p, { via3d = false, images: preloaded } = {}) {
     lastPack = p;
     const my = ++run;
     const alive = () => my === run;
@@ -229,11 +230,11 @@
     if (p.kind === "daily" && p.day === jstDate()) { store.set(DAILY_KEY, p.day); tickDaily(); }
     const mode = reduced.matches ? "skip" : fxSel.value;
     const full = mode === "all" || (mode === "high" && top >= HIGH);
-    const images = items.map((it) => loadImg(srcOf(it))); // 演出の裏で先読み
+    const images = preloaded || items.map((it) => loadImg(srcOf(it))); // 演出の裏で先読み
 
     // 舞台を出す
     stage.hidden = false;
-    stage.className = `stage top${top} ${n > 1 ? "n10" : "n1"} pack-${p.amount ? "budget" : p.kind}`;
+    stage.className = `stage top${top} ${n > 1 ? "n10" : "n1"} pack-${p.amount ? "budget" : p.kind}${via3d ? " is-dark is-3d is-3d-out" : ""}`;
     result.hidden = true;
     cardsEl.replaceChildren(...items.map(cardEl));
     $("stagePackName").textContent = p.name;
@@ -243,7 +244,12 @@
     const skipNow = new Promise((r) => (skip = () => { skipped = true; r(); }));
     const step = (ms) => (skipped ? Promise.resolve() : Promise.race([wait(ms), skipNow]));
 
-    if (full) {
+    if (via3d) {
+      stage.classList.add("is-flash");
+      if (top >= HIGH) buzz([30, 40, 60]);
+      await step(full ? (top >= HIGH ? 650 : 350) : 200);
+      if (!alive()) return;
+    } else if (full) {
       stage.classList.add("is-dark");
       await step(250);
       stage.classList.add("is-shake");
@@ -307,9 +313,49 @@
     result.hidden = false;
   }
 
+  // ---------- 3Dのパック（pack3d.js）：いくつかのパックから選び、線を引いて切る ----------
+  const CHOICES = 5;
+  const RC = ["#9c99b3", "#2F8FD8", "#9185DE", "#DD67E2", "#D9CA5E"]; // gacha.css の --rc と同じ
+  const get3d = () => window.GACHA_3D?.create() ?? Promise.resolve(null);
+  // kind のパックを開ける。fixed（共有 URL）は選ばずにそのパックを切る
+  async function play(kind, fixed) {
+    const mode = reduced.matches ? "skip" : fxSel.value;
+    const list = fixed ? [fixed]
+      : kind === "daily" ? [packOf("daily", null, jstDate())]
+      : Array.from({ length: CHOICES }, () => packOf(kind, newSeed()));
+    if (mode === "skip") return open(list[0]);
+    const my = ++run;
+    skip = null;
+    stage.hidden = false;
+    stage.className = `stage n1 is-dark is-3d pack-${list[0].amount ? "budget" : list[0].kind}`;
+    result.hidden = true;
+    cardsEl.replaceChildren();
+    $("confetti").replaceChildren();
+    document.body.style.overflow = "hidden";
+    const g = await get3d();
+    if (my !== run) return;
+    if (!g) return open(list[0]); // WebGL・three.js が使えなければ、平面のパックの演出
+    const i = await g.show(list[0].amount ? "budget" : list[0].kind, list[0].name, list.length);
+    if (i == null || my !== run) return;
+    const p = list[i];
+    const top = Math.max(...p.items.map(rankOf));
+    const images = p.items.map((it) => loadImg(srcOf(it))); // 切っているあいだに先読み
+    const ok = await g.cut({
+      color: RC[top],
+      n: p.items.length,
+      high: top >= HIGH,
+      onCut: () => { sfx.tear(); buzz(20); },
+      onBeam: () => buzz([20, 30, 20, 30, 60]),
+    });
+    if (!ok || my !== run) return;
+    open(p, { via3d: true, images });
+    setTimeout(() => { if (stage.classList.contains("is-3d-out")) g.stop(); }, 700);
+  }
+
   const close = () => {
     run++;
     skip = null;
+    get3d().then((g) => g?.stop());
     stage.hidden = true;
     cardsEl.replaceChildren();
     $("confetti").replaceChildren();
@@ -342,9 +388,9 @@
   document.querySelectorAll(".pack").forEach((b) => (b.onclick = () => {
     audio();
     const k = b.dataset.kind;
-    open(k === "daily" ? packOf(k, null, jstDate()) : packOf(k === "budget" ? `b${budget}` : k, newSeed()));
+    play(k === "budget" ? `b${budget}` : k);
   }));
-  $("again").onclick = () => open(packOf(lastPack.kind, newSeed()));
+  $("again").onclick = () => { get3d().then((g) => g?.stop()); play(lastPack.kind); };
   $("close").onclick = close;
   $("copy").onclick = async () => {
     const b = $("copy");
@@ -361,6 +407,8 @@
 
   // 共有 URL で開いたら、同じ開封をそのまま見せる（読めない引数なら入口のまま）
   const shared = fromUrl();
-  if (shared) open(shared);
+  if (shared) play(shared.kind, shared);
   else if (location.search) history.replaceState(null, "", location.pathname);
+  // 3Dのパック（three.js）は、パックを押す前に裏で読んでおく
+  if (!reduced.matches) (window.requestIdleCallback || setTimeout)(() => get3d());
 })();

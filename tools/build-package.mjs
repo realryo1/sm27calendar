@@ -64,6 +64,7 @@ const LICENSES = {
   "maplibre-gl": ["MapLibre GL JS（BSD-3-Clause）", "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v4.7.1/LICENSE.txt"],
   "qrcode-generator": ["qrcode-generator（MIT）", "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE"],
   html2canvas: ["html2canvas（MIT）", "https://raw.githubusercontent.com/niklasvh/html2canvas/v1.4.1/LICENSE"],
+  "three.js": ["three.js（MIT）", "https://raw.githubusercontent.com/mrdoob/three.js/r160/LICENSE"],
 };
 mkdirSync(VENDOR, { recursive: true });
 const libs = new Map(); // 置く名前 → { url, sri, lib }

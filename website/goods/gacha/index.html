@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="gacha.css">
   <script src="../../assets/2027/data.js" defer></script>
+  <script src="pack3d.js" defer></script>
   <script src="gacha.js" defer></script>
 </head>
 <body>
@@ -75,6 +76,9 @@
       <span class="stage__packTop"><span class="pack__foil"></span></span>
       <span class="stage__packBody"><span class="pack__foil"></span><span class="pack__name" id="stagePackName"></span></span>
     </div>
+    <!-- 3Dのパック（pack3d.js）と、指でなぞった線 -->
+    <canvas class="stage__3d" id="pack3d" aria-label="パックを選んで、線をなぞって開ける"></canvas>
+    <canvas class="stage__trail" id="trail"></canvas>
     <div class="stage__flash"></div>
     <div class="stage__confetti" id="confetti"></div>
     <div class="cards" id="cards"></div>
