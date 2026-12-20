@@ -33,7 +33,7 @@
 |`website/assets/2027/theme.css`|その年のデザインシステム（ライト／ダークのカラーパレット`--col-*`・グラデーション・すりガラス配色・会場/タグ/ピン共通テーマ色`.theme-*`・フォント変数）。全ページで`base.css`の直前に読み込む|
 |`website/assets/2027/img/`|その年の画像（雪ミク電車の運行ダイヤ`yukimiku_h.webp`・`yukimiku_y.webp`、早朝待機の案内図`souchou.webp`、ウイングベイ2Fの床`wingbay2F.svg`、入れ直し案内`irenaoshi.webp`）|
 |`website/calendar/`|カレンダー本体（`index.html`・`app.js`：描画・ピンチ拡大縮小・並べ替え・スマホの日付バー・更新ボタンの吹き出し、`train-view.js`：雪ミク電車の在線予測、`style.css`）。枠の中のiframeとして開き、直接開くと引数と`#日付`を持ったまま枠へ移る|
-|`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`、ページ本体とカード`goods.js`、ほしいものリスト`wishlist.js`・`wishlist.css`、一覧`goods.css`）。マップと共通のデータの整理は`assets/js/catalog.js`、CSSは`base.css`|
+|`website/goods/`|グッズ一覧・ほしいものリストのページ（`index.html`、ページ本体とカード`goods.js`、ほしいものリスト`wishlist.js`・`wishlist.css`、一覧`goods.css`）。マップと共通のデータの整理は`assets/js/catalog.js`、CSSは`base.css`。`gacha/`はグッズガチャ（5.2a。URLを直接開いたときだけ使う）|
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`chika.js`・`tiles.js`・`offline.js`）|
 |`document/`|技術仕様（本ファイル）とタスクリスト（`sm27progress.md`）|
@@ -159,6 +159,17 @@
 - **共有リンク**：枠のURL形式`…/?view=goods&wish=id.個数,…`（1個は`.個数`省略）を生成してコピーできる。リンクを開いた際、現在のリストが空なら即取り込み、空でなければプレビュー付きdialogで「今のリストに合わせる（多い方の個数）／置き換える／読み込まない」を選択させる。取り込み後、URLから`wish`を消す。
 - **PDF・印刷**：印刷用テーブル（`#wishPrint`）のみを`@media print`で出力する。印刷時のみ`document.title`を「ほしいものリスト_イベント名」へ一時変更する。右上には共有リンクとQRコード（`qrcode-generator` 1.4.4、MIT、cdnjsからSRI付きでリスト表示時に読み込み、3秒タイムアウト時はQRなしで印刷）を載せる。
 - **画像で保存**：印刷用テーブルを画面外にA4幅（`.wishprint.is-capture`）で描画し、`html2canvas`（1.4.1、MIT、cdnjsからSRI付き）で2倍解像度のPNG dataURLを生成して重ね表示する（記号重なり防止のため表内は`font-feature-settings: "palt"`と字間を外す）。スマホでは長押し保存、PC（`pointer: fine`）ではダウンロードボタンも表示する。
+
+### 5.2a グッズガチャ（`website/goods/gacha/`。`index.html`・`gacha.js`・`gacha.css`）
+
+計画と未決事項は[goodsGachaPlan.md](goodsGachaPlan.md)。いまは段階2（単発・10連・開封の演出・結果のカード）まで。
+
+- **入口**：グッズの画面にボタンなどは置かず、URLを直接開いたときだけ使う。枠（サイドバー）に入れず、このページだけで表示する（`noindex`）。`precache.js`には入れていない（Service Workerの実行時のキャッシュには、ほかのページと同じく入る）。
+- **抽選**：`goods.items`（価格のある品）から同じ確率で引く。10連は重複あり。乱数はシード付き（mulberry32）で、シードは開封ごとに`crypto.getRandomValues`で作る（段階3でURLに入れて再現する）。
+- **レア度**：価格帯で決める（1,500円未満N・3,000円未満R・5,000円未満SR・7,000円未満SSR・それ以上UR）。色は`.r0`〜`.r4`の`--rc`。SSR以上を高レアとし、カードの光・紙吹雪・振動を付ける。境界と色は仮。
+- **画像**：結果が決まってから、出た品の画像だけを公式サイトから取得する（`img.url`、または`goods.imageSources`の`url`を`img.uv`で切り抜く。切り抜きは正方形の枠に、縦横比を保って収める）。読めたらカードに入れ、読めないとき（6秒で打ち切り）は品名・価格・レア度だけのカードにする。別オリジンなのでcanvasには描かない。カードの下に出典（公式サイトの商品ページ、ほかは画像そのもの）のリンクを付ける。
+- **演出**：暗転→パックが揺れる→封がちぎれる→最高レア度の色の光とフラッシュ→カードを1枚ずつ裏返す（画像を最大1.5秒待つ）。舞台を押す・Space・Enterで残りをとばし、Escで閉じる。設定の「演出」は全部見る・高レアだけ（SSR以上が出たときだけ演出）・とばす。`prefers-reduced-motion`ではとばすと同じにする。音（WebAudioの合成音。既定は切）と振動（`navigator.vibrate`）は資産を持たない。カードは指・マウスの位置で傾き、レア度が高いほどホログラムの光が強い。
+- **結果**：10連は合計金額と最高レア度を出す（単発はカードに書いてあるので出さない）。「もう1回」は同じパックで引き直す。
 
 ### 5.3 グッズ・マップのデータ構造と更新手順
 
@@ -340,6 +351,8 @@ zipを展開して`index.html`をダブルクリック（`file://`）するだ�
 |localStorage|`sm27-wish-group`|ほしいものリストのまとめ方（`where`/`tag`）|保持|
 |localStorage|`sm27-wish-sort`|ほしいものリストの並び順（`price`/`where`）|保持|
 |localStorage|`sm27-wish-tags`|ほしいものリストのタグ表示（`on`/`off`）|保持|
+|localStorage|`sm27-gacha-fx`|グッズガチャの演出（`all`/`high`/`skip`）|保持|
+|localStorage|`sm27-gacha-sound`|グッズガチャの音（`1`/`0`）|保持|
 |sessionStorage|`sm27-refreshed`|更新ボタン成功後の通知表示フラグ|一時使用|
 |sessionStorage|`sm27-update-checked`|起動時の`config.js`（`updatedAt`）更新確認済みフラグ|一時使用|
 |sessionStorage|`sm27-mixed`|版の混在で読み込み直したフラグ（繰り返さないため。正しく動いたら消す）|一時使用|
