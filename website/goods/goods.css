@@ -54,11 +54,8 @@
   }
   .main::-webkit-scrollbar { display: none; }
   .main .card { scroll-margin-top: 4px; }
-  /* マウスが乗ったとき（:hover）はマウスのある端末だけ（Androidの一部は、さっと叩くと :hover が残って広がったままになる。カレンダーと同じ） */
-  .cols:has(> .split:is(:focus-visible, .is-dragging)) { --split-extra: 12px; }
-  @media (hover: hover) {
-    .cols:has(> .split:hover) { --split-extra: 12px; }
-  }
+  /* マウスが乗ったときは :hover ではなく .is-hover（util.js の splitter がマウスのときだけ付ける。カレンダーと同じ） */
+  .cols:has(> .split:is(:focus-visible, .is-dragging, .is-hover)) { --split-extra: 12px; }
   @media (prefers-reduced-motion: reduce) {
     .cols { transition: none; }
   }
@@ -84,10 +81,8 @@
   /* 触れられる範囲は、横だけ見た目の列の3倍の幅（左右に --gap ずつ、上下は列の高さのまま。隣の列の端にかぶせる。カレンダーと同じ） */
   .split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
   .split:focus-visible::before,
-  .split.is-dragging::before { width: 10px; background: var(--col-primary); }
-  @media (hover: hover) {
-    .split:hover::before { width: 10px; background: var(--col-primary); }
-  }
+  .split.is-dragging::before,
+  .split.is-hover::before { width: 10px; background: var(--col-primary); }
   /* ドラッグ中のカードは枠だけ幅に合わせ、中身は押した時の幅（--cw、goods.js の freeze）のまま組み直さない。
      手を止めたら（.is-frozen が外れたら）中身も組み直す（カレンダーの会場カードと同じ） */
   .is-frozen .card { overflow: clip; min-width: 0; }
@@ -95,7 +90,7 @@
   .is-frozen .card > * { width: var(--cw); }
   .is-frozen .card > .official__head { width: auto; } /* 公式物販の見出しは帯なので、固定すると右端が組み直すたびに段になって動く。幅に合わせて伸び縮みさせる（中身は1行なので軽い） */
   /* 一覧は独立したレイヤーにして、横に動いても中身を描き直さない。最初のフレームが重いので、持ち手にマウスが乗った時点で作っておく */
-  .cols:has(> .split:hover) .main,
+  .cols:has(> .split.is-hover) .main,
   .is-resizing .main { will-change: transform; }
   /* ドラッグ中は、描き直しが重い動きを止め、離したら戻す（カレンダーの .is-resizing と同じ） */
   .is-resizing .card.is-flash { animation-play-state: paused; }

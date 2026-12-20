@@ -117,12 +117,9 @@
     align-items: start;
   }
   /* 持ち手を選んだら、持ち手の列を広げて左右の列を押しのける。
-     マウスが乗ったとき（:hover）はマウスのある端末だけ（Androidの一部は、さっと叩くと指を離しても :hover が残り、広がったままになる。
+     マウスが乗ったときは :hover ではなく .is-hover（util.js の splitter がマウスのときだけ付ける。Androidの一部は、さっと叩くと指を離しても :hover が残り、広がったままになる。
      タッチでは指が触れた瞬間に .is-dragging が付くので、広がる動きはそのまま） */
-  .main:has(> .split:is(:focus-visible, .is-dragging)) { --split-extra: 12px; }
-  @media (hover: hover) {
-    .main:has(> .split:hover) { --split-extra: 12px; }
-  }
+  .main:has(> .split:is(:focus-visible, .is-dragging, .is-hover)) { --split-extra: 12px; }
   @media (prefers-reduced-motion: reduce) {
     .main { transition: none; }
   }
@@ -184,10 +181,8 @@
   /* 触れられる範囲は、横だけ見た目の列の3倍の幅（左右に --gap ずつ、上下は列の高さのまま。隣の列の端にかぶせる） */
   .split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
   .split:focus-visible::before,
-  .split.is-dragging::before { width: 10px; background: var(--col-primary); }
-  @media (hover: hover) {
-    .split:hover::before { width: 10px; background: var(--col-primary); }
-  }
+  .split.is-dragging::before,
+  .split.is-hover::before { width: 10px; background: var(--col-primary); }
   /* ドラッグ中（app.js が html に .is-resizing を付ける）は、毎フレームの描き直しが重い装飾を止め、離したら戻す */
   /* 止めるのは動いている要素だけに絞る（* にすると、クラスの付け外しのたびに全要素のスタイルを計算し直して重い） */
   .is-resizing .tl-sign__num,
@@ -217,7 +212,7 @@
   }
   /* 会場一覧は独立したレイヤーにして、横に動いても中身を描き直さない。
      レイヤーを作った最初のフレームは描画が重いので、持ち手にマウスが乗った時点で先に作っておく */
-  .main:has(> .split:hover) .main__inner,
+  .main:has(> .split.is-hover) .main__inner,
   .is-resizing .main__inner { will-change: transform; }
 }
 /* スマホ表示（1カラム）のときは持ち手を出さない */
