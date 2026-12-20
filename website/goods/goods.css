@@ -6,15 +6,8 @@
    2カラム（641px〜）はページ全体がスクロールせず、左の列（ほしいものリスト）と、右の一覧がそれぞれスクロールする。
    スマホ（〜640px）は左の列を隠し、ページ全体をスクロールする。ほしいものリストは浮かぶボタンから dialog で開く。
    境目はカレンダーの2カラムと同じ 641px（goods.js の twoCol と合わせる） */
-/* 2カラムで持ち手を選んだとき、持ち手の列が広がる分（動かせるよう型を登録する） */
-@property --split-extra {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
 @media (max-width: 640px) {
-  .side,
-  .split { display: none; }
+  .side { display: none; }
   .main { max-width: 760px; margin: 0 auto; padding-bottom: var(--gap); }
   /* ページ全体のスクロールバーは消す（ホイール・タッチ・キーではスクロールできる。カレンダーの2カラムと同じ） */
   html { scrollbar-width: none; }
@@ -33,11 +26,9 @@
   .is-embed-bar .shell { --pad-b: var(--embed-nav-h); }
   .cols {
     display: grid;
-    /* 持ち手の列の幅は --gap。左の列の幅（--side-w）は持ち手で変える（goods.js が入れる）。
-       持ち手を選んだときは、持ち手の列が --split-extra だけ広がり、左の列の右端と一覧の左端を半分ずつ押しのける（カレンダーと同じ） */
+    /* 持ち手の列の幅は --gap。左の列の幅（--side-w）は持ち手で変える（goods.js が入れる。持ち手の共通部分は base.css） */
     grid-template-columns: calc(var(--side-w, 40%) - var(--split-extra) / 2) calc(var(--gap) + var(--split-extra)) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr); /* 行を中身の高さにせず、画面の高さに収める（そうしないと列が伸びて、列ごとのスクロールが効かない） */
-    transition: --split-extra .2s cubic-bezier(.22, 1, .36, 1);
     gap: 0;
     height: 100%;
   }
@@ -54,36 +45,7 @@
   }
   .main::-webkit-scrollbar { display: none; }
   .main .card { scroll-margin-top: 4px; }
-  /* マウスが乗ったときは :hover ではなく .is-hover（util.js の splitter がマウスのときだけ付ける。カレンダーと同じ） */
-  .cols:has(> .split:is(:focus-visible, .is-dragging, .is-hover)) { --split-extra: 12px; }
-  @media (prefers-reduced-motion: reduce) {
-    .cols { transition: none; }
-  }
-  /* 持ち手：列の高さいっぱいの縦の帯。中央に縦長のつまみを描く（カレンダーの .split と同じ形） */
-  .split {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    z-index: 1;
-    cursor: col-resize;
-    touch-action: none;
-    outline: none;
-  }
-  .split::before {
-    content: "";
-    width: 6px;
-    height: 77px;
-    border-radius: 999px;
-    background: var(--col-secondary-light);
-    transition: background-color .15s, width .15s, height .15s;
-  }
-  /* 触れられる範囲は、横だけ見た目の列の3倍の幅（左右に --gap ずつ、上下は列の高さのまま。隣の列の端にかぶせる。カレンダーと同じ） */
-  .split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
-  .split:focus-visible::before,
-  .split.is-dragging::before,
-  .split.is-hover::before { width: 10px; background: var(--col-primary); }
-  /* ドラッグ中のカードは枠だけ幅に合わせ、中身は押した時の幅（--cw、goods.js の freeze）のまま組み直さない。
+  /* ドラッグ中のカードは枠だけ幅に合わせ、中身は押した時の幅（--cw、util.js の splitter が入れる）のまま組み直さない。
      手を止めたら（.is-frozen が外れたら）中身も組み直す（カレンダーの会場カードと同じ） */
   .is-frozen .card { overflow: clip; min-width: 0; }
   .is-frozen { min-width: 0; }

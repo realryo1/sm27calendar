@@ -192,13 +192,23 @@ window.TT_UTIL = {
   // 「市電いまどこ」のボタンの中身（config.js の site.train）
   trainChip: (t) => `<span class="day-chip__label">${TT_UTIL.nl(t.chip)}</span><span class="day-chip__week">${TT_UTIL.nl(t.chipEn)}</span>`,
 
-  // 2カラムの持ち手（カレンダー app.js・グッズ goods/goods.js で共通）。
+  // 2カラムの持ち手（カレンダー app.js・グッズ goods/goods.js で共通。見た目は base.css の .split）。
   // ドラッグ（ダブルクリックで def、← → キーでも動く）で左の列の幅（$main の cssVar に %）を変え、この端末（localStorage の key）に覚える。
-  // 左は minA px、右は minB px（と持ち手の列）を残す。ドラッグのあいだは freeze() で中身の組み直しを止め、手を止めて SETTLE ms たつか離したら thaw() で戻す。
-  // hold: 持ち手を選ぶ・外すと持ち手の列が広がる・戻る（CSS の --split-extra）ので、そのあいだも freeze() しておく。
-  // onChange: 利用者が幅を変えたとき（動かしている間・離したとき・キー）。onSave(w): 覚えるとき。返す setW・cur は、画面の大きさが変わったときの下限のかけ直しに使う
-  splitter: ({ $split, $main, cssVar, key, def, minA, minB, freeze = () => {}, thaw = () => {}, hold = false, onChange = () => {}, onSave = () => {} }) => {
+  // 左は minA px、右は minB px（と持ち手の列）を残す。画面の幅が変わったら下限をかけ直す。
+  // ドラッグのあいだは、$frozen に .is-frozen を付け、中のカード（cards）の中身を押した時の幅（--cw）のまま組み直さない（枠だけ幅に合わせる）。
+  // 手を止めて SETTLE ms たつか離したら外す。持ち手を選ぶ・外すと持ち手の列が広がる・戻る（base.css の --split-extra）ので、そのあいだも止めておく。
+  // onSave(w): 幅を覚えるとき（離したとき・ダブルクリック・キー）
+  splitter: ({ $split, $main, cssVar, key, def, minA, minB, $frozen, cards, onSave = () => {} }) => {
     const SETTLE = 200;
+    const freeze = () => {
+      if ($frozen.classList.contains("is-frozen")) return;
+      $frozen.querySelectorAll(cards).forEach((card) => {
+        const cs = getComputedStyle(card);
+        card.style.setProperty("--cw", `${card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}px`);
+      });
+      $frozen.classList.add("is-frozen");
+    };
+    const thaw = () => $frozen.classList.remove("is-frozen");
     const wide = matchMedia("(min-width: 641px)"); // 幅の測定は2カラムのときだけ（1カラムでは要らないのに、読み込み中のレイアウトを強制するため）
     // 持ち手の列の幅＝ページの隙間（base.css の --gap）
     const gap = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gap")) || 16;
@@ -226,6 +236,13 @@ window.TT_UTIL = {
       saved = NaN;
     }
     setW(Number.isFinite(saved) ? saved : def, false);
+    // 画面の幅が変わったら（端末を回したときなど）、下限をかけ直す（高さだけの変化は、スマホのアドレスバーの出入りでも起きるので見送る）
+    let appW = innerWidth;
+    window.addEventListener("resize", () => {
+      if (appW === innerWidth) return;
+      appW = innerWidth;
+      setW(cur(), false);
+    });
     // 持ち手の列（幅は --gap）の中央を指の位置に合わせる
     const pctAt = (x) => {
       const r = rect ?? $main.getBoundingClientRect();
@@ -242,13 +259,12 @@ window.TT_UTIL = {
       if (ev.pointerType === "mouse") $split.classList.add("is-hover");
     });
     $split.addEventListener("pointerleave", () => $split.classList.remove("is-hover"));
-    if (hold)
-      for (const type of ["pointerenter", "pointerleave", "focus", "blur"])
-        $split.addEventListener(type, () => {
-          if ($split.classList.contains("is-dragging")) return; // ドラッグ中は pointerdown からの処理に任せる
-          freeze();
-          later();
-        });
+    for (const type of ["pointerenter", "pointerleave", "focus", "blur"])
+      $split.addEventListener(type, () => {
+        if ($split.classList.contains("is-dragging")) return; // ドラッグ中は pointerdown からの処理に任せる
+        freeze();
+        later();
+      });
     // 幅の変更は1フレームに1回だけにまとめる
     let moveX = 0;
     let moveRaf = 0;
@@ -267,7 +283,6 @@ window.TT_UTIL = {
         moveRaf = requestAnimationFrame(() => {
           moveRaf = 0;
           freeze();
-          onChange();
           setW(pctAt(moveX), false);
           later();
         });
@@ -280,7 +295,6 @@ window.TT_UTIL = {
       $split.releasePointerCapture(ev.pointerId);
       $split.classList.remove("is-dragging");
       document.documentElement.classList.remove("is-resizing");
-      onChange();
       setW(pctAt(ev.clientX), true);
       thaw(); // 離した幅が決まってから、中身を組み直す
       rect = null;
@@ -290,7 +304,6 @@ window.TT_UTIL = {
     // ダブルクリックと矢印キーも、ドラッグと同じく枠だけ先に動かし、中身は組み直す
     const jump = (pct) => {
       freeze();
-      onChange();
       setW(pct, true);
       thaw();
     };
@@ -301,7 +314,6 @@ window.TT_UTIL = {
       ev.preventDefault();
       jump(cur() + step);
     });
-    return { setW, cur };
   },
 
   // スマホのガラスのバー（切り替えバー・日付ボタンのバー・マップのフロアバー）：iOS のタブバー（Liquid Glass）のように、

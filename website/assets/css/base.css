@@ -139,6 +139,48 @@ button { font: inherit; color: inherit; }
   .glass-glider { transition: none; }
 }
 
+/* ---------- 2カラムの持ち手（.split。カレンダー・グッズで共用。操作は util.js の splitter） ----------
+   持ち手の親はグリッドで、持ち手の列の幅を calc(var(--gap) + var(--split-extra)) にする（列の並べ方・持ち手の高さと位置は各ページ）。
+   持ち手を選ぶと、持ち手の列が --split-extra だけ広がり、左右の列を半分ずつ押しのける。
+   マウスが乗ったときは :hover ではなく .is-hover（splitter がマウスのときだけ付ける。Androidの一部は、さっと叩くと指を離しても :hover が残り、広がったままになる。
+   (hover: hover) で絞るとタッチ画面のあるPCではマウスでも広がらない）。タッチでは指が触れた瞬間に .is-dragging が付く */
+@property --split-extra {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+:has(> .split) { transition: --split-extra .2s cubic-bezier(.22, 1, .36, 1); }
+:has(> .split:is(:focus-visible, .is-dragging, .is-hover)) { --split-extra: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  :has(> .split) { transition: none; }
+}
+/* 縦の帯の中央に縦長のつまみを描く */
+.split {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1; /* 触れられる範囲（::after）を左右の列の端より上に出す */
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.split::before {
+  content: "";
+  width: 6px;
+  height: 77px;
+  border-radius: 999px;
+  background: var(--col-secondary-light);
+  transition: background-color .15s, width .15s, height .15s;
+}
+/* 触れられる範囲は、横だけ見た目の列の3倍の幅（左右に --gap ずつ、上下は列の高さのまま。隣の列の端にかぶせる） */
+.split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
+.split:is(:focus-visible, .is-dragging, .is-hover)::before { width: 10px; background: var(--col-primary); }
+/* スマホ表示（1カラム）では出さない */
+@media (max-width: 640px) {
+  .split { display: none; }
+}
+
 /* 画面上端（ステータスバー裏）の2層グラデーションぼかし（スマホ640px以下。カレンダー・グッズ・マップで共用。
    --safe-t が 0px の環境では高さ 0 になり出ない。既定は html.is-scrolled 時のみ表示、.top-blur--always は常時表示） */
 @media (max-width: 640px) {

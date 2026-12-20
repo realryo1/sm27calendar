@@ -94,12 +94,6 @@
   inherits: false;
   initial-value: 50%;
 }
-/* 持ち手を選んだとき、持ち手の列が広がる分（左右の列を半分ずつ押しのける。動かせるよう型を登録する） */
-@property --split-extra {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
 /* 2カラム：左に時間割（画面に固定）、右に会場一覧（こちらだけスクロール）。
    スマホ表示（640px以下）でなければ2カラムにする（iPad mini・折りたたみスマホを開いたとき・横向きのスマホも） */
 @media (min-width: 641px) {
@@ -108,20 +102,12 @@
   html::-webkit-scrollbar { display: none; }
   /* 横向きのパンチホール・ノッチは body 側で避ける（.main に左右余白を付けると、util.js の splitter の基準幅とずれるため） */
   body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
-  /* 時間割・持ち手・会場一覧の3列。時間割の幅（--board-w）は持ち手で変えられる（app.js が .main に入れる） */
+  /* 時間割・持ち手・会場一覧の3列。時間割の幅（--board-w）は持ち手で変えられる（app.js が .main に入れる。持ち手の共通部分は base.css） */
   .main {
     display: grid;
     /* 持ち手の列の幅は --gap。持ち手の中心は、広がっても幅の割合（--board-w）の位置 + --gap の半分のまま */
     grid-template-columns: calc(var(--board-w, 50%) - var(--split-extra) / 2) calc(var(--gap) + var(--split-extra)) 1fr;
-    transition: --split-extra .2s cubic-bezier(.22, 1, .36, 1);
     align-items: start;
-  }
-  /* 持ち手を選んだら、持ち手の列を広げて左右の列を押しのける。
-     マウスが乗ったときは :hover ではなく .is-hover（util.js の splitter がマウスのときだけ付ける。Androidの一部は、さっと叩くと指を離しても :hover が残り、広がったままになる。
-     タッチでは指が触れた瞬間に .is-dragging が付くので、広がる動きはそのまま） */
-  .main:has(> .split:is(:focus-visible, .is-dragging, .is-hover)) { --split-extra: 12px; }
-  @media (prefers-reduced-motion: reduce) {
-    .main { transition: none; }
   }
   .board {
     position: sticky;
@@ -155,40 +141,21 @@
   .main__inner::-webkit-scrollbar { display: none; }
   /* 市電の欄の左と時計：会場一覧の枠の上端（＝時間割の上端）に貼り付く（ページのスクロールだったときは画面の上から --gap の位置だった） */
   .main__inner :is(.tl-side, .tl-status) { top: var(--pad-t); }
-  /* 持ち手：画面の高さいっぱいの縦の帯（時間割と同じく画面に固定）。中央に縦長のつまみを描く */
+  /* 持ち手：画面の高さいっぱいの縦の帯（時間割と同じく画面に固定。見た目は base.css） */
   .split {
     position: sticky;
     top: var(--pad-t);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     height: calc(100svh - var(--pad-t) - var(--gap) - var(--safe-b));
     height: calc(100dvh - var(--pad-t) - var(--gap) - var(--safe-b));
     height: calc(var(--app-h, 100dvh) - var(--pad-t) - var(--gap) - var(--safe-b)); /* .board と同じ */
     z-index: 2; /* 触れられる範囲（::after）を左右の列の端より上に出す */
-    cursor: col-resize;
-    touch-action: none;
-    outline: none;
   }
-  .split::before {
-    content: "";
-    width: 6px;
-    height: 77px;
-    border-radius: 999px;
-    background: var(--col-secondary-light);
-    transition: background-color .15s, width .15s, height .15s;
-  }
-  /* 触れられる範囲は、横だけ見た目の列の3倍の幅（左右に --gap ずつ、上下は列の高さのまま。隣の列の端にかぶせる） */
-  .split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
-  .split:focus-visible::before,
-  .split.is-dragging::before,
-  .split.is-hover::before { width: 10px; background: var(--col-primary); }
-  /* ドラッグ中（app.js が html に .is-resizing を付ける）は、毎フレームの描き直しが重い装飾を止め、離したら戻す */
+  /* ドラッグ中（util.js の splitter が html に .is-resizing を付ける）は、毎フレームの描き直しが重い装飾を止め、離したら戻す */
   /* 止めるのは動いている要素だけに絞る（* にすると、クラスの付け外しのたびに全要素のスタイルを計算し直して重い） */
   .is-resizing .tl-sign__num,
   .is-resizing .tl-map__heading path,
   .is-resizing .tl-map__pulse { animation-play-state: paused; }
-  /* 会場カードは枠だけ幅に合わせ、中身は押した時の幅（--cw、app.js の freeze）のまま組み直さない。縮めたら見切れ、広げたら右が空く。
+  /* 会場カードは枠だけ幅に合わせ、中身は押した時の幅（--cw、util.js の splitter が入れる）のまま組み直さない。縮めたら見切れ、広げたら右が空く。
      手を止めたら（.is-frozen が外れたら）中身も組み直す */
   .is-frozen .venue-card { overflow: clip; } /* hidden だとスクロール領域になり、中の貼り付き（.tl-side）が効かなくなる */
   .is-frozen,
@@ -214,10 +181,6 @@
      レイヤーを作った最初のフレームは描画が重いので、持ち手にマウスが乗った時点で先に作っておく */
   .main:has(> .split.is-hover) .main__inner,
   .is-resizing .main__inner { will-change: transform; }
-}
-/* スマホ表示（1カラム）のときは持ち手を出さない */
-@media (max-width: 640px) {
-  .split { display: none; }
 }
 .board__hint { display: none; margin: 4px 0 0; font-size: .7rem; text-align: center; opacity: .7; }
 

@@ -366,41 +366,26 @@
   if (embedded) listen({ card: (m) => showCard(m.id) });
 
   // 2カラムの持ち手：カレンダー（app.js）と同じ操作・同じ処理（util.js の splitter）。ドラッグ（ダブルクリックで既定、← → キーでも動く）で左の列の幅（割合）を変え、この端末に覚える。
-  // ドラッグ中はカードの枠だけを幅に合わせ、中身は押した時の幅のまま組み直さない（goods.css の .is-frozen）。手を止めたら、その幅で組み直す
+  // ドラッグ中は一覧のカードの中身を組み直さない（goods.css の .is-frozen）
   {
-    const $cols = $("cols");
     const $main = $("main");
     // 2カラムのタッチ：一覧とほしいものリストを、別々の指で独立してスクロールできるようにする（util.js の touchPan）
     TT_UTIL.touchPan($main, { enabled: () => twoCol.matches });
     TT_UTIL.touchPan($wishPanel, { scroller: () => $wishPanel.querySelector(".wishlist__body"), enabled: () => twoCol.matches });
-    const freeze = () => {
-      if ($main.classList.contains("is-frozen")) return;
-      $main.querySelectorAll(".card").forEach((card) => {
-        const cs = getComputedStyle(card);
-        card.style.setProperty("--cw", `${card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}px`);
-      });
-      $main.classList.add("is-frozen");
-    };
-    const thaw = () => $main.classList.remove("is-frozen");
     // 左の列（ほしいものリスト）が読める幅の下限は300px、一覧は320px
-    const sp = TT_UTIL.splitter({
+    TT_UTIL.splitter({
       $split: $("split"),
-      $main: $cols,
+      $main: $("cols"),
       cssVar: "--side-w",
       key: "sm27-goods-wish-w",
       def: 40,
       minA: 300,
       minB: 320,
-      hold: true,
-      freeze,
-      thaw,
+      $frozen: $main,
+      cards: ".card",
     });
-    // 高さは dvh ではなく innerHeight で決める（goods.css の --app-h。カレンダーと同じ。Android の Chrome は、読み込み直したあと dvh が古い高さのまま残ることがある）。
-    // 画面の幅が変わったら下限をかけ直す
-    const resize = () => {
-      sp.setW(sp.cur(), false);
-      document.documentElement.style.setProperty("--app-h", `${innerHeight}px`);
-    };
+    // 高さは dvh ではなく innerHeight で決める（goods.css の --app-h。カレンダーと同じ。Android の Chrome は、読み込み直したあと dvh が古い高さのまま残ることがある）
+    const resize = () => document.documentElement.style.setProperty("--app-h", `${innerHeight}px`);
     window.addEventListener("resize", resize);
     resize();
   }

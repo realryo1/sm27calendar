@@ -79,25 +79,15 @@
   TT_UTIL.touchPan($side, { enabled: () => twoCol.matches });
   // この表の上で始まった指だけ（ev.touches は画面全体の指。会場一覧や右の列の指を数えると、別の領域の指でピンチになってしまう）
   const mine = (ev) => [...ev.touches].filter((t) => $tt.contains(t.target));
-  // 画面の大きさが変わったときに持ち手の幅と時間割の高さを合わせる処理（下の持ち手の中で入れる。resize のまとめ処理が呼ぶ）
+  // 画面の高さが変わったときに時間割と持ち手の高さを合わせる処理（下の持ち手の中で入れる。resize のまとめ処理が呼ぶ。持ち手の幅の下限は splitter がかけ直す）
   let syncSplit = null;
 
-  // 2カラム表示の持ち手：ドラッグ（ダブルクリックで半々、← → キーでも動く）で時間割の幅を変え、この端末に覚える（処理は util.js の splitter。グッズマップ・グッズ一覧と共通）。
-  // 幅の下限は px で決める（2カラムは幅641px〜。横向きのスマホやiPad miniでも、時間割・会場一覧とも読める幅を残す）
+  // 2カラム表示の持ち手：ドラッグ（ダブルクリックで半々、← → キーでも動く）で時間割の幅を変え、この端末に覚える（処理は util.js の splitter。グッズ一覧と共通）。
+  // 幅の下限は px で決める（2カラムは幅641px〜。横向きのスマホやiPad miniでも、時間割・会場一覧とも読める幅を残す）。
+  // ドラッグ中は会場カードの中身を組み直さず、時間割だけを毎フレーム組み直す（style.css の .is-frozen）
   const $split = document.getElementById("split");
   if ($split) {
-    // ドラッグ中は会場カードの枠だけを幅に合わせ、中身は押した時の幅のまま組み直さない（時間割だけを毎フレーム組み直す。style.css の .is-frozen）。
-    // 動かす手を止めたら、その幅で中身も組み直す
-    const freeze = () => {
-      if ($side.classList.contains("is-frozen")) return;
-      $side.querySelectorAll(".venue-card").forEach((card) => {
-        const cs = getComputedStyle(card);
-        card.style.setProperty("--cw", `${card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}px`);
-      });
-      $side.classList.add("is-frozen");
-    };
-    const thaw = () => $side.classList.remove("is-frozen");
-    const sp = TT_UTIL.splitter({
+    TT_UTIL.splitter({
       $split,
       $main,
       cssVar: "--board-w",
@@ -105,9 +95,8 @@
       def: 50,
       minA: 300,
       minB: 260,
-      hold: true, // 持ち手を選ぶ・外すと持ち手の列が広がる・戻る（style.css の --split-extra）ので、そのあいだも会場カードの中身を止める
-      freeze,
-      thaw,
+      $frozen: $side,
+      cards: ".venue-card",
       onSave: () => $split.dispatchEvent(new Event("resized")), // 幅が決まったら、予定カードの収まりを測り直す（ドラッグ中は重いので測らない。下の fitEvents）
     });
     // 時間割と持ち手の高さは dvh ではなく innerHeight で決める（style.css の --app-h）。
@@ -119,15 +108,7 @@
       for (const el of [$main.querySelector(".board"), $split, $side]) el.style.setProperty("--app-h", `${appH}px`);
     };
     setAppH();
-    // 画面の幅が変わったら（端末を回したときなど）、下限をかけ直す
-    let appW = innerWidth;
-    syncSplit = () => {
-      if (appW !== innerWidth) {
-        appW = innerWidth;
-        sp.setW(sp.cur(), false);
-      }
-      setAppH();
-    };
+    syncSplit = setAppH;
   }
 
   const toHour = (hhmm) => toMin(hhmm) / 60;
