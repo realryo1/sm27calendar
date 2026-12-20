@@ -345,7 +345,7 @@ window.TT_YEAR = {
         days: ["2027-02-08"],
         official: false,
         tentative: "end",
-        note: "<strong>ファン主催の非公式イベントです。</strong><br>公演時間は約1時間30分の予定です。<br>SNOW MIKU Chronicle 製作委員会様からの掲載許可を頂いています。<br>昼公演・夜公演ともに全席種完売しました。スタンディングのキャンセル待ち（抽選）を1月25日23:59まで受け付けています。詳細はSNOW MIKU Chronicle 公式サイトをご確認ください。",
+        note: "<strong>ファン主催の非公式イベントです。</strong><br>公演時間は約1時間30分の予定です。<br>SNOW MIKU Chronicle 製作委員会様からの掲載許可を頂いています。<br>チケットは完売しましたが、スタンディングのキャンセル抽選を1月25日23:59まで受け付けています。詳細はSNOW MIKU Chronicle 公式サイトをご確認ください。",
         links: [{ label: "SNOW MIKU Chronicle 公式サイト", url: "https://snowmiku-chronicle.com/2027" }, { label: "SNOW MIKU ChronicleのXアカウント", url: "https://x.com/snowchroniclePR" }],
         // sessions: 上の共通項目を引き継ぐ公演ごとの項目（id・sub・時間。上と同じ項目を書けばその公演だけ上書き）
         sessions: [
