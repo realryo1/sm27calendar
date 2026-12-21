@@ -35,6 +35,8 @@
   };
   const W = 1, H = 1.5, T = 0.07; // パックの幅・高さ・ふくらみ
   const CRIMP = 0.07; // 上下の圧着の幅（高さに対する割合）
+  const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
+  const TEETH = 48; // 上下の縁のギザギザの山の数
   const CUT_MIN = 0.55, CUT_MAX = 0.93; // 切れる高さ（下から）
   const GUIDE_V = 0.82; // 切る線の目安
 
@@ -157,7 +159,7 @@
     // ---------- 形 ----------
     const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const pillow = (() => {
-      const SX = 48, SY = 72;
+      const SX = 192, SY = 72; // 横は圧着の凹凸とギザギザが出るだけ細かく
       const pos = [], uv = [], idx = [];
       const groups = [];
       for (const side of [1, -1]) {
@@ -167,9 +169,14 @@
             const u = i / SX, v = j / SY;
             const eu = Math.pow(Math.sin(Math.PI * u), 0.35);
             const ev = smooth(CRIMP, CRIMP + 0.13, v) * smooth(CRIMP, CRIMP + 0.13, 1 - v);
-            let z = T * eu * ev + 0.0015;
-            if (v < CRIMP || v > 1 - CRIMP) z = 0.0015 + (Math.sin(u * Math.PI * 70) > 0 ? 0.003 : 0); // 圧着のギザギザ
-            pos.push((u - 0.5) * W, (v - 0.5) * H, z * side);
+            // 圧着：表と裏が貼り合わさった所に、奥行き方向の波（トタン屋根のように縦に走る山）。表と裏で同じ向きにうねる
+            const seal = 1 - smooth(CRIMP - 0.012, CRIMP + 0.008, Math.min(v, 1 - v));
+            const wave = 0.007 * Math.sin(u * Math.PI * 2 * RIDGES) * seal;
+            const z = (T * eu * ev + 0.0015) * side + wave;
+            // 上下の縁はギザギザ（のこぎりの歯の形に、縁の行だけ内側へ寄せる）
+            const tooth = 0.02 * Math.abs(((u * TEETH) % 1) * 2 - 1);
+            const y = (v - 0.5) * H + (j === 0 ? tooth : j === SY ? -tooth : 0);
+            pos.push((u - 0.5) * W, y, z);
             uv.push(side > 0 ? u : 1 - u, v);
           }
         }
@@ -229,7 +236,7 @@
       // 上下の圧着
       const band = CRIMP * 768;
       x.fillStyle = "rgb(255 255 255 / .28)";
-      for (let i = 0; i < 512; i += 12) { x.fillRect(i, 0, 6, band); x.fillRect(i, 768 - band, 6, band); }
+      for (let i = 0; i < 512; i += 512 / RIDGES) { x.fillRect(i, 0, 256 / RIDGES, band); x.fillRect(i, 768 - band, 256 / RIDGES, band); } // 凹凸の山と同じ数の筋
       x.fillStyle = "rgb(255 255 255 / .5)";
       x.fillRect(0, band - 3, 512, 3);
       x.fillRect(0, 768 - band, 512, 3);
