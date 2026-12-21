@@ -157,11 +157,11 @@
       panel(0xff9bf0, 3, [-5, 0.5, 1.5], [2, 6]);
       panel(0x8edbe6, 3, [5, 0.5, 1.5], [2, 6]);
       panel(0xbfb5ff, 2, [0, -2, -5], [8, 3]);
-      panel(0xffffff, 2.5, [0, -0.5, 5.5], [4, 1.2]);
+      panel(0xffffff, 2.5, [0, 4, 4], [4, 1.2]); // 正面に置くと、パックの平らな面にそのまま映って絵と文字が白く飛ぶので、上に置く
       scene.environment = pmrem.fromScene(env, 0.03).texture;
     }
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
-    key.position.set(2, 3, 5);
+    key.position.set(2, 7, 4); // 上から当てる（正面からだと平らな面が白く飛ぶ）
     scene.add(key);
     const aura = new THREE.PointLight(0xffffff, 0, 5, 1.5); // 高レアのときパックの後ろからにじむ光・開けたときの光
     aura.position.set(0, 0, -0.6);
@@ -803,7 +803,7 @@
       if (phase === "cut" && chosen) aura.position.copy(chosen.group.position).z -= 0.6; // 高レアの後ろの光はパックについていく
       if (camFix != null) camera.position.z = camFix;
       else camera.position.z += (camDist() - camera.position.z) * (1 - Math.exp(-dt * 4));
-      key.position.set(2 + pointer.x * 2, 3 + pointer.y * 2, 5);
+      key.position.set(2 + pointer.x * 2, 7 + pointer.y * 2, 4);
       renderer.render(scene, camera);
       drawTrail(now);
     };
