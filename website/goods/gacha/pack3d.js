@@ -158,10 +158,10 @@
       panel(0x8edbe6, 3, [5, 0.5, 1.5], [2, 6]);
       panel(0xbfb5ff, 2, [0, -2, -5], [8, 3]);
       panel(0xffffff, 2.5, [0, 4, 4], [4, 1.2]); // 手前へ振り出したパック（棚のホバー）に映る
-      panel(0xffffff, 2.5, [0, 0.5, 5.6], [4, 1.2]); // まっすぐのパックに映る（上の板と同じ映り方で、同じ明るさに見せる）
+      panel(0xffffff, 0.6, [0, 0.5, 5.6], [4, 1.2]); // まっすぐのパックに映る。強くすると絵と文字が白く飛ぶので弱くし、明るさは照明（key）で出す
       scene.environment = pmrem.fromScene(env, 0.03).texture;
     }
-    const key = new THREE.DirectionalLight(0xffffff, 2);
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
     key.position.set(2, 3.6, 6.1); // まっすぐのパックに、棚のホバーで前へ傾いたときと同じ角度で当たる高さ
     scene.add(key);
     const aura = new THREE.PointLight(0xffffff, 0, 5, 1.5); // 高レアのときパックの後ろからにじむ光・開けたときの光
