@@ -227,6 +227,7 @@
     list.forEach((c, k) => {
       const j = Math.min(k, DY.length - 1);
       c.style.setProperty("--sy", DY[j]);
+      c.style.setProperty("--sz", Math.min(k, 6) * 9); // 奥へのずれ（px）。束を傾けると下のカードの枠が横からのぞく
       c.style.zIndex = list.length - k;
     });
   const setTop = (rank) => { stage.classList.remove("top0", "top1", "top2", "top3", "top4"); stage.classList.add(`top${rank}`); };
@@ -293,15 +294,15 @@
     card.classList.add("is-thrown");
   };
   // 束ごと裏返す（縦の軸で回し、真横を向いたところで表にして、並びを逆にする）
+  // （束の傾きは transform、裏返しは rotate。奥行きは舞台の perspective）
   const turnOver = async (cards) => {
-    const P = "perspective(1400px)";
-    await cardsEl.animate([{ transform: `${P} rotateY(0deg)` }, { transform: `${P} rotateY(90deg)` }], { duration: 170, easing: "ease-in" }).finished;
+    await cardsEl.animate([{ rotate: "y 0deg" }, { rotate: "y 90deg" }], { duration: 170, easing: "ease-in" }).finished;
     cardsEl.classList.add("no-anim");
     cards.forEach((c) => c.classList.add("is-flipped"));
     stackAt(cards);
     void cardsEl.offsetWidth;
     cardsEl.classList.remove("no-anim");
-    await cardsEl.animate([{ transform: `${P} rotateY(-90deg)` }, { transform: `${P} rotateY(0deg)` }], { duration: 320, easing: "cubic-bezier(.2, .9, .3, 1.15)" }).finished;
+    await cardsEl.animate([{ rotate: "y -90deg" }, { rotate: "y 0deg" }], { duration: 320, easing: "cubic-bezier(.2, .9, .3, 1.15)" }).finished;
   };
   // i 枚目が表の一番上に出た
   const shown = (s, i) => {
@@ -360,6 +361,7 @@
     skip = null;
     waitTap = null;
     topCard = null;
+    tilt();
     skipBtn.hidden = true;
     cardsEl.removeAttribute("data-count");
     setTop(top);
@@ -492,17 +494,33 @@
   };
   // 舞台を押す・横に払うと次のカードへ（めくった一番上のカードは指についてくる）。平面のパックの演出の途中なら残りをとばす
   skipBtn.onclick = () => skip?.();
+  // カードの上だけが、押す・払うの当たり。カードの外で指・マウスを動かすと束全体が傾き、下のカードの枠が横からのぞく
+  // （外が右なら右から、下なら下から見た向き。指を離す・舞台から出ると戻る）
+  const TILT = 22; // 最大の傾き（度）
+  const tilt = (x = 0, y = 0) => { cardsEl.style.setProperty("--tiltx", x.toFixed(2)); cardsEl.style.setProperty("--tilty", y.toFixed(2)); };
+  const onDeck = (e) => cardsEl.contains(e.target) && !e.target.closest(".is-thrown");
+  const tiltTo = (e) => {
+    if (!cardsEl.matches(".is-deck.is-live") || drag?.card) return;
+    if (onDeck(e)) return tilt();
+    const r = cardsEl.getBoundingClientRect();
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+    const dx = clamp((e.clientX - (r.left + r.width / 2)) / r.width);
+    const dy = clamp((e.clientY - (r.top + r.height / 2)) / r.height);
+    tilt(dy * TILT * 0.8, -dx * TILT);
+  };
   let drag = null;
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("a, button") || !waitTap) return;
+    if (e.target.closest("a, button") || !waitTap || !onDeck(e)) return tiltTo(e);
     drag = { x: e.clientX, y: e.clientY, card: topCard };
     topCard?.classList.add("is-drag");
   });
   stage.addEventListener("pointermove", (e) => {
-    if (!drag?.card) return;
+    if (!drag?.card) return tiltTo(e);
     drag.card.style.setProperty("--gx", e.clientX - drag.x);
     drag.card.style.setProperty("--gy", e.clientY - drag.y);
   });
+  stage.addEventListener("pointerleave", () => tilt());
+  stage.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") tilt(); });
   const endDrag = (e, go) => {
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, d = Math.hypot(dx, dy);

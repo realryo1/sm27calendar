@@ -134,6 +134,8 @@
   transition: background-color .3s;
   overflow: hidden;
   color: #fff;
+  perspective: 1200px; /* カードの束を傾けたときの奥行き */
+  touch-action: none; /* 舞台の上の指は払う・傾ける操作に使う（一覧だけスクロール） */
 }
 .stage[hidden] { display: none; }
 .stage.is-dark { background: radial-gradient(circle at 50% 45%, rgb(60 44 110), rgb(14 10 34) 70%); }
@@ -255,14 +257,20 @@
   margin-bottom: 48px;
   visibility: hidden;
 }
-.cards.is-deck.is-live { visibility: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cards.is-deck.is-live { visibility: visible; user-select: none; -webkit-user-select: none; }
+/* 束は奥行きのある重なり（--sz）で、カードの外で指・マウスを動かすと傾く（--tiltx・--tilty。gacha.js）。奥行きは舞台の perspective */
+.cards.is-deck {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--tiltx, 0) * 1deg)) rotateY(calc(var(--tilty, 0) * 1deg));
+  transition: transform .35s ease-out;
+}
 .stage:not(.is-3d) .cards.is-deck.is-live { animation: rise .45s cubic-bezier(.2, .8, .3, 1.1); }
 @keyframes rise { from { opacity: 0; translate: 0 40px; scale: .9; } }
 .cards.is-deck .card {
   position: absolute;
   inset: 0;
-  /* --sy：束の中のずれ。--gx・--gy：指についてくる分 */
-  translate: calc(var(--gx, 0) * 1px) calc((var(--sy, 0) + var(--gy, 0)) * 1px);
+  /* --sy・--sz：束の中の下・奥へのずれ。--gx・--gy：指についてくる分 */
+  translate: calc(var(--gx, 0) * 1px) calc((var(--sy, 0) + var(--gy, 0)) * 1px) calc(var(--sz, 0) * -1px);
   rotate: calc(var(--gx, 0) * .04deg);
   transition: translate .35s cubic-bezier(.2, .8, .3, 1), rotate .35s, opacity .45s;
 }
@@ -287,6 +295,7 @@
   white-space: nowrap;
 }
 .cards.is-grid {
+  touch-action: pan-y;
   /* 列は枚数まで（狭い画面は3列・広い画面は5列）。少ないときは大きく */
   --cw: 120px;
   display: grid;
