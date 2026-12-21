@@ -1,4 +1,12 @@
-プロジェクトの概要はREADME.md、全体の構成・技術仕様はdocument/technicalSpec.mdを参照。ここには作業時のルールだけを書く。
+SNOW MIKU 2027の非公式Webアプリ（ビルド不要の静的サイト。本体はwebsite/）。ここには文書の引き方と、作業時のルールだけを書く。
+
+文書の引き方
+・全体の構成・技術仕様：document/technicalSpec.md。長いので、先頭の「やりたいこと」の表で節を決めて、その節だけを読む。
+・グッズガチャの仕様：document/gachaSpec.md（変えたいときに見る所・壊しやすい所の表がある）。目的・決めた理由・未決事項はdocument/goodsGachaPlan.md。
+・残りのタスク・食い違い：document/sm27progress.md。
+・済んだタスクの履歴：document/sm27done.md。経緯を調べるときだけ読む（書いてあるファイル名や動きは当時のもの）。
+・告知素材（OGP・紹介動画・SNSの画像）の見た目：document/promoDesign.md。
+・利用者向けの案内：README.md。
 
 全般
 ・文節に半角スペースを入れないこと。コードはこの限りではない。
@@ -9,8 +17,8 @@
 ・サイト名や説明文を変えたら、website/index.htmlのtitle/metaも直す。
 ・その年だけのデータ・画像はwebsite/assets/2027/に置く（年に関係ないものは置かない）。
 ・website/assets/img/とwebsite/assets/2027/img/のPNGを置き換えたら、document/technicalSpec.mdの手順でPNG-8に減色する。
-・タスク（これから・食い違い・解決）はdocument/sm27progress.mdに書き、進めたら更新する。仕様や経緯はそこに書かない。
-・アプリ全体の構成・技術仕様・注意はdocument/technicalSpec.mdに書く。
+・タスク（これから・食い違い）はdocument/sm27progress.mdに書き、済んだらdocument/sm27done.mdの一番上へ移す。仕様や経緯はタスクに書かない。
+・アプリ全体の構成・技術仕様・注意はdocument/technicalSpec.md、グッズガチャはdocument/gachaSpec.mdに書く。1つの項目に詰め込まず、長くなったら箇条書きに分ける。今の仕様だけを書き、変えたら古い記述を消す。
 ・不要なセカンダリラベルや説明を避ける。レイアウトに説明させる。
 ・gitのメールアドレスは公開のままで問題ない。
 
