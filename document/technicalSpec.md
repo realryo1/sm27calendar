@@ -61,7 +61,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`chika.js`・`tiles.js`・`offline.js`）|
 |`document/`|文書。一覧はAGENTS.mdの「文書の引き方」|
-|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、グッズガチャの画像の切り抜きエディタ（`gacha-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
+|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、グッズガチャの画像の切り抜きエディタ（`gacha-editor.html`）、グッズガチャの小さなthree.jsを作る道具（`build-three.mjs`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
 |`.github/workflows/deploy-pages.yml`|GitHub Pages・Vercelへのビルド加工および同時デプロイワークフロー|
 |`.vscode/launch.json`|VSCodeのF5デプロイ設定（単体・一括・確認のみ）|
 
@@ -251,7 +251,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 |`sm27-{VERSION}`|アプリ本体（HTML・CSS・JS・manifest。`PRECACHE`および`PRECACHE_GOODS`）|stale-while-revalidate。クエリを外したURLで保存（`cache.put`完了を待つ）。取得から3分以内（`Date`ヘッダ判定）は裏で再取得しない。`.webmanifest`のみネットワーク優先|`VERSION`更新時は旧版削除（installは旧版の取得から3分以内の応答を写して使い、それ以外は`no-cache`で取得する。旧版がない初回のinstallは`force-cache`でHTTPキャッシュから写し、古い応答は開いたときに3分のルールで取り直す）。更新ボタンの取得で最新に置き換わる|
 |`sm27-img`|画像（`PRECACHE_IMAGES`の`{ パス: 版 }`）。URLに`?v=版`を付けた鍵で保存|版が変わらない限り再取得しない。取得は条件付き（`no-cache`）で、初回表示で読んだ画像は304で済ませる。画像を差し替えたら該当行の版を上げる|残す（更新ボタンでは版が変わった画像のみ再取得）|
 |`sm27-fonts`|Google Fonts（見出し用`Dela Gothic One`のみ。本文は端末フォント）|キャッシュ優先|残す|
-|`sm27-lib`|cdnjsライブラリ（`qrcode-generator`・`html2canvas`・`maplibre-gl`・`three.js`）|URLに版が含まれるためキャッシュにあれば再取得しない（CORS応答のみ保存）|残す|
+|`sm27-lib`|cdnjsライブラリ（`qrcode-generator`・`html2canvas`・`maplibre-gl`）|URLに版が含まれるためキャッシュにあれば再取得しない（CORS応答のみ保存）|残す|
 |`sm27-map`|OpenFreeMapのスタイル・タイル一覧・対象タイル・フォント・スプライト|キャッシュ優先。オフラインで未保存のタイル・フォントは204を返す。更新は「地図の保存」からのみ|残す|
 
 - **PWA対象外**：`website/test_`で始まる試験フォルダはService Workerで横取りしない。
@@ -265,7 +265,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 1. 最新の`precache.js`を`cache: "no-cache"`で取得・評価し、最新のコード一覧と画像版一覧を得る。
 2. コード一覧（フォルダURLはクエリを外して条件付き304取得に寄せる）と、版が変わった画像のみをネットワークから取得し、進捗を吹き出しに表示する。1件でも失敗したら何も消さず中断する（オフライン時に真っ白にならないようにするため）。
 3. すべて成功したら、Service Workerの`update()`でsw.jsを確かめ、新しい版に替わる（activated）のを待つ。2の取得はService Workerを通って`sm27-{VERSION}`を最新にしているので、キャッシュは消さない（消すと読み込み直しと再登録で同じファイルを取り直す）。途中でService Workerが新しい版に切り替わった場合のみ、新しいキャッシュに旧版の3分以内の応答が残らないようコード一覧をもう一度条件付き取得（`no-cache`）する。
-   - **グッズガチャの例外**：`goods/gacha/`は`PRECACHE`に無く2で取り直さないので、`sm27-{VERSION}`に入っている分だけを消し、次に開いたときに最新を取得させる（three.jsは`sm27-lib`なので残る）。
+   - **グッズガチャの例外**：`goods/gacha/`は`PRECACHE`に無く2で取り直さないので、`sm27-{VERSION}`に入っている分だけを消し、次に開いたときに最新を取得させる（`goods/gacha/three.js`も含む）。
    - **Service Workerがページを制御していないとき**だけ、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
 4. `localStorage`の`sm27-install-dismissed`・`sm27-board-w`・`sm27-goods-wish-w`をリセットする（`sm27-venue-pref`やほしいものリストは保持）。`config.js`の`updatedAt`が変わっていたときのみ`sm27-reinstall-dismissed`もリセットする。
 5. `sessionStorage`に`sm27-refreshed`を残してリロードし、再読み込み後に「更新に成功しました！」を表示する（カレンダーの`ready`を待って送る）。カレンダーの描画完了前は`html:not(.is-ready) .main`で空枠を隠す。

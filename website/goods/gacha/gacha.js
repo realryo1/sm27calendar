@@ -515,6 +515,7 @@
     stage.hidden = false;
     stage.className = "stage is-3d is-shelf";
     body.style.overflow = "hidden";
+    setTimeout(cardBackUrl, 900); // カードの裏の絵を、パックを押す前に作っておく（書体がまだなら、束を出すときに作る）
     const id = await g.shelf(SHELF.map(({ id, theme, name, sub }) => ({ id, kind: theme, name, sub })));
     if (id == null || my !== run) return;
     audio();

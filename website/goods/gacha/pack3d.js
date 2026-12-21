@@ -1,4 +1,5 @@
-// グッズガチャのパックの3Dモデル（three.js r160。cdnjs から SRI 付きで、ガチャを開いてから読む）。gacha.js が使う。
+// グッズガチャのパックの3Dモデル（three.js r160 の使う部品だけにした three.js。tools/build-three.mjs で作る）。gacha.js が使う。
+// three.js の機能を増やすときは、tools/build-three.mjs に足して作り直す（無い部品は undefined になる）。
 //   shelf([{ id, kind, name, sub }]) … フックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
 //     選んだパックはフックから抜けてそのまま切る場面へ移り、フックとほかのパックは消える。壁は描かない（後ろが透ける）
 //   single(kind, name, sub) … 棚を出さずに、そのパックを切る場面に置く（もう1回・共有 URL）
@@ -10,24 +11,16 @@
 // パックは枕形（表と裏の曲面を左右の縁で閉じ、上下はギザギザの圧着）。上の圧着は広げて吊り下げ部（ヘッダー）にし、吊り穴を開ける。切り口は引いた線そのもので、
 // 本体と封は同じ形をシェーダーで線の下・上に切り分けて描く（cutY：左端〜右端を32等分した線の高さ）。
 (() => {
-  const SRC = "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js";
-  const SRI = "sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==";
-  // パッケージ版（file://）は同梱のもの（tools/build-package.mjs が assets/vendor/ に入れる）を先に試す
-  const VENDOR = "../../assets/vendor/three.min.js";
-
-  const loadScript = (url, sri) =>
+  // index.html の preload と同じ URL にする
+  const loadThree = () =>
     new Promise((ok, ng) => {
+      if (window.THREE) return ok();
       const s = document.createElement("script");
-      s.src = url;
-      if (sri) Object.assign(s, { integrity: sri, crossOrigin: "anonymous" });
+      s.src = "three.js";
       s.onload = ok;
-      s.onerror = () => { s.remove(); ng(new Error(url)); };
+      s.onerror = () => { s.remove(); ng(new Error(s.src)); };
       document.head.append(s);
     });
-  const loadThree = () =>
-    window.THREE ? Promise.resolve()
-    : location.protocol === "file:" ? loadScript(VENDOR).catch(() => loadScript(SRC, SRI))
-    : loadScript(SRC, SRI);
 
   // パックの色（入口の .pack--* と同じ）
   const THEMES = {
@@ -206,7 +199,8 @@
       g.computeVertexNormals();
       return g;
     };
-    const pillow = makePillow(192, 84); // 切るパック。横は圧着の凹凸が出るだけ細かく
+    let fine = null;
+    const pillow = () => (fine ||= makePillow(192, 84)); // 切るパック。横は圧着の凹凸が出るだけ細かく。棚を出したあとの空いたときに作っておく
     const pillowLow = makePillow(96, 42); // 棚に掛けたパック（数が多いので粗く。取ったら pillow に替える）
 
     // ---------- 絵（canvas に描いて貼る） ----------
@@ -314,17 +308,32 @@
     };
     // カード：角の丸い薄い板（表・裏は同じ裏の絵。表は HTML のカードに引き継いでから見せる）
     const cardGeo = (() => {
-      const sh = new THREE.Shape();
-      const x0 = -CW / 2, y0 = -CH / 2;
-      sh.moveTo(x0 + CR, y0);
-      sh.lineTo(-x0 - CR, y0); sh.quadraticCurveTo(-x0, y0, -x0, y0 + CR);
-      sh.lineTo(-x0, -y0 - CR); sh.quadraticCurveTo(-x0, -y0, -x0 - CR, -y0);
-      sh.lineTo(x0 + CR, -y0); sh.quadraticCurveTo(x0, -y0, x0, -y0 - CR);
-      sh.lineTo(x0, y0 + CR); sh.quadraticCurveTo(x0, y0, x0 + CR, y0);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 8 });
-      g.translate(0, 0, -0.002);
-      const p = g.attributes.position, uv = g.attributes.uv;
-      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5);
+      // 縁の点（左回り）。角は、角の点へ引っ張る二次曲線を8等分
+      const X = CW / 2, Y = CH / 2, Z = 0.002, N = 8;
+      const rim = [];
+      [[X, -Y, -CR, 0, 0, CR], [X, Y, 0, -CR, -CR, 0], [-X, Y, CR, 0, 0, -CR], [-X, -Y, 0, CR, CR, 0]].forEach(([x, y, ax, ay, bx, by]) => {
+        for (let k = 0; k <= N; k++) {
+          const t = k / N, a = (1 - t) * (1 - t), b = t * t;
+          rim.push([x + ax * a + bx * b, y + ay * a + by * b]);
+        }
+      });
+      const pos = [], uv = [];
+      const put = ([x, y], z) => { pos.push(x, y, z); uv.push(x / CW + 0.5, y / CH + 0.5); };
+      for (let i = 1; i < rim.length - 1; i++) {
+        put(rim[0], Z); put(rim[i], Z); put(rim[i + 1], Z); // 表
+        put(rim[0], -Z); put(rim[i + 1], -Z); put(rim[i], -Z); // 裏
+      }
+      const faces = pos.length / 3;
+      rim.forEach((a, i) => { // 側面
+        const b = rim[(i + 1) % rim.length];
+        put(a, -Z); put(b, -Z); put(b, Z);
+        put(a, -Z); put(b, Z); put(a, Z);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.addGroup(0, faces, 0);
+      g.addGroup(faces, pos.length / 3 - faces, 1);
       g.computeVertexNormals();
       return g;
     })();
@@ -341,6 +350,7 @@
         iridescenceIOR: 1.5,
         side: THREE.DoubleSide,
         transparent: true,
+        forceSinglePass: true, // 付けないと、裏と表の2回に分けて描き、そのたびにシェーダーを選び直す（とても重い）
       });
       m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, U);
@@ -363,7 +373,6 @@
             vec2 packHq = vPackP - vec2(0.0, ${HOLE_Y.toFixed(4)});
             if (min(length(vec2(max(abs(packHq.x) - ${HOLE_W.toFixed(4)}, 0.0), packHq.y)) - ${HOLE_R.toFixed(4)}, length(packHq) - ${HOLE_C.toFixed(4)}) < 0.0) discard;`
           )
-          .replace("#include <map_fragment>", "#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.9, 0.9, 0.95);")
           .replace(
             "#include <emissivemap_fragment>",
             "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.85, 1.0) * cutGlow * 1.8 * smoothstep(0.025, 0.0, abs(packPy - packCy));"
@@ -375,25 +384,30 @@
 
     // ---------- パック ----------
     let packs = [];
-    const makePack = (kind, name, sub) => {
+    const makePack = (geo, kind, name, sub) => {
       const cutY = { value: new Float32Array(33).fill(2) };
       const packSize = { value: new THREE.Vector2(W, H) };
       const cutGlow = { value: 0 };
       const Ub = { cutY, packSize, cutGlow, cutSide: { value: 0 } };
-      const Ut = { cutY, packSize, cutGlow, cutSide: { value: -1 } };
       const front = art(kind, name, false, sub), back = art(kind, name, true);
-      const bodyMats = [packMat(front, Ub), packMat(back, Ub)];
-      const topMats = [packMat(front, Ut), packMat(back, Ut)];
+      const mats = [packMat(front, Ub), packMat(back, Ub)];
       const group = new THREE.Group();
-      const body = new THREE.Mesh(pillow, bodyMats);
-      const top = new THREE.Mesh(pillow, topMats);
-      top.visible = false;
-      group.add(body, top);
+      const body = new THREE.Mesh(geo, mats);
+      group.add(body);
       scene.add(group);
       return {
-        group, body, top, Ub, Ut, mats: [...bodyMats, ...topMats],
+        group, body, top: null, Ub, front, back, mats: [...mats],
         pos: new THREE.Vector3(0, -6, 0), rot: new THREE.Vector3(), scale: 1, hover: 0, gone: false,
       };
+    };
+    // 封（線の上）。切るパックにだけ付ける
+    const addTop = (p) => {
+      const Ut = { ...p.Ub, cutSide: { value: -1 } };
+      const mats = [packMat(p.front, Ut), packMat(p.back, Ut)];
+      p.top = new THREE.Mesh(pillow(), mats);
+      p.top.visible = false;
+      p.group.add(p.top);
+      p.mats.push(...mats);
     };
     const disposePack = (p) => {
       scene.remove(p.group);
@@ -439,9 +453,9 @@
         const drop = new THREE.Mesh(dropGeo, dropMat);
         group.add(parts, drop);
         const h = { id: k.id, parts, drop };
-        h.packs = Array.from({ length: STACK }, () => {
-          const p = makePack(k.kind, k.name, k.sub);
-          p.body.geometry = pillowLow;
+        h.packs = Array.from({ length: STACK }, (_, j) => {
+          const p = makePack(pillowLow, k.kind, k.name, k.sub);
+          p.body.renderOrder = -1 - j; // 手前のパックから描く（隠れた所を塗らずに済む。透けないので見た目は同じ。消えていくときは choose で戻す）
           Object.assign(p, { hookOf: h, pivot: new THREE.Vector3(), swing: (Math.random() - 0.5) * 0.07, lean: (Math.random() - 0.5) * 0.03, phase: Math.random() * 6 });
           packs.push(p);
           return p;
@@ -525,8 +539,8 @@
       const r0 = canvas.getBoundingClientRect();
       const tan = Math.tan((camera.fov * Math.PI) / 360);
       const dist = (CW * r0.width) / (d.rect.width * 2 * tan * camera.aspect); // カードの幅が rect の幅に見える距離
-      ray.setFromCamera(ndc.set(((d.rect.left + d.rect.width / 2 - r0.left) / r0.width) * 2 - 1, -((d.rect.top + d.rect.height / 2 - r0.top) / r0.height) * 2 + 1), camera);
-      const center = ray.ray.origin.clone().addScaledVector(ray.ray.direction, dist / -ray.ray.direction.z);
+      aim(d.rect.left + d.rect.width / 2, d.rect.top + d.rect.height / 2);
+      const center = ray.origin.clone().addScaledVector(ray.direction, dist / -ray.direction.z);
       return { center };
     };
     // 中のカードの束（パックの中でまっすぐ重ねる。cards[0] が一番上）
@@ -548,29 +562,34 @@
     };
 
     // ---------- 指・マウス ----------
-    const ray = new THREE.Raycaster();
-    const ndc = new THREE.Vector2();
+    const ray = new THREE.Ray();
     const pointer = { x: 0, y: 0, in: false };
-    const toNdc = (e) => {
+    // カメラから画面の点へ向かう線
+    const aim = (cx, cy) => {
       const r = canvas.getBoundingClientRect();
-      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      return ndc;
+      ray.origin.setFromMatrixPosition(camera.matrixWorld);
+      ray.direction.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1, 0.5).unproject(camera).sub(ray.origin).normalize();
     };
+    // 画面の点にある一番手前のパック（三角形ごとには調べず、縁の通る面の四角で見る）
     const hit = (e) => {
-      ray.setFromCamera(toNdc(e), camera);
-      const hits = ray.intersectObjects(packs.filter((p) => !p.gone).map((p) => p.body), false);
-      return hits.length ? packs.find((p) => p.body === hits[0].object) : null;
+      let best = null, near = Infinity;
+      for (const p of packs) {
+        if (p.gone) continue;
+        const at = toUv(p, e.clientX, e.clientY);
+        if (at && at[0] >= 0 && at[0] <= 1 && at[1] >= 0 && at[1] <= HT / H && at[2] < near) [best, near] = [p, at[2]];
+      }
+      return best;
     };
-    // 画面の点を、パックの面（ローカルの z=0）の上の (u, v) に
+    // 画面の点を、パックの面（ローカルの z=0）の上の (u, v) と、カメラからの距離に
     const toUv = (p, cx, cy) => {
-      const r = canvas.getBoundingClientRect();
-      ray.setFromCamera(ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
+      aim(cx, cy);
       const n = new THREE.Vector3(0, 0, 1).applyQuaternion(p.group.getWorldQuaternion(new THREE.Quaternion()));
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, p.group.getWorldPosition(new THREE.Vector3()));
-      const at = ray.ray.intersectPlane(plane, new THREE.Vector3());
+      const at = ray.intersectPlane(plane, new THREE.Vector3());
       if (!at) return null;
+      const d = at.distanceTo(ray.origin);
       p.group.worldToLocal(at);
-      return [at.x / (W * p.group.scale.x) + 0.5, at.y / (H * p.group.scale.y) + 0.5];
+      return [at.x / (W * p.group.scale.x) + 0.5, at.y / (H * p.group.scale.y) + 0.5, d];
     };
     const toScreen = (p, u, v) => {
       const w = p.group.localToWorld(new THREE.Vector3((u - 0.5) * W, (v - 0.5) * H, T)).project(camera);
@@ -644,7 +663,8 @@
       chosen = p;
       camFix = camera.position.z;
       p.pivot = null;
-      p.body.geometry = pillow;
+      p.body.geometry = pillow();
+      packs.forEach((q) => (q.body.renderOrder = 0));
       p.pos.copy(p.group.position);
       p.rot.set(0, 0, 0);
       const others = packs.filter((q) => q !== p);
@@ -817,9 +837,14 @@
     };
 
     // 引いている線（光る軌跡）と、切る目安の点線
+    let inked = false; // 前のコマで何か描いたか（何も無いときは、画面いっぱいの消去もしない）
     const drawTrail = (now) => {
-      tctx.clearRect(0, 0, trail.width, trail.height);
-      if (phase === "cut" && waitCut && chosen && !stroke) {
+      const guide = phase === "cut" && waitCut && chosen && !stroke;
+      const ink = !!(guide || stroke || fading.length);
+      if (ink || inked) tctx.clearRect(0, 0, trail.width, trail.height);
+      inked = ink;
+      if (!ink) return;
+      if (guide) {
         const inset = coarse.matches ? 0.2 : -0.04; // タッチの端末では、画面の端（戻るのジェスチャー）から離して内側に出す
         const [x0, y0] = toScreen(chosen, inset, GUIDE_V), x1 = canvas.clientWidth + 20, y1 = y0; // 右は画面の外まで
         tctx.save();
@@ -906,12 +931,13 @@
         layout();
         camera.position.z = camDist() + 2; // 少し引いたところから寄る
         run();
+        setTimeout(pillow, 700); // 押したときに作って引っかからないように、棚が落ち着くころに作っておく
         return new Promise((r) => (waitPick = r));
       },
       async single(kind, name, sub) {
         if (!(await begin())) return false;
         phase = "cut";
-        chosen = makePack(kind, name, sub);
+        chosen = makePack(pillow(), kind, name, sub);
         packs = [chosen];
         chosen.group.position.set(0, -4, 0);
         chosen.group.rotation.set(0.6, 0, 0);
@@ -924,6 +950,7 @@
         cutOpts = opts;
         deckOf = opts.deck;
         if (chosen) {
+          addTop(chosen);
           fillCards(chosen, opts.n);
           layout();
         }

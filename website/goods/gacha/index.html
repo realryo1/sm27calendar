@@ -16,11 +16,14 @@
   <link rel="icon" href="../../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap"></noscript>
+  <!-- 見出しの書体は、このページで使う字だけ（text=）を取る。書体で出す字を増やしたら足す（無い字は端末の書体になる） -->
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%20%2C0123456789ACDGHIKMNORSUW%C2%A5%E3%81%8D%E3%81%AA%E3%82%92%E3%82%AF%E3%82%BF%E3%83%83%E3%83%91%E3%83%97%E4%BA%88%E5%8D%98%E5%90%84%E5%A5%BD%E7%99%BA%E7%AE%97%E9%80%A3%EF%BC%81" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%20%2C0123456789ACDGHIKMNORSUW%C2%A5%E3%81%8D%E3%81%AA%E3%82%92%E3%82%AF%E3%82%BF%E3%83%83%E3%83%91%E3%83%97%E4%BA%88%E5%8D%98%E5%90%84%E5%A5%BD%E7%99%BA%E7%AE%97%E9%80%A3%EF%BC%81"></noscript>
   <link rel="stylesheet" href="../../assets/2027/theme.css">
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="gacha.css">
+  <!-- 3D（pack3d.js が読む）を先に取り始める。動きを減らす設定では使わないので取らない -->
+  <link rel="preload" href="three.js" as="script" media="(prefers-reduced-motion: no-preference)">
   <script src="../../assets/2027/data.js" defer></script>
   <script src="../../assets/js/util.js" defer></script>
   <script src="../../assets/js/catalog.js" defer></script>

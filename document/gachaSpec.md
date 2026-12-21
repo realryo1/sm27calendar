@@ -9,11 +9,13 @@
 |`index.html`|棚に重ねる見出し・「閉じる」・注意書き、開封の舞台（`#stage`）、結果のボタン|
 |`gacha.js`|抽選、画面の流れ、HTMLのカードの束、めくる・傾ける操作、結果|
 |`pack3d.js`|3Dの棚とパック、切る操作、袋が飛ぶ動き、カードの裏の絵（`window.GACHA_3D`）|
+|`three.js`|three.js r160の、使う部品だけにしたもの。手で直さず`tools/build-three.mjs`で作る|
 |`gacha.css`|レア度の色、カードの見た目、束・一覧・結果の配置|
 |`../../assets/js/nav.js`|アプリの前面に重ねて開く・閉じる（`openGacha`）|
 |`../goods.js`|フッターの「ガチャ（仮）」のリンク|
 |`../../assets/js/refresh.js`|更新ボタンで`goods/gacha/`のキャッシュを捨てる|
 |`tools/gacha-editor.html`|集合画像の切り抜き（`uv`）を作るエディタ|
+|`tools/build-three.mjs`|`three.js`を作る（npmから一時フォルダに取得する）|
 
 ## 2. 変えたいときに見る所
 
@@ -31,6 +33,8 @@
 |結果のカードの大きさ|`gacha.css`の`.cards.is-grid`の`--min`・`--max`・`--rest`|
 |結果のボタンの下の余白|`gacha.css`の`--keep`|
 |演出の長さ・音|`gacha.js`の`FX`・`SOUND`|
+|見出しの書体（Dela Gothic One）で出す字|`index.html`のフォントのURLの`text=`（2か所）|
+|使うthree.jsの機能|`tools/build-three.mjs`の`ENTRY`（シェーダーの機能は`OFF`・`ZERO`・`ROOTS`）に足して作り直す|
 
 ## 3. 画面の流れ
 
@@ -93,7 +97,7 @@
 
 ## 7. 3Dのパック
 
-- **three.js**：r160のUMD版。cdnjsからSRI付きで、ページを開いたらすぐ読む。パッケージ版は同梱の`assets/vendor/`を先に試す。
+- **three.js**：r160から、使わない部品・シェーダーの分岐・メソッドを外したもの（`goods/gacha/three.js`）。描画の計算は元と同じ。`index.html`の`preload`で先に取り始め、`pack3d.js`が読む（動きを減らす設定では読まない）。
 - **形**：表と裏の曲面を左右の縁で閉じた枕形。
   - 上下の圧着は、縦の山（`RIDGES`）が奥行き方向に波打つ。
   - 縁のギザギザ（`TEETH`・`TOOTH`）と吊り穴（`HOLE_*`）は、形を変えずシェーダーで抜く。
@@ -186,6 +190,20 @@
 |一覧のカードに影を付けない|スクロールの枠で切れて、黒い帯に見える|
 |開けたときの光（`beam`）は`depthTest: false`|袋の面と交わった所に、影のような境目が出る|
 |パックの文字は、使う字のフォントが読めてから描く（`fontReady`）|漢字が端末のフォントになる|
+|見出しの書体で出す字（価格の前の`unit`も）は、フォントのURLの`text=`に入れる|その字だけ端末のフォントになる|
+|箔の材質は`forceSinglePass: true`|1つのパックを2回に分けて描き、毎コマ、シェーダーを選び直す|
+|棚のパックは手前から描く（`renderOrder`）。消え始めるとき（`choose`）は0に戻す|隠れた所まで塗って重くなる。戻さないと、消える途中の重なりの見え方が変わる|
 |カードの`.chip`は、`base.css`の`.chip`（選ぶボタン）の枠を消す|薄紫の枠が付く|
 |`.stage`に`display`を書くときは`:not([hidden])`を付ける|隠した舞台が出る|
 |写真は`draggable = false`、舞台は`touch-action: none`（一覧だけ`pan-y`）|払う操作が、画像のドラッグやスクロールになる|
+
+## 13. 通信量
+
+`precache.js`に入れたときに増える量（2026-12-22に測定）。公開時と同じesbuildの圧縮と、Vercelの実測に近いbrotliの品質4で計算した。カレンダー・グッズと共通のファイルと、公式サイトの商品の画像は含まない。
+
+|対象|通信量|端末に保存する量|
+|---|---|---|
+|ガチャのHTML・CSS・JS|23.0KB|57.2KB|
+|`three.js`|79.6KB|286.6KB|
+|フォント（CSSと字）|6.2KB|6.4KB|
+|計|108.8KB|350.1KB|
