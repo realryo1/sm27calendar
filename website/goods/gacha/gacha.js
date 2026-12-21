@@ -295,14 +295,23 @@
   const restart = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
 
   // カードの裏の絵（3Dの束と同じ。文字の書体が読めてから作る。読めていなければ CSS のグラデーション）
-  let backUrl = "";
-  const cardBackUrl = () => {
-    if (!backUrl && window.GACHA_3D && document.fonts?.check('38px "Dela Gothic One"')) backUrl = `url(${window.GACHA_3D.cardBack().toDataURL("image/webp", 0.9)})`;
-    return backUrl;
+  // 画像にするのも展開も裏で済ませてから、束に入れる（画面を止めない）
+  let backMade = false;
+  const makeBack = () => {
+    if (backMade || !window.GACHA_3D || !document.fonts?.check('38px "Dela Gothic One"')) return;
+    backMade = true;
+    window.GACHA_3D.cardBack().toBlob((b) => {
+      if (!b) return;
+      const img = new Image();
+      img.src = URL.createObjectURL(b);
+      const set = () => cardsEl.style.setProperty("--card-back", `url(${img.src})`);
+      img.decode().then(set, set);
+    }, "image/webp", 0.9);
   };
 
   // 開封の舞台とカード（束）を用意する。via3d：3Dのパックの演出のあとに続ける（暗さ・背景はそのまま）
-  function setup(p, { via3d = false, images } = {}) {
+  // via3d のとき、カードと写真は s.fill() を呼ぶまで作らない（パックが動いている間に作ると、コマ落ちする）
+  function setup(p, { via3d = false } = {}) {
     lastPack = p;
     const my = ++run;
     const items = p.items;
@@ -311,7 +320,6 @@
       top: Math.max(...items.map(rankOf)),
       alive: () => my === run,
       mode: reduced.matches ? "skip" : FX,
-      images: images || items.map((it) => loadImg(srcOf(it))), // 演出の裏で先読み
     };
     stage.hidden = false;
     stage.className = `stage ${s.n > 1 ? "n10" : "n1"} pack-${p.amount ? "budget" : p.kind} is-dark${via3d ? " is-3d" : ""}`;
@@ -325,20 +333,25 @@
     drawGlow(null);
     tilt();
     cardsEl.removeAttribute("data-count");
-    if (cardBackUrl()) cardsEl.style.setProperty("--card-back", backUrl);
-    s.cards = items.map(cardEl);
-    cardsEl.replaceChildren(...s.cards);
-    stackAt([...s.cards].reverse());
-    // 画像は読めたときにカードへ入れる（めくったあとでも。読めなければ品名・価格・レア度だけのカード）
-    s.cards.forEach((card, i) =>
-      s.images[i].then((img) => {
-        if (!s.alive()) return;
-        if (!img) return card.classList.add("no-img");
-        img.alt = items[i].name;
-        placeImg(img, items[i].img?.uv);
-        card.querySelector(".card__art").prepend(img);
-      })
-    );
+    makeBack();
+    cardsEl.replaceChildren();
+    s.fill = () => {
+      if (s.cards || !s.alive()) return;
+      s.cards = items.map(cardEl);
+      cardsEl.replaceChildren(...s.cards);
+      stackAt([...s.cards].reverse());
+      // 画像は読めたときにカードへ入れる（めくったあとでも。読めなければ品名・価格・レア度だけのカード）
+      s.cards.forEach((card, i) =>
+        loadImg(srcOf(items[i])).then((img) => {
+          if (!s.alive()) return;
+          if (!img) return card.classList.add("no-img");
+          img.alt = items[i].name;
+          placeImg(img, items[i].img?.uv);
+          card.querySelector(".card__art").prepend(img);
+        })
+      );
+    };
+    if (!via3d) s.fill();
     return s;
   }
   // 3Dの束を重ねる位置（束の一番上のカードの画面の位置と、下のカードのずれ）
@@ -515,7 +528,7 @@
     stage.hidden = false;
     stage.className = "stage is-3d is-shelf";
     body.style.overflow = "hidden";
-    setTimeout(cardBackUrl, 900); // カードの裏の絵を、パックを押す前に作っておく（書体がまだなら、束を出すときに作る）
+    setTimeout(makeBack, 900); // カードの裏の絵を、パックを押す前に作っておく（書体がまだなら、束を出すときに作る）
     const id = await g.shelf(SHELF.map(({ id, theme, name, sub }) => ({ id, kind: theme, name, sub })));
     if (id == null || my !== run) return;
     audio();
@@ -547,12 +560,13 @@
     }
     // 切っているあいだに、カードの束を見えないまま置いておく（3Dの束をこの位置に重ねる）
     const s = setup(p, { via3d: true });
+    setTimeout(s.fill, 450); // パックが真ん中に着いてから
     const ok = await g.cut({
       color: RC[s.top],
       n: s.n,
       high: s.top >= HIGH,
       deck: deckSpot,
-      onCut: () => { sfx.tear(); buzz(20); },
+      onCut: () => { s.fill(); sfx.tear(); buzz(20); },
       onFly: () => cardsEl.classList.remove("is-cut"), // 切る場面のために下げていた束の位置を戻す（3Dの束がここへ動く）
     });
     if (!ok || !s.alive()) return;

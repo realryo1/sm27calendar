@@ -210,6 +210,12 @@ try {
     if (STUBS[name]) return STUBS[name];
     if (name === "ShaderChunk.js") return chunkMod;
     if (name === "ShaderLib.js") return s.replace(/\n\t(\w+): \{\n[\s\S]*?\n\t\}(,?)(?=\n)/g, (m, k) => (LIB_KEEP.includes(k) ? m : ""));
+    if (name === "lights_fragment_begin.glsl.js") {
+      // 光の強さが0の点光源（棚の間と、高レア以外の切る前）は、足しても0なので計算しない
+      const t = s.replace(/(getPointLightInfo\([\s\S]*?)(RE_Direct\([^;]*;)/, "$1if ( directLight.visible ) { $2 }");
+      if (t === s) throw new Error("点光源の計算が見つかりません");
+      return glslModule(t);
+    }
     if (isGlsl(path)) return glslModule(s);
     if (name === "PMREMGenerator.js") return s.replace(/(\/\* glsl \*\/)`([^`]*)`/g, (_, c, g) => `${c}\`\n${g.includes("${") ? g : pruneGlsl(g)}\n\``);
     return s;

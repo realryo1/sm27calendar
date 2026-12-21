@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>メッシュエディタ</title>
+<!-- 簡易メッシュエディタ（手元専用。直接開く）。線・折れ線を引き、押し出して板ポリを作り、ブリッジで2本の線の間に面を張る。
+     データ：M = { v: [[x, y, z]], e: [[a, b]]（面に属さない線も含む）, f: [[a, b, c, …]] }。表示は平行投影の canvas -->
+<style>
+  body { margin: 0; overflow: hidden; background: #14102a; color: #fff; font: 14px sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .bar { position: fixed; left: 12px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .bar i { width: 10px; }
+  #top { top: 12px; right: 12px; }
+  #bottom { bottom: 12px; right: 12px; }
+  button { padding: 7px 11px; border: 0; border-radius: 7px; background: #3b3275; color: #fff; font: inherit; cursor: pointer; }
+  button:hover { background: #4F458F; }
+  button.on { background: #9185DE; }
+  input[type="number"] { width: 76px; padding: 6px; border: 0; border-radius: 6px; background: #2a2160; color: #fff; font: inherit; }
+  #msg { flex-basis: 100%; min-height: 1.4em; color: #bff3ff; }
+</style>
+</head>
+<body>
+<div class="bar" id="top">
+  <button data-tool="select">選択 (Q)</button>
+  <button data-tool="line">線を引く (D)</button>
+  <i></i>
+  <button data-mode="v">点 (1)</button>
+  <button data-mode="e">線 (2)</button>
+  <button data-mode="f">面 (3)</button>
+  <button data-mode="o">オブジェクト (4)</button>
+  <i></i>
+  <button data-do="move">移動 (G)</button>
+  <button data-do="turn" id="turn">回転 (R)</button>
+  <button data-do="extrude">押し出し (E)</button>
+  <button data-do="fill">面を張る (F)</button>
+  <button data-do="bridge">ブリッジ (B)</button>
+  <button data-do="copyShape">複製 (Ctrl+D)</button>
+  <button data-do="remove">削除 (Del)</button>
+  <i></i>
+  <button data-do="undo">元に戻す</button>
+  <button data-do="redo">やり直す</button>
+  <i></i>
+  <button data-view="front">正面</button>
+  <button data-view="side">横</button>
+  <button data-view="top">上</button>
+  <button data-view="iso">斜め</button>
+  <div id="msg"></div>
+</div>
+<canvas id="c"></canvas>
+<div class="bar" id="bottom">
+  X <input type="number" id="px" step="0.05"> Y <input type="number" id="py" step="0.05"> Z <input type="number" id="pz" step="0.05">
+  <i></i>
+  <label><input type="checkbox" id="snap" checked> 吸着</label> <input type="number" id="grid" value="0.05" min="0.001" step="0.01">
+  <i></i>
+  <button data-do="align">格子にそろえる</button>
+  <i></i>
+  <button data-do="copy">JSONをコピー</button>
+  <button data-do="paste">JSONを貼り付け</button>
+  <button data-do="obj">OBJを保存</button>
+  <button data-do="reset">全部消す</button>
+  <span id="info"></span>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const c = $("c"), x = c.getContext("2d");
+const KEY = "sm27-mesh-editor";
+const empty = () => ({ v: [], e: [], f: [] });
+let M = empty();
+let tool = "line", mode = "e";
+const none = () => ({ v: new Set(), e: new Set(), f: new Set(), o: new Set() }); // v：番号、e："小_大"、f：番号、o：オブジェクト（つながった形。その中の一番小さい点の番号）
+let sel = none();
+let turning = false; // 持ち手：false なら移動の矢印、true なら回転の輪
+let view = { ry: 0, rx: 0, zoom: 260, x: 0, y: 0 };
+let line = null; // 引いている折れ線の最後の点の番号（null は始める前）
+let grab = null; // 動かしているところ { ids, from, x, y, axis, before, handle（持ち手をつかんでいるか） }
+let pending = null; // 押し出し・複製をして、まだ動かしていないところ { before, sel, mode }（動かすまでは確定しない）
+let drag = null, mouse = { x: 0, y: 0 };
+let hot = null; // マウスが乗っている持ち手
+const undo = [], redo = [];
+
+const msg = (s) => { $("msg").textContent = s; };
+const ek = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
+const ends = (k) => k.split("_").map(Number);
+
+// ---------- 履歴と保存 ----------
+const snap = () => JSON.stringify(M);
+const save = () => { try { localStorage.setItem(KEY, snap()); } catch {} };
+const commit = (before) => { if (before === snap()) return; undo.push(before); if (undo.length > 200) undo.shift(); redo.length = 0; save(); };
+const clearSel = () => { sel = none(); };
+const travel = (from, to) => {
+  if (!from.length) return;
+  to.push(snap());
+  M = JSON.parse(from.pop());
+  line = grab = null;
+  clearSel();
+  save();
+};
+const valid = (m) =>
+  Array.isArray(m?.v) && Array.isArray(m.e) && Array.isArray(m.f) &&
+  m.v.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) &&
+  [...m.e, ...m.f].every((q) => Array.isArray(q) && q.length >= 2 && q.every((i) => Number.isInteger(i) && i >= 0 && i < m.v.length));
+
+// ---------- 形の情報 ----------
+// すべての線（面の辺と、面に属さない線）。{ a, b, dir }：dir は、その辺を a→b の向きに持つ面があれば 1、b→a だけなら -1、面が無ければ 0
+const edges = () => {
+  const m = new Map();
+  for (const [a, b] of M.e) if (a !== b) m.set(ek(a, b), { a: Math.min(a, b), b: Math.max(a, b), dir: 0 });
+  for (const f of M.f) f.forEach((a, i) => {
+    const b = f[(i + 1) % f.length], k = ek(a, b);
+    const e = m.get(k) ?? { a: Math.min(a, b), b: Math.max(a, b), dir: 0 };
+    if (!e.dir) e.dir = a < b ? 1 : -1;
+    m.set(k, e);
+  });
+  return m;
+};
+// 点ごとの、つながった形（オブジェクト）の番号＝その中の一番小さい点の番号
+const roots = () => {
+  const r = M.v.map((_, i) => i), top = (i) => { while (r[i] !== i) i = r[i] = r[r[i]]; return i; };
+  const join = (a, b) => { const [p, q] = [top(a), top(b)]; r[Math.max(p, q)] = Math.min(p, q); };
+  M.e.forEach(([a, b]) => join(a, b));
+  M.f.forEach((f) => f.forEach((a) => join(f[0], a)));
+  return r.map((_, i) => top(i));
+};
+// いま選んでいる点・線（どの選び方でも使えるように直す）
+const selVerts = () => {
+  if (mode === "v") return [...sel.v];
+  if (mode === "o") return sel.o.size ? roots().flatMap((r, i) => (sel.o.has(r) ? [i] : [])) : [];
+  if (mode === "e") return [...new Set([...sel.e].flatMap(ends))];
+  return [...new Set([...sel.f].flatMap((i) => M.f[i]))];
+};
+const selEdges = () => {
+  if (mode === "e") return [...sel.e];
+  if (mode === "v") return [...edges()].filter(([, e]) => sel.v.has(e.a) && sel.v.has(e.b)).map(([k]) => k);
+  return [];
+};
+const addEdge = (a, b) => { if (a !== b && !edges().has(ek(a, b))) M.e.push([a, b]); };
+// 使わなくなった点を消し、番号を詰める
+const compact = () => {
+  const used = new Set([...M.e.flat(), ...M.f.flat()]), to = new Map(), v = [];
+  M.v.forEach((p, i) => { if (used.has(i)) { to.set(i, v.length); v.push(p); } });
+  M = { v, e: M.e.map((q) => q.map((i) => to.get(i))), f: M.f.map((q) => q.map((i) => to.get(i))) };
+};
+
+// ---------- 見る向き（平行投影） ----------
+const axes = () => {
+  const cy = Math.cos(view.ry), sy = Math.sin(view.ry), cx = Math.cos(view.rx), sx = Math.sin(view.rx);
+  return { r: [cy, 0, sy], u: [sx * sy, cx, -sx * cy], n: [-cx * sy, sx, cx * cy] }; // 右・上・手前
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const project = (p, A = axes()) => [innerWidth / 2 + view.x + dot(p, A.r) * view.zoom, innerHeight / 2 + view.y - dot(p, A.u) * view.zoom, dot(p, A.n)];
+const step = () => Math.max(0.001, +$("grid").value || 0.05);
+const round = (n) => ($("snap").checked ? +(Math.round(n / step()) * step()).toFixed(6) : n);
+// 線を引く面（原点を通る。0：x=0、1：y=0、2：z=0）。「正面」「横」「上」のボタンでだけ変え、回しても変えない
+let plane = 2;
+const edgeOn = () => Math.abs(axes().n[plane]) < 0.1; // 面を真横から見ている（置く位置が決まらない）
+const onPlane = (sx, sy) => {
+  const A = axes(), k = plane;
+  const a = (sx - innerWidth / 2 - view.x) / view.zoom, b = -(sy - innerHeight / 2 - view.y) / view.zoom;
+  const p = [0, 1, 2].map((i) => A.r[i] * a + A.u[i] * b);
+  const t = -p[k] / A.n[k];
+  return p.map((q, i) => (i === k ? 0 : round(q + A.n[i] * t)));
+};
+
+// ---------- 画面の点から探す ----------
+const near = (sx, sy, what) => {
+  if (what === "o") {
+    const v = near(sx, sy, "v"), e = v === null ? near(sx, sy, "e") : null, f = v === null && e === null ? near(sx, sy, "f") : null;
+    const i = v ?? (e !== null ? ends(e)[0] : f !== null ? M.f[f][0] : null);
+    return i === null ? null : roots()[i];
+  }
+  const A = axes(), P = M.v.map((p) => project(p, A));
+  let best = null, score = Infinity;
+  if (what === "v") P.forEach((p, i) => { const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < 11 && d - p[2] * 1e-3 < score) { score = d - p[2] * 1e-3; best = i; } });
+  if (what === "e") for (const [k, { a, b }] of edges()) {
+    const [p, q] = [P[a], P[b]], dx = q[0] - p[0], dy = q[1] - p[1];
+    const t = Math.max(0, Math.min(1, ((sx - p[0]) * dx + (sy - p[1]) * dy) / (dx * dx + dy * dy || 1)));
+    const d = Math.hypot(p[0] + dx * t - sx, p[1] + dy * t - sy) - (p[2] + (q[2] - p[2]) * t) * 1e-3;
+    if (d < 9 && d < score) { score = d; best = k; }
+  }
+  if (what === "f") M.f.forEach((f, i) => {
+    let inside = false;
+    f.forEach((a, k) => { const p = P[a], q = P[f[(k + 1) % f.length]]; if (p[1] > sy !== q[1] > sy && sx < ((q[0] - p[0]) * (sy - p[1])) / (q[1] - p[1]) + p[0]) inside = !inside; });
+    const z = -f.reduce((s, a) => s + P[a][2], 0) / f.length;
+    if (inside && z < score) { score = z; best = i; }
+  });
+  return best;
+};
+
+// ---------- 線を引く ----------
+const drawAt = (sx, sy) => {
+  const before = snap();
+  let i = near(sx, sy, "v");
+  if (i === null && edgeOn()) return msg("線を引く面を真横から見ています。少し回すか、「正面」「横」「上」で面を選んでください");
+  if (i === null) { i = M.v.length; M.v.push(onPlane(sx, sy)); }
+  if (line !== null) {
+    addEdge(line, i);
+    sel.e.add(ek(line, i));
+  } else {
+    clearSel();
+  }
+  const end = line !== null && i === line;
+  if (end) return endLine();
+  line = i;
+  commit(before);
+  msg("続けてクリックで折れ線。Enter・Escで終わり（点の上をクリックするとつながる）");
+};
+const endLine = () => {
+  line = null;
+  const used = new Set([...M.e.flat(), ...M.f.flat()]);
+  if (M.v.some((_, i) => !used.has(i))) { compact(); clearSel(); save(); } // 1点だけ置いてやめたときの点を消す
+  mode = "e";
+  tool = "select"; // 続けて、引いた線を動かす・押し出すことが多いので
+  msg(sel.e.size ? "引いた線を選んでいます。矢印で移動、E で押し出し、D で次の線" : "");
+};
+
+// ---------- 動かす ----------
+const startGrab = (ids, handle = null) => {
+  grab = { ids, before: pending?.before ?? snap(), axis: handle, handle: handle !== null, center: center(), angle: 0, ring: handle !== null && turning, from: ids.map((i) => [...M.v[i]]), x: mouse.x, y: mouse.y };
+  if (handle === null) msg("移動：マウスで動かし、クリックで決定。X・Y・Z で軸を固定、Escで取り消し");
+};
+// 3軸の持ち手：選んだものの中心から、X・Y・Z の向きに同じ長さ（画面の px）で出す。ほぼ奥を向いている軸は出さない
+const HANDLE = 90, AXIS = ["#ff7b8a", "#8cf0a0", "#7fb2ff"];
+const handles = () => {
+  const m = tool === "select" && !turning && (!grab || grab.handle) ? center() : null;
+  if (!m) return [];
+  const A = axes(), o = project(m, A);
+  return [0, 1, 2].filter((i) => Math.hypot(A.r[i], A.u[i]) > 0.15).map((i) => ({ i, o, t: [o[0] + A.r[i] * HANDLE, o[1] - A.u[i] * HANDLE] }));
+};
+// 回転の輪：選んだものの中心を通り、それぞれの軸に垂直な円（画面の点の並び）
+const rings = () => {
+  const m = tool === "select" && turning && (!grab || grab.ring) ? grab?.center ?? center() : null;
+  if (!m) return [];
+  const A = axes(), o = project(m, A), R = HANDLE;
+  return [0, 1, 2].map((i) => {
+    const p = (i + 1) % 3, q = (i + 2) % 3;
+    return { i, o, pts: Array.from({ length: 65 }, (_, k) => { const a = (k / 32) * Math.PI, u = Math.cos(a) * R, v = Math.sin(a) * R; return [o[0] + A.r[p] * u + A.r[q] * v, o[1] - A.u[p] * u - A.u[q] * v]; }) };
+  });
+};
+// 輪を回した角度（ラジアン）の増え方。輪の面の上での角度、輪を真横に近い向きから見ていれば輪に沿った動きから出す
+const spin = (from, to) => {
+  const A = axes(), i = grab.axis, o = project(grab.center, A);
+  if (Math.abs(A.n[i]) > 0.25) {
+    const at = (m) => { // 画面の点を輪の面の上に戻して、そこでの角度を測る（斜めから見ても、つかんだ所がマウスに付いてくる）
+      const w = [0, 1, 2].map((k) => A.r[k] * (m.x - o[0]) + A.u[k] * (o[1] - m.y)), t = -w[i] / A.n[i];
+      return Math.atan2(w[(i + 2) % 3] + A.n[(i + 2) % 3] * t, w[(i + 1) % 3] + A.n[(i + 1) % 3] * t);
+    };
+    const d = at(to) - at(from);
+    return Math.atan2(Math.sin(d), Math.cos(d));
+  }
+  const p = (i + 1) % 3, q = (i + 2) % 3, t = [0, 0, 0]; // 手前の点が動く向き（軸 × 手前）
+  t[p] = -A.n[q]; t[q] = A.n[p];
+  return ((to.x - from.x) * dot(t, A.r) - (to.y - from.y) * dot(t, A.u)) / HANDLE;
+};
+const turnGrab = () => {
+  grab.angle += spin(grab, mouse);
+  Object.assign(grab, mouse);
+  const STEP = Math.PI / 36; // 吸着は5度ずつ
+  const a = $("snap").checked ? Math.round(grab.angle / STEP) * STEP : grab.angle;
+  const i = grab.axis, p = (i + 1) % 3, q = (i + 2) % 3, C = Math.cos(a), S = Math.sin(a);
+  msg(`${"XYZ"[i]}軸で ${((a * 180) / Math.PI).toFixed(1)}度`);
+  grab.ids.forEach((id, k) => {
+    const v = [...grab.from[k]], u = v[p] - grab.center[p], w = v[q] - grab.center[q];
+    if (Math.abs(a) > 1e-9) { v[p] = +(grab.center[p] + u * C - w * S).toFixed(6); v[q] = +(grab.center[q] + u * S + w * C).toFixed(6); }
+    M.v[id] = v;
+  });
+};
+const handleAt = (sx, sy) => {
+  let best = null, score = 10;
+  if (turning) {
+    for (const { i, pts } of rings()) for (let k = 1; k < pts.length; k++) {
+      const [a, b] = [pts[k - 1], pts[k]], dx = b[0] - a[0], dy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((sx - a[0]) * dx + (sy - a[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(a[0] + dx * t - sx, a[1] + dy * t - sy);
+      if (d < score) { score = d; best = i; }
+    }
+    return best;
+  }
+  for (const { i, o, t } of handles()) {
+    const dx = t[0] - o[0], dy = t[1] - o[1], k = Math.max(0.15, Math.min(1.1, ((sx - o[0]) * dx + (sy - o[1]) * dy) / (dx * dx + dy * dy)));
+    const d = Math.hypot(o[0] + dx * k - sx, o[1] + dy * k - sy);
+    if (d < score) { score = d; best = i; }
+  }
+  return best;
+};
+// 動かさないままやめた押し出し・複製を、無かったことにする
+const dropPending = () => {
+  if (!pending) return false;
+  M = JSON.parse(pending.before);
+  ({ sel, mode } = pending);
+  pending = null;
+  msg("取り消しました");
+  return true;
+};
+const moveGrab = () => {
+  if (grab.ring) return turnGrab();
+  const A = axes(), dx = (mouse.x - grab.x) / view.zoom, dy = -(mouse.y - grab.y) / view.zoom;
+  let d;
+  if (grab.axis === null) {
+    // 線を引く面に沿って動かす（斜めから見ていても、面から浮かない）。面を真横から見ているときだけ、画面に沿って動かす
+    d = [0, 1, 2].map((i) => A.r[i] * dx + A.u[i] * dy);
+    const t = edgeOn() ? 0 : -d[plane] / A.n[plane];
+    d = d.map((p, i) => p + A.n[i] * t);
+  }
+  else {
+    // 画面に映る軸の向きに沿った動きだけを取る。軸がほぼ奥を向いているときは、上下の動きを使う
+    const ax = A.r[grab.axis], ay = A.u[grab.axis], l = ax * ax + ay * ay;
+    d = [0, 0, 0];
+    d[grab.axis] = l > 0.02 ? (dx * ax + dy * ay) / l : dy;
+  }
+  d = d.map(round);
+  if (grab.handle) msg(`${"XYZ"[grab.axis]} ${d[grab.axis].toFixed(3)}`);
+  grab.ids.forEach((id, k) => { M.v[id] = grab.from[k].map((p, i) => +(p + d[i]).toFixed(6)); });
+};
+const endGrab = (ok) => {
+  const g = grab;
+  grab = null;
+  const still = g.ids.every((id, k) => M.v[id].every((p, i) => p === g.from[k][i]));
+  if (!ok || still) { g.ids.forEach((id, k) => { M.v[id] = g.from[k]; }); return; } // 押し出しの途中なら、まだ確定しないまま残る
+  pending = null;
+  commit(g.before);
+};
+
+// ---------- 押し出し ----------
+const extrude = () => {
+  const before = snap(), all = edges(), to = new Map();
+  const old = { before, mode, sel: { ...none(), v: new Set(sel.v), e: new Set(sel.e), f: new Set(sel.f) } };
+  const wait = () => {
+    pending = old;
+    tool = "select";
+    turning = false;
+    msg(`押し出し：矢印をドラッグして伸ばす（Escで取り消し）${handles().length < 3 ? "。出ていない軸は、右ドラッグで少し回すと出ます" : ""}`);
+  };
+  const dup = (i) => { if (!to.has(i)) { to.set(i, M.v.length); M.v.push([...M.v[i]]); } return to.get(i); };
+  // 面 [a, b, b', a']。となりの面と表裏がそろうよう、となりが a→b なら逆に回す
+  const wall = (a, b, dir) => M.f.push(dir > 0 ? [b, a, dup(a), dup(b)] : [a, b, dup(b), dup(a)]);
+  if (mode === "f") {
+    if (!sel.f.size) return msg("押し出す面を選んでください");
+    // 選んだ面のまとまりの外周に壁を作り、面は動く側へ移す
+    const count = new Map();
+    for (const i of sel.f) M.f[i].forEach((a, k) => { const b = M.f[i][(k + 1) % M.f[i].length]; const e = count.get(ek(a, b)); count.set(ek(a, b), e ? null : [a, b]); if (e === null) count.set(ek(a, b), null); });
+    const rim = [...count.values()].filter(Boolean), picked = [...sel.f];
+    rim.forEach(([a, b]) => M.f.push([a, b, dup(b), dup(a)]));
+    picked.forEach((i) => { M.f[i] = M.f[i].map(dup); });
+    return wait();
+  }
+  const es = selEdges();
+  if (es.length) {
+    es.forEach((k) => { const { a, b, dir } = all.get(k); wall(a, b, dir); });
+    clearSel();
+    mode = "e";
+    es.forEach((k) => { const [a, b] = ends(k); sel.e.add(ek(to.get(a), to.get(b))); });
+  } else if (mode === "v" && sel.v.size) {
+    [...sel.v].forEach((i) => M.e.push([i, dup(i)])); // 点からは線を伸ばす
+    sel.v = new Set(to.values());
+  } else return msg("押し出す線を選んでください");
+  wait();
+};
+
+// ---------- 複製 ----------
+// 選んだものを同じ場所に複製して、複製のほうを選ぶ。押し出しと同じく、動かすまでは確定しない
+const copyShape = () => {
+  const vs = new Set(selVerts()), all = (q) => q.every((i) => vs.has(i));
+  const es = mode === "f" ? [] : mode === "e" ? [...sel.e].map(ends) : M.e.filter(all);
+  const fs = mode === "e" ? [] : mode === "f" ? [...sel.f].map((i) => M.f[i]) : M.f.filter(all);
+  if (!es.length && !fs.length) return msg("複製するものを選んでください（オブジェクトは 4）");
+  pending = { before: snap(), mode, sel };
+  const to = new Map(), nf = M.f.length;
+  const dup = (i) => { if (!to.has(i)) { to.set(i, M.v.length); M.v.push([...M.v[i]]); } return to.get(i); };
+  const e2 = es.map((q) => q.map(dup)), f2 = fs.map((q) => q.map(dup));
+  M.e.push(...e2);
+  M.f.push(...f2);
+  clearSel();
+  if (mode === "v") sel.v = new Set(to.values());
+  if (mode === "e") sel.e = new Set(e2.map(([a, b]) => ek(a, b)));
+  if (mode === "f") sel.f = new Set(f2.map((_, i) => nf + i));
+  if (mode === "o") { const rs = roots(); sel.o = new Set([...to.values()].map((i) => rs[i])); }
+  tool = "select";
+  msg("複製しました。持ち手で動かすと確定（Escで取り消し）");
+};
+
+// ---------- ブリッジ ----------
+// 選んだ線を、つながった折れ線（または輪）に分ける。枝分かれがあれば null
+const chains = (keys) => {
+  const nb = new Map();
+  for (const k of keys) { const [a, b] = ends(k); for (const [p, q] of [[a, b], [b, a]]) nb.set(p, [...(nb.get(p) ?? []), q]); }
+  if ([...nb.values()].some((n) => n.length > 2)) return null;
+  const seen = new Set(), out = [];
+  for (const start of [...nb.keys()].sort((a, b) => nb.get(a).length - nb.get(b).length)) { // 端の点から始める
+    if (seen.has(start)) continue;
+    const pts = [];
+    for (let at = start; at !== undefined; at = nb.get(at).find((q) => !seen.has(q))) { seen.add(at); pts.push(at); }
+    out.push({ pts, closed: nb.get(start).length === 2 });
+  }
+  return out;
+};
+const bridge = () => {
+  const es = selEdges(), all = edges(), cs = es.length ? chains(es) : [];
+  if (!cs) return msg("枝分かれした線はブリッジできません");
+  if (cs.length !== 2) return msg(`離れた2本の線（折れ線・輪）を選んでください（今は${cs.length}本）`);
+  let [A, B] = cs;
+  if (A.closed !== B.closed) return msg("輪と、輪でない線はブリッジできません");
+  const dist = (i, j) => Math.hypot(...M.v[i].map((p, k) => p - M.v[j][k]));
+  const at = (pts, t) => pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))];
+  // B の向き（輪なら始まりの点も）を、A との距離の合計が一番小さくなるように選ぶ
+  const options = [];
+  for (const p of [B.pts, [...B.pts].reverse()]) for (let s = 0; s < (B.closed ? p.length : 1); s++) options.push([...p.slice(s), ...p.slice(0, s)]);
+  const cost = (p) => A.pts.reduce((sum, a, i) => sum + (A.closed ? dist(a, p[Math.floor((i / A.pts.length) * p.length)]) : dist(a, at(p, i / (A.pts.length - 1)))), 0);
+  const b = options.reduce((m, p) => { const k = cost(p); return !m || k < m.k - 1e-9 ? { p, k } : m; }, null).p;
+  const p = A.closed ? [...A.pts, A.pts[0]] : A.pts, q = A.closed ? [...b, b[0]] : b;
+  const before = snap(), made = [];
+  // 点の数が同じ所は四角形、違う所は三角形でつなぐ。辺の真ん中の位置を比べて進め、片方の角に集まらず左右対称にする
+  for (let i = 0, j = 0; i < p.length - 1 || j < q.length - 1; ) {
+    const s = i < p.length - 1 ? (i + 0.5) / (p.length - 1) : Infinity, t = j < q.length - 1 ? (j + 0.5) / (q.length - 1) : Infinity;
+    if (Math.abs(s - t) < 1e-9) { made.push([p[i], p[i + 1], q[j + 1], q[j]]); i++; j++; }
+    else if (s < t) { made.push([p[i], p[i + 1], q[j]]); i++; }
+    else { made.push([p[i], q[j + 1], q[j]]); j++; }
+  }
+  // となりの面と表裏をそろえる（A の最初の辺を同じ向きに持つ面があれば裏返す。A が線だけなら B で見る）
+  const same = (a, z) => { const d = all.get(ek(a, z))?.dir ?? 0; return a < z ? d : -d; };
+  if ((same(p[0], p[1]) || same(q[1], q[0])) > 0) made.forEach((f) => f.reverse());
+  M.f.push(...made);
+  clearSel();
+  mode = "f";
+  made.forEach((_, i) => sel.f.add(M.f.length - made.length + i));
+  commit(before);
+  msg(`${made.length}枚の面を張りました`);
+};
+
+// ---------- 面を張る（選んだ3つ以上の点から1枚） ----------
+const fill = () => {
+  if (mode === "f" || mode === "o") return msg("点か線を選んでください（1 か 2）");
+  const vs = selVerts();
+  if (vs.length < 3) return msg(`点を3つ以上選んでください（今は${vs.length}つ。Shift＋クリックで追加）`);
+  const sub = (a, b) => a.map((p, i) => p - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // 一直線でない3点から面の向きを決める（一番広い三角形）
+  let n = [0, 0, 0];
+  for (let i = 1; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) {
+    const m = cross(sub(M.v[vs[i]], M.v[vs[0]]), sub(M.v[vs[j]], M.v[vs[0]]));
+    if (Math.hypot(...m) > Math.hypot(...n)) n = m;
+  }
+  if (Math.hypot(...n) < 1e-9) return msg("点が一直線に並んでいるので、面を張れません");
+  // 輪になった線を選んだときは線の順、ほかは中心の周りの角度の順に回る
+  const cs = mode === "e" ? chains(sel.e) : null;
+  let f;
+  if (cs?.length === 1 && cs[0].closed) f = cs[0].pts;
+  else {
+    const o = [0, 1, 2].map((i) => vs.reduce((s, v) => s + M.v[v][i], 0) / vs.length);
+    const u = vs.map((v) => sub(M.v[v], o)).find((p) => Math.hypot(...cross(n, p)) > 1e-12), w = cross(n, u).map((p) => p / Math.hypot(...n));
+    const angle = (v) => { const p = sub(M.v[v], o); return Math.atan2(dot(p, w), dot(p, u)); };
+    f = [...vs].sort((a, b) => angle(a) - angle(b));
+  }
+  if (M.f.some((g) => g.length === f.length && g.every((i) => vs.includes(i)))) return msg("同じ点の面がもうあります");
+  // 表裏：となりに面があればそろえる。無ければ、いま見ている側を表にする
+  const all = edges();
+  let turn = 0;
+  f.forEach((a, i) => { const b = f[(i + 1) % f.length], d = all.get(ek(a, b))?.dir ?? 0; turn += a < b ? d : -d; });
+  if (!turn) {
+    const P = f.map((i) => project(M.v[i]));
+    turn = P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+  }
+  if (turn > 0) f = [...f].reverse();
+  const before = snap();
+  M.f.push(f);
+  commit(before);
+  msg(`${f.length}点の面を張りました`);
+};
+
+// ---------- 削除 ----------
+const remove = () => {
+  const before = snap();
+  if (mode === "o") { const vs = selVerts(); clearSel(); vs.forEach((i) => sel.v.add(i)); }
+  if (mode === "v" || mode === "o") {
+    M.e = [...edges().values()].filter(({ a, b }) => !sel.v.has(a) && !sel.v.has(b)).map(({ a, b }) => [a, b]);
+    M.f = M.f.filter((f) => !f.some((i) => sel.v.has(i)));
+  } else if (mode === "e") {
+    M.e = [...edges()].filter(([k]) => !sel.e.has(k)).map(([, { a, b }]) => [a, b]);
+    M.f = M.f.filter((f) => !f.some((a, i) => sel.e.has(ek(a, f[(i + 1) % f.length]))));
+  } else {
+    M.f = M.f.filter((_, i) => !sel.f.has(i)); // 面だけを消し、ほかの面が使わない辺も一緒に消える
+  }
+  clearSel();
+  compact();
+  commit(before);
+};
+
+// ---------- 書き出し ----------
+const obj = () => {
+  const inFace = new Set(M.f.flatMap((f) => f.map((a, i) => ek(a, f[(i + 1) % f.length]))));
+  return [
+    ...M.v.map((p) => `v ${p.join(" ")}`),
+    ...M.f.map((f) => `f ${f.map((i) => i + 1).join(" ")}`),
+    ...M.e.filter(([a, b]) => !inFace.has(ek(a, b))).map(([a, b]) => `l ${a + 1} ${b + 1}`),
+  ].join("\n") + "\n";
+};
+const DO = {
+  extrude, bridge, fill, remove, copyShape,
+  turn() {
+    turning = !turning;
+    if (tool === "line") setTool("select");
+    msg(!turning ? "矢印の持ち手で移動" : selVerts().length ? "輪をドラッグして回す（もう一度 R で移動の矢印に戻す）" : "回すものを選んでください");
+  },
+  move() { turning = false; const ids = selVerts(); if (ids.length) startGrab(ids); else msg("動かす点・線・面を選んでください"); },
+  // 選んだ点（無ければ全部）を、一番近い格子の点へ
+  align() {
+    const before = snap(), ids = selVerts().length ? selVerts() : [...M.v.keys()], g = step();
+    let n = 0, far = 0;
+    ids.forEach((v) => {
+      const to = M.v[v].map((p) => +(Math.round(p / g) * g).toFixed(6)), d = Math.hypot(...to.map((p, i) => p - M.v[v][i]));
+      if (d) { n++; far = Math.max(far, d); M.v[v] = to; }
+    });
+    commit(before);
+    msg(n ? `${n}点を格子（${g}）にそろえました。一番大きく動いた点で${far.toFixed(4)}` : "もうそろっています");
+  },
+  undo: () => travel(undo, redo),
+  redo: () => travel(redo, undo),
+  copy: () => navigator.clipboard.writeText(snap()).then(() => msg("JSONをコピーしました"), () => prompt("コピーしてください", snap())),
+  paste() {
+    const s = prompt("JSONを貼り付け");
+    if (!s) return;
+    let m;
+    try { m = JSON.parse(s); } catch {}
+    if (!valid(m)) return msg("読めないJSONです");
+    const before = snap();
+    M = { v: m.v, e: m.e, f: m.f };
+    clearSel();
+    commit(before);
+  },
+  obj() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([obj()], { type: "text/plain" }));
+    a.download = "mesh.obj";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  reset() { const before = snap(); M = empty(); clearSel(); commit(before); msg("全部消しました（元に戻せます）"); },
+};
+const VIEW = { front: [0, 0], side: [-Math.PI / 2, 0], top: [0, Math.PI / 2], iso: [-0.6, 0.45] };
+const setTool = (t) => { dropPending(); if (line !== null) endLine(); tool = t; msg(t === "line" ? "クリックで点を置いて線を引きます" : "クリックで選択（Shiftで追加）、囲んで選択、矢印の持ち手で移動"); };
+const setMode = (m) => {
+  dropPending();
+  // 選び方を変えても、選んでいた形を引き継ぐ
+  const vs = new Set(selVerts()), es = m === "e" ? [...edges()].filter(([, e]) => vs.has(e.a) && vs.has(e.b)).map(([k]) => k) : [];
+  const rs = m === "o" ? roots() : [];
+  sel = { v: m === "v" ? vs : new Set(), e: new Set(es), o: new Set(m === "o" ? [...vs].map((i) => rs[i]) : []), f: new Set(m === "f" ? M.f.flatMap((f, i) => (f.every((a) => vs.has(a)) ? [i] : [])) : []) };
+  mode = m;
+};
+const act = (name) => { if (grab) endGrab(true); if (line !== null) endLine(); if (name === "turn" || name === "move" || !dropPending() || name !== "undo") DO[name](); if (grab) tool = "select"; draw(); };
+
+document.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+  const { tool: t, mode: m, view: v } = b.dataset;
+  if (b.dataset.do) act(b.dataset.do);
+  if (t) setTool(t);
+  if (m) { if (tool === "line") setTool("select"); setMode(m); }
+  if (v) {
+    [view.ry, view.rx] = VIEW[v];
+    plane = { front: 2, side: 0, top: 1 }[v] ?? plane; // 「斜め」では変えない
+  }
+  b.blur();
+  draw();
+}));
+
+// ---------- マウス ----------
+c.addEventListener("contextmenu", (e) => e.preventDefault());
+c.addEventListener("pointerdown", (e) => {
+  mouse = { x: e.clientX, y: e.clientY };
+  if (document.activeElement !== document.body) document.activeElement.blur();
+  if (grab) { endGrab(e.button === 0); return draw(); }
+  c.setPointerCapture(e.pointerId);
+  if (e.button !== 0) { drag = { kind: e.button === 1 || e.shiftKey ? "pan" : "turn" }; return; }
+  if (tool === "line") { drawAt(e.clientX, e.clientY); return draw(); }
+  const axis = handleAt(e.clientX, e.clientY);
+  if (axis !== null) { startGrab(selVerts(), axis); drag = { kind: "grab" }; return draw(); }
+  if (pending) return; // 押し出しの途中は、持ち手だけを受ける
+  const hit = near(e.clientX, e.clientY, mode), had = hit !== null && sel[mode].has(hit);
+  if (hit !== null && !had) { if (!e.shiftKey) clearSel(); sel[mode].add(hit); }
+  drag = hit !== null ? { kind: "maybe", hit, had, shift: e.shiftKey, ...mouse } : { kind: "box", shift: e.shiftKey, ...mouse };
+  draw();
+});
+c.addEventListener("pointermove", (e) => {
+  const dx = e.clientX - mouse.x, dy = e.clientY - mouse.y;
+  mouse = { x: e.clientX, y: e.clientY };
+  if (drag?.kind === "turn") { view.ry += dx * 0.008; view.rx = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, view.rx + dy * 0.008)); }
+  else if (drag?.kind === "pan") { view.x += dx; view.y += dy; }
+  else if (drag?.kind === "maybe" && !drag.shift && Math.hypot(mouse.x - drag.x, mouse.y - drag.y) > 4) {
+    startGrab(selVerts());
+    Object.assign(grab, { x: drag.x, y: drag.y });
+    drag = { kind: "grab" };
+  }
+  if (grab) moveGrab();
+  const over = drag || tool === "line" ? null : handleAt(mouse.x, mouse.y);
+  c.style.cursor = over !== null ? "grab" : "";
+  if (drag || grab || line !== null || tool === "line" || over !== hot) { hot = over; draw(); }
+});
+c.addEventListener("pointerup", () => {
+  const d = drag;
+  drag = null;
+  if (d?.kind === "grab" && grab) endGrab(true);
+  if (d?.kind === "maybe" && d.had) { // 選んであるものを押しただけ：Shift なら外す、無ければそれだけにする
+    if (d.shift) sel[mode].delete(d.hit);
+    else { clearSel(); sel[mode].add(d.hit); }
+  }
+  if (d?.kind === "box") {
+    if (!d.shift) clearSel();
+    const [x0, x1] = [d.x, mouse.x].sort((a, b) => a - b), [y0, y1] = [d.y, mouse.y].sort((a, b) => a - b);
+    if (x1 - x0 > 3 || y1 - y0 > 3) {
+      const A = axes(), inBox = M.v.map((p) => { const q = project(p, A); return q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1; });
+      if (mode === "v") inBox.forEach((t, i) => t && sel.v.add(i));
+      if (mode === "e") for (const [k, { a, b }] of edges()) if (inBox[a] && inBox[b]) sel.e.add(k);
+      if (mode === "o") { const rs = roots(), out = new Set(rs.filter((_, i) => !inBox[i])); rs.forEach((r) => out.has(r) || sel.o.add(r)); }
+      if (mode === "f") M.f.forEach((f, i) => f.every((a) => inBox[a]) && sel.f.add(i));
+    }
+  }
+  draw();
+});
+c.addEventListener("pointercancel", () => { drag = null; if (grab) endGrab(false); draw(); });
+c.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const k = Math.min(20000, Math.max(20, view.zoom * Math.exp(-e.deltaY * 0.0012))) / view.zoom; // マウスの位置を中心に拡大する
+  const cx = e.clientX - innerWidth / 2, cy = e.clientY - innerHeight / 2;
+  view.x = cx - (cx - view.x) * k;
+  view.y = cy - (cy - view.y) * k;
+  view.zoom *= k;
+  if (grab) endGrab(true);
+  draw();
+}, { passive: false });
+
+addEventListener("keydown", (e) => {
+  if (e.target.matches("input")) { if (e.key === "Enter") e.target.blur(); return; }
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (k === "z" || k === "y")) { e.preventDefault(); if (grab) endGrab(false); else act(k === "y" || e.shiftKey ? "redo" : "undo"); return draw(); }
+  if ((e.ctrlKey || e.metaKey) && k === "a") {
+    e.preventDefault();
+    dropPending();
+    if (mode === "v") sel.v = new Set(M.v.keys());
+    if (mode === "e") sel.e = new Set(edges().keys());
+    if (mode === "f") sel.f = new Set(M.f.keys());
+    if (mode === "o") sel.o = new Set(roots());
+    return draw();
+  }
+  if ((e.ctrlKey || e.metaKey) && k === "d") { e.preventDefault(); if (!grab) act("copyShape"); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (grab) {
+    if (!grab.handle && "xyz".includes(k) && k.length === 1) { const a = "xyz".indexOf(k); grab.axis = grab.axis === a ? null : a; moveGrab(); }
+    if (k === "enter") endGrab(true);
+    if (k === "escape") endGrab(false);
+    return draw();
+  }
+  if (k === "enter" || k === "escape") { if (line !== null) endLine(); else if (k === "escape" && !dropPending()) clearSel(); }
+  else if (k === "q") setTool("select");
+  else if (k === "d") setTool("line");
+  else if ("1234".includes(k) && k.length === 1) { if (tool === "line") setTool("select"); setMode("vefo"[k - 1]); }
+  else if (k === "e") act("extrude");
+  else if (k === "b") act("bridge");
+  else if (k === "f") act("fill");
+  else if (k === "g") act("move");
+  else if (k === "r") act("turn");
+  else if (k === "delete" || k === "backspace") act("remove");
+  else return;
+  e.preventDefault();
+  draw();
+});
+
+// 選んだものの中心の座標（両端の真ん中。頂点の平均にすると、波の山と谷の数が違うだけで中心がずれる）。書き換えると、選んだものごと動く
+const center = () => { const vs = selVerts(); return vs.length ? [0, 1, 2].map((i) => { const q = vs.map((v) => M.v[v][i]); return +((Math.min(...q) + Math.max(...q)) / 2).toFixed(6); }) : null; };
+["px", "py", "pz"].forEach((id, i) => ($(id).onchange = () => {
+  const m = center(), to = $(id).value === "" ? NaN : +$(id).value;
+  if (!m || !Number.isFinite(to) || grab) return draw();
+  const before = pending?.before ?? snap();
+  if (to !== m[i]) pending = null; // 数で動かしても押し出し・複製は確定する
+  selVerts().forEach((v) => { M.v[v][i] = +(M.v[v][i] + to - m[i]).toFixed(6); });
+  commit(before);
+  draw();
+}));
+
+// ---------- 描く ----------
+function draw() {
+  const d = devicePixelRatio, A = axes();
+  c.width = innerWidth * d;
+  c.height = innerHeight * d;
+  x.setTransform(d, 0, 0, d, 0, 0);
+  const P = M.v.map((p) => project(p, A));
+  const whole = new Set(mode === "o" ? selVerts() : []); // オブジェクトで選んでいる点
+  const seg = (p, q) => { x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); };
+  // 目盛り（線を引く面）。0.1 ごと、1 ごとに濃く
+  const k = plane, [i, j] = [0, 1, 2].filter((n) => n !== k);
+  for (const big of [false, true]) {
+    x.beginPath();
+    x.strokeStyle = big ? "rgb(255 255 255 / .16)" : "rgb(255 255 255 / .06)";
+    x.lineWidth = 1;
+    for (let n = -20; n <= 20; n++) if ((n % 10 === 0) === big) for (const [a, b] of [[i, j], [j, i]]) {
+      const p = [0, 0, 0], q = [0, 0, 0];
+      p[a] = q[a] = n / 10; p[b] = -2; q[b] = 2;
+      seg(project(p, A), project(q, A));
+    }
+    x.stroke();
+  }
+  AXIS.forEach((col, n) => {
+    const q = [0, 0, 0];
+    q[n] = 0.3;
+    const o = project([0, 0, 0], A), t = project(q, A);
+    x.beginPath(); x.strokeStyle = x.fillStyle = col; x.lineWidth = 2; seg(o, t); x.stroke();
+    if (Math.hypot(t[0] - o[0], t[1] - o[1]) > 8) { x.font = "12px sans-serif"; x.fillText("XYZ"[n], t[0] + 4, t[1] - 4); }
+  });
+  // 面（奥から）。表は水色、裏は赤紫
+  M.f.map((f, n) => ({ f, n, z: f.reduce((s, a) => s + P[a][2], 0) / f.length })).sort((a, b) => a.z - b.z).forEach(({ f, n }) => {
+    const area = f.reduce((s, a, m) => { const p = P[a], q = P[f[(m + 1) % f.length]]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+    x.beginPath();
+    f.forEach((a, m) => (m ? x.lineTo(P[a][0], P[a][1]) : x.moveTo(P[a][0], P[a][1])));
+    x.closePath();
+    x.fillStyle = sel.f.has(n) || whole.has(f[0]) ? "rgb(255 200 90 / .6)" : area < 0 ? "rgb(70 160 190 / .6)" : "rgb(170 70 140 / .6)";
+    x.fill();
+  });
+  for (const [key, { a, b }] of edges()) {
+    const on = sel.e.has(key) || whole.has(a);
+    x.beginPath(); x.strokeStyle = on ? "#ffc85a" : "#d8f6ff"; x.lineWidth = on ? 3.5 : 1.2; seg(P[a], P[b]); x.stroke();
+  }
+  if (mode === "v" || tool === "line") P.forEach((p, n) => {
+    x.beginPath(); x.arc(p[0], p[1], sel.v.has(n) || n === line ? 5 : 3, 0, 7);
+    x.fillStyle = sel.v.has(n) || n === line ? "#ffc85a" : "#fff"; x.fill();
+  });
+  // 次に引く線の下書き
+  const over = tool === "line" && !grab ? near(mouse.x, mouse.y, "v") : null;
+  if (tool === "line" && !grab && (over !== null || !edgeOn())) {
+    const n = over, t = n !== null ? P[n] : project(onPlane(mouse.x, mouse.y), A);
+    x.beginPath(); x.arc(t[0], t[1], 6, 0, 7); x.strokeStyle = "#ffc85a"; x.lineWidth = 1.5;
+    if (line !== null) seg(P[line], t);
+    x.stroke();
+  }
+  for (const { i, pts } of rings()) {
+    const on = grab ? grab.axis === i : hot === i;
+    x.beginPath(); x.strokeStyle = on ? "#fff" : AXIS[i]; x.lineWidth = on ? 5 : 3;
+    pts.forEach((p) => x.lineTo(p[0], p[1]));
+    x.stroke();
+  }
+  for (const { i, o, t } of handles()) {
+    const on = grab ? grab.axis === i : hot === i, a = Math.atan2(t[1] - o[1], t[0] - o[0]);
+    x.beginPath(); x.strokeStyle = x.fillStyle = on ? "#fff" : AXIS[i]; x.lineWidth = on ? 5 : 3.5; seg(o, t); x.stroke();
+    x.beginPath(); // 矢じり
+    for (const [r, w] of [[14, 0], [-4, 2.5], [-4, -2.5]]) x.lineTo(t[0] + Math.cos(a) * r - Math.sin(a) * w * 3, t[1] + Math.sin(a) * r + Math.cos(a) * w * 3);
+    x.closePath(); x.fill();
+    x.font = "bold 13px sans-serif"; x.fillText("XYZ"[i], t[0] + Math.cos(a) * 22 - 4, t[1] + Math.sin(a) * 22 + 5);
+  }
+  if (drag?.kind === "box") { x.strokeStyle = "#ffc85a"; x.lineWidth = 1; x.strokeRect(drag.x, drag.y, mouse.x - drag.x, mouse.y - drag.y); }
+
+  const m = center();
+  ["px", "py", "pz"].forEach((id, n) => { if (document.activeElement !== $(id)) $(id).value = m ? +m[n].toFixed(4) : ""; $(id).disabled = !m; });
+  const tris = M.f.reduce((s, f) => s + f.length - 2, 0);
+  $("info").textContent = `${M.v.length}点・${M.f.length}面・${tris}三角形`;
+  $("turn").classList.toggle("on", turning);
+  document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
+}
+addEventListener("resize", draw);
+try { const m = JSON.parse(localStorage.getItem(KEY)); if (valid(m)) M = m; } catch {}
+setTool("line");
+draw();
+</script>
+</body>
+</html>

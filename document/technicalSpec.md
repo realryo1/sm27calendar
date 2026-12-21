@@ -61,7 +61,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`chika.js`・`tiles.js`・`offline.js`）|
 |`document/`|文書。一覧はAGENTS.mdの「文書の引き方」|
-|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、グッズガチャの画像の切り抜きエディタ（`gacha-editor.html`）、グッズガチャの小さなthree.jsを作る道具（`build-three.mjs`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
+|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、グッズガチャの画像の切り抜きエディタ（`gacha-editor.html`）、グッズガチャの小さなthree.jsを作る道具（`build-three.mjs`）、簡易メッシュエディタ（`mesh-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
 |`.github/workflows/deploy-pages.yml`|GitHub Pages・Vercelへのビルド加工および同時デプロイワークフロー|
 |`.vscode/launch.json`|VSCodeのF5デプロイ設定（単体・一括・確認のみ）|
 
@@ -318,6 +318,16 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
   - **書き戻し**：Ctrl+Sで、開いているフロアの変えたところだけを書き戻す（変えた売り場はその1行を書き直し、ほかの行とコメントは残す。消した売り場の上のコメントは次の売り場へ付け替える。保存先ファイルはIndexedDBに記憶）。書き戻したあと読み直してエディタと同じか確かめ、違えば保存しない。
   - **参照画像**：公式の会場マップなどを複数枚、マップの下に置ける。「位置を編集」（R）のあいだは画像だけを動かせ（ドラッグ・四隅で縦横比を保って拡大縮小・矢印）、画像ごとに表示・透過度・重なり順を変えられる。参照画像はデータに書かず、ブラウザのIndexedDBにデータとフロアの`id`ごとに保存する（開いたURLのオリジンごとに別。`file://`とLive Serverでは共有されない）。
 - **`tools/gacha-editor.html`**：グッズガチャのカードの画像の切り抜きエディタ（直接開く）。`data.js`を読み、左の品を選ぶとその画像を公式サイトから表示する。画像の上で四角をドラッグすると、`img`の1行（`url`または`src`と`uv`）と、集合画像なら`goods.imageSources`の1行（元の寸法付き）を作ってコピーできる。縦横比（自由・1:1・3:4・1:√2）で四角を絞れる。書き戻しはせず、出た行を`data.js`に貼る。別オリジンの画像はcanvasに描かず、表示だけで切り抜きを計算する。
+- **`tools/mesh-editor.html`**：簡易メッシュエディタ（直接開く）。作った形はブラウザに自動で残り、JSONのコピー・貼り付けとOBJの保存ができる。ガチャのパックの形（`pack3d.js`の`MESH`）は同じJSONの書き方で、手で貼り替える。
+  - **線を引く**（D）：クリックで折れ線を置く。置く面は原点を通る面で、「正面」「横」「上」のボタンでだけ変わる（回しても変わらない）。引き終えると選択に切り替わる。
+  - **移動**：選んだ点・線・面を、3軸の持ち手で軸に沿って動かす。直接ドラッグ（またはG）なら、線を引く面に沿って動かす。X・Y・Zで軸を固定。
+  - **押し出し**（E）：選んだ線から板ポリを作る（点からは線、面からは厚み）。出てくる3軸の持ち手（矢印）をドラッグして伸ばす。動かすまでは確定せず、Escで取り消せる。
+  - **オブジェクト**（4）：線・面でつながった形を丸ごと選ぶ。
+  - **複製**（Ctrl+D）：選んだものを同じ場所に複製し、複製のほうを選ぶ。持ち手で動かすまでは確定せず、Escで取り消せる。
+  - **格子にそろえる**：選んだ点（無ければ全部）を、一番近い格子の点へ動かす。
+  - **回転**（R）：選んだものを、3軸の輪の持ち手で中心（両端の真ん中）の周りに回す（吸着ありで5度ずつ）。もう一度Rで移動の矢印に戻る。
+  - **面を張る**（F）：選んだ3つ以上の点（または輪になった線）から1枚の面を作る。表裏はとなりの面にそろえ、無ければ見ている側を表にする。
+  - **ブリッジ**（B）：選んだ離れた2本の線（折れ線どうし・輪どうし）の間に面を張る。点の数が違ってもよい。
 - **`tools/plateau-chika.py`**：PLATEAU札幌市（2020年度）の地下街モデルのGMLから、地下街の床を1つにした形をJSONで出す（`python -P tools/plateau-chika.py <gml> > plateau.json`、出力を`website/map/chika.js`の`plateau`に貼る）。shapelyが要る（`pip install --user shapely`。`-I`ではユーザーのパッケージが読まれないので`-P`）。CityGMLのZIPは2.7GBあるが、使うのは中のGML（24MB）1つだけ。元データはリポジトリに入れない。
 - **`tools/chika-editor.html`**：周辺の地図の地下街（`website/map/chika.js`）をMapLibre上で編集・書き戻すエディタ。OSMの通路の線・モールの面と、PLATEAUの面の外周・穴の頂点を動かす・足す・消す、新しい通路・面を描く、通路を延ばす、線を閉じる（終点に始点を足した輪の通路。始点を動かす・消すと終点もついてくる）、線を閉じて面にする（通路を`areas`に移す）、選んだものを削除（Deleteキーは押した頂点、なければ選んだもの）、PLATEAU・OSMの表示の切り替え。面は中では輪を閉じずに持ち、保存で閉じる（何も直さずに保存すると元と同じ中身になる）。`plateau-chika.py`でPLATEAUの面を作り直すと、エディタで直した`plateau`は上書きされる。保存後は`sw.js`の`VERSION`を上げる。
 - **`tools/rail-editor.html`**：周辺の地図の路線図（`website/map/rail.js`）をMapLibre上で編集・書き戻すエディタ。保存後は`sw.js`の`VERSION`を上げる。

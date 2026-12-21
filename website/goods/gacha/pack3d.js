@@ -8,7 +8,7 @@
 //     重なる位置に置く。袋の本体が飛ぶ直前に onFly を呼び、そのときの deck() の位置へ束を動かす。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
 //   stop() … 片付ける（待っている shelf・cut は null で終わる）
 //   cardBack() … カードの裏の絵（canvas。gacha.js の HTML のカードの裏にも使う）
-// パックは枕形（表と裏の曲面を左右の縁で閉じ、上下はギザギザの圧着）。上の圧着は広げて吊り下げ部（ヘッダー）にし、吊り穴を開ける。切り口は引いた線そのもので、
+// パックは枕形（MESH。表と裏のふくらんだ面を左右の縁で閉じ、上下はギザギザの圧着）。上の圧着は広げて吊り下げ部（ヘッダー）にし、吊り穴を開ける。切り口は引いた線そのもので、
 // 本体と封は同じ形をシェーダーで線の下・上に切り分けて描く（cutY：左端〜右端を32等分した線の高さ）。
 (() => {
   // index.html の preload と同じ URL にする
@@ -30,13 +30,49 @@
   };
   // 白い文字の縁取りと、輪の色（それぞれの地の一番暗い色か、それより少し暗い色。予算は公式の暗い金）
   const OUTLINE = { 1: "#135a7d", 10: "#3b3275", budget: "#736B32" };
-  const W = 1, H = 1.5, T = 0.07; // パックの幅・高さ・ふくらみ
-  const CRIMP = 0.07; // 上下の圧着の幅（高さに対する割合）
-  const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
+  // パックの形。tools/mesh-editor.html の「JSONをコピー」と同じ書き方（v：頂点、f：面）で、そのまま貼り付けて編集に戻せる。
+  // 幅3で、y は下から -2.7〜-2.3 が圧着、-2.3〜2 がふくらんだ胴体（表と裏）、2〜3.1 が上のタブ（圧着の続き）。区切りを変えたら下の定数も直す
+  const MESH = {
+    v: [
+      [-1.5,2,0], [-1.4,2,0], [-1.3,2,0], [-1.2,2,0], [-1.1,2,0], [-1,2,0], [-0.9,2,0], [-0.8,2,0], [-0.7,2,0], [-0.6,2,0], [-0.5,2,0], [-0.4,2,0], [-0.3,2,0],
+      [-0.2,2,0], [-0.1,2,0], [0,2,0], [0.1,2,0], [0.2,2,0], [0.3,2,0], [0.4,2,0], [0.5,2,0], [0.6,2,0], [0.7,2,0], [0.8,2,0], [0.9,2,0], [1,2,0], [1.1,2,0], [1.2,2,0],
+      [1.3,2,0], [1.4,2,0], [1.5,2,0], [-1.4,3.1,-0.05], [-1.5,3.1,0.05], [-1.3,3.1,0.05], [-1.2,3.1,-0.05], [-1.1,3.1,0.05], [-1,3.1,-0.05], [-0.9,3.1,0.05],
+      [-0.8,3.1,-0.05], [-0.7,3.1,0.05], [-0.6,3.1,-0.05], [-0.5,3.1,0.05], [-0.4,3.1,-0.05], [-0.3,3.1,0.05], [-0.2,3.1,-0.05], [-0.1,3.1,0.05], [0,3.1,-0.05],
+      [0.1,3.1,0.05], [0.2,3.1,-0.05], [0.3,3.1,0.05], [0.4,3.1,-0.05], [0.5,3.1,0.05], [0.6,3.1,-0.05], [0.7,3.1,0.05], [0.8,3.1,-0.05], [0.9,3.1,0.05], [1,3.1,-0.05],
+      [1.1,3.1,0.05], [1.2,3.1,-0.05], [1.3,3.1,0.05], [1.4,3.1,-0.05], [1.5,3.1,0.05], [1.5,2,0], [-1.5,2,0], [1.5,1.5,0], [1.3,1.5,-0.2], [-1.3,1.5,-0.2], [-1.5,1.5,0],
+      [1.3,1.5,0.2], [-1.3,1.5,0.2], [1.5,-2.3,0], [1.4,-2.3,0], [1.3,-2.3,0], [1.2,-2.3,0], [1.1,-2.3,0], [1,-2.3,0], [0.9,-2.3,0], [0.8,-2.3,0], [0.7,-2.3,0],
+      [0.6,-2.3,0], [0.5,-2.3,0], [0.4,-2.3,0], [0.3,-2.3,0], [0.2,-2.3,0], [0.1,-2.3,0], [0,-2.3,0], [-0.1,-2.3,0], [-0.2,-2.3,0], [-0.3,-2.3,0], [-0.4,-2.3,0],
+      [-0.5,-2.3,0], [-0.6,-2.3,0], [-0.7,-2.3,0], [-0.8,-2.3,0], [-0.9,-2.3,0], [-1,-2.3,0], [-1.1,-2.3,0], [-1.2,-2.3,0], [-1.3,-2.3,0], [-1.4,-2.3,0], [-1.5,-2.3,0],
+      [-1.5,-2.3,0], [1.5,-2.3,0], [1.4,-2.7,-0.05], [1.5,-2.7,0.05], [1.3,-2.7,0.05], [1.2,-2.7,-0.05], [1.1,-2.7,0.05], [1,-2.7,-0.05], [0.9,-2.7,0.05],
+      [0.8,-2.7,-0.05], [0.7,-2.7,0.05], [0.6,-2.7,-0.05], [0.5,-2.7,0.05], [0.4,-2.7,-0.05], [0.3,-2.7,0.05], [0.2,-2.7,-0.05], [0.1,-2.7,0.05], [0,-2.7,-0.05],
+      [-0.1,-2.7,0.05], [-0.2,-2.7,-0.05], [-0.3,-2.7,0.05], [-0.4,-2.7,-0.05], [-0.5,-2.7,0.05], [-0.6,-2.7,-0.05], [-0.7,-2.7,0.05], [-0.8,-2.7,-0.05],
+      [-0.9,-2.7,0.05], [-1,-2.7,-0.05], [-1.1,-2.7,0.05], [-1.2,-2.7,-0.05], [-1.3,-2.7,0.05], [-1.4,-2.7,-0.05], [-1.5,-2.7,0.05], [-1.5,-1.8,0], [-1.3,-1.8,-0.2],
+      [1.3,-1.8,-0.2], [1.5,-1.8,0], [-1.3,-1.8,0.2], [1.3,-1.8,0.2],
+    ],
+    f: [
+      [0,1,31,32], [1,2,33,31], [2,3,34,33], [3,4,35,34], [4,5,36,35], [5,6,37,36], [6,7,38,37], [7,8,39,38], [8,9,40,39], [9,10,41,40], [10,11,42,41], [11,12,43,42],
+      [12,13,44,43], [13,14,45,44], [14,15,46,45], [15,16,47,46], [16,17,48,47], [17,18,49,48], [18,19,50,49], [19,20,51,50], [20,21,52,51], [21,22,53,52], [22,23,54,53],
+      [23,24,55,54], [24,25,56,55], [25,26,57,56], [26,27,58,57], [27,28,59,58], [28,29,60,59], [29,30,61,60], [65,62,64], [65,66,62], [62,66,63], [63,66,67], [62,68,64],
+      [63,68,62], [69,68,63], [69,63,67], [63,1,0], [63,2,1], [63,3,2], [63,4,3], [63,5,4], [63,6,5], [63,7,6], [63,8,7], [63,9,8], [63,10,9], [63,11,10], [63,12,11],
+      [63,13,12], [63,14,13], [63,15,14], [63,62,15], [62,16,15], [62,17,16], [62,18,17], [62,19,18], [62,20,19], [62,21,20], [62,22,21], [62,23,22], [62,24,23],
+      [62,25,24], [62,26,25], [62,27,26], [62,28,27], [62,29,28], [62,30,29], [70,71,103,104], [71,72,105,103], [72,73,106,105], [73,74,107,106], [74,75,108,107],
+      [75,76,109,108], [76,77,110,109], [77,78,111,110], [78,79,112,111], [79,80,113,112], [80,81,114,113], [81,82,115,114], [82,83,116,115], [83,84,117,116],
+      [84,85,118,117], [85,86,119,118], [86,87,120,119], [87,88,121,120], [88,89,122,121], [89,90,123,122], [90,91,124,123], [91,92,125,124], [92,93,126,125],
+      [93,94,127,126], [94,95,128,127], [95,96,129,128], [96,97,130,129], [97,98,131,130], [98,99,132,131], [99,100,133,132], [135,101,134], [135,136,101], [101,136,102],
+      [102,136,137], [101,138,134], [102,138,101], [139,138,102], [139,102,137], [102,71,70], [102,72,71], [102,73,72], [102,74,73], [102,75,74], [102,76,75],
+      [102,77,76], [102,78,77], [102,79,78], [102,80,79], [102,81,80], [102,82,81], [102,83,82], [102,84,83], [102,85,84], [102,101,85], [101,86,85], [101,87,86],
+      [101,88,87], [101,89,88], [101,90,89], [101,91,90], [101,92,91], [101,93,92], [101,94,93], [101,95,94], [101,96,95], [101,97,96], [101,98,97], [101,99,98],
+      [101,100,99], [137,136,65,64], [136,135,66,65], [135,134,67,66], [134,138,69,67], [138,139,68,69], [139,137,64,68],
+    ],
+  };
+  const MS = 1 / 3, MY = -2.7, MBODY = [-2.3, 2]; // 形の縮尺・下の端・胴体の範囲（この外は1枚の面で、表と裏の両方に使う）
+  const W = 1, H = 5.1 * MS, T = 0.2 * MS; // パックの幅・高さ・ふくらみ
+  const CRIMP = 0.4 / 5.1; // 上下の圧着の幅（高さに対する割合）
+  const RIDGES = 15; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
   const TEETH = 20, TOOTH = 0.025; // 上下の縁のギザギザの山の数と深さ（シェーダーで縁を歯の形に切り抜く）
-  const CUT_MIN = 0.55, CUT_MAX = 0.93; // 切れる高さ（下から）
-  const GUIDE_V = 0.88; // 切る線の目安（中のカードの上端 0.84 と上の圧着 0.93 の間）
-  const HEAD = 144 / 512; // 上の吊り下げ部（ヘッダー。上の圧着の続き）の高さ。絵の canvas では 144px（1 = 512px）
+  const CUT_MIN = 0.55, CUT_MAX = 0.92; // 切れる高さ（下から）
+  const GUIDE_V = 0.88; // 切る線の目安（中のカードの上端 0.80 と胴体の上の端 0.92 の間）
+  const HEAD = 0.7 * MS; // 上の吊り下げ部（ヘッダー。上の圧着の続き）の高さ
   const HT = H + HEAD; // ヘッダーまで入れた高さ（パックの中心は袋の部分 H の真ん中のまま）
   const HOLE_Y = H / 2 + (HEAD - CRIMP * H) / 2; // 吊り穴（横長の穴と真ん中の丸）の中心。上のタブ（圧着の下端〜上の縁）の縦の真ん中
   const HOLE_W = 0.065, HOLE_R = 0.02, HOLE_C = 0.034; // 横長の穴の半分の長さ・太さの半分・真ん中の丸の半径
@@ -162,46 +198,63 @@
     scene.add(aura);
 
     // ---------- 形 ----------
-    const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const makePillow = (SX, SY) => {
-      const pos = [], uv = [], idx = [];
-      const groups = [];
-      for (const side of [1, -1]) {
-        const base = pos.length / 3, start = idx.length;
-        for (let j = 0; j <= SY; j++) {
-          for (let i = 0; i <= SX; i++) {
-            const u = i / SX, v = j / SY; // v：ヘッダーまで入れた高さの下から
-            const y = -H / 2 + v * HT, vp = y / H + 0.5; // vp：袋の部分の下から（1 より上はヘッダー）
-            const eu = Math.pow(Math.sin(Math.PI * u), 0.35);
-            const ev = smooth(CRIMP, CRIMP + 0.13, vp) * smooth(CRIMP, CRIMP + 0.13, 1 - vp);
-            // 圧着（ヘッダーも）：表と裏が貼り合わさった所に、奥行き方向の波（トタン屋根のように縦に走る山）。表と裏で同じ向きにうねる
-            const seal = 1 - smooth(CRIMP - 0.012, CRIMP + 0.008, Math.min(vp, 1 - vp));
-            const wave = 0.007 * Math.sin(u * Math.PI * 2 * RIDGES) * seal;
-            const z = (T * eu * ev + 0.0015) * side + wave;
-            pos.push((u - 0.5) * W, y, z);
-            uv.push(side > 0 ? u : 1 - u, v);
+    // MESH から、sides（1 が表、-1 が裏）の面を作る。面の組（group）は sides の順
+    const makePack3d = (sides) => {
+      const V = MESH.v.map(([x, y, z]) => [x * MS, (y - MY) * MS - H / 2, z * MS]);
+      const sub = (a, b) => a.map((p, i) => p - b[i]);
+      const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((p) => p / l); };
+      const isBody = (f) => f.every((i) => MESH.v[i][1] >= MBODY[0] && MESH.v[i][1] <= MBODY[1]);
+      // 辺 a→b の途中にある頂点の位置（0〜1。小さい順、重なりは1つにする）
+      const between = (a, b) => {
+        const d = sub(b, a), l = d.reduce((s, p) => s + p * p, 0);
+        const ts = V.flatMap((v) => { const w = sub(v, a), t = w.reduce((s, p, i) => s + p * d[i], 0) / l; return t > 1e-6 && t < 1 - 1e-6 && Math.hypot(...w.map((p, i) => p - d[i] * t)) < 1e-6 ? [+t.toFixed(6)] : []; });
+        return [...new Set(ts)].sort((p, q) => p - q);
+      };
+      const pos = [], nor = [], uv = [], groups = [];
+      for (const side of sides) {
+        const start = pos.length / 3;
+        // その側の面を、その側から見て左回りにそろえる。corner：角ごとの、その角をはさむ2辺の向き
+        const faces = MESH.f.filter((f) => !isBody(f) || f.reduce((s, i) => s + MESH.v[i][2], 0) * side > 0).flatMap((f) => {
+          const area = f.reduce((s, i, k) => { const [a, b] = [V[i], V[f[(k + 1) % f.length]]]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+          return Math.abs(area) < 1e-9 ? [] : [{ f: area * side > 0 ? f : [...f].reverse(), body: isBody(f) }]; // つぶれた面は捨てる
+        });
+        const corner = (f, k) => [sub(V[f[(k + 1) % f.length]], V[f[k]]), sub(V[f[(k + f.length - 1) % f.length]], V[f[k]])].map(unit);
+        // 胴体は、同じ頂点を使う面の向きを（角の大きさで重みを付けて）平均し、なめらかに光らせる
+        const soft = new Map();
+        for (const { f, body } of faces) if (body) f.forEach((i, k) => {
+          const [a, b] = corner(f, k), n = unit(cross(a, b)), w = Math.acos(Math.max(-1, Math.min(1, a.reduce((s, p, e) => s + p * b[e], 0))));
+          soft.set(i, (soft.get(i) ?? [0, 0, 0]).map((p, e) => p + n[e] * w));
+        });
+        // 圧着とタブは面ごとの向き。頂点が山と谷だけにあるので、平均すると波が消えて平らに光る
+        for (const { f, body } of faces) {
+          const n = f.map((i, k) => unit(body ? soft.get(i) : cross(...corner(f, k))));
+          const put = (tri) => tri.forEach(([[x, y, z], m]) => {
+            pos.push(x, y, z + 0.0015 * side); // 1枚の面を表と裏に使う所が、重なってちらつかないように離す
+            nor.push(...m);
+            uv.push(0.5 + (x / W) * side, (y + H / 2) / HT);
+          });
+          for (let k = 1; k < f.length - 1; k++) {
+            const tri = [0, k, k + 1].map((c) => [V[f[c]], n[c]]);
+            // 胴体の長い辺の途中に圧着の頂点があれば、そこで割る（割らないと、境目に細かいすき間がちらつく）
+            const e = body ? [0, 1, 2].find((q) => between(tri[q][0], tri[(q + 1) % 3][0]).length) : undefined;
+            if (e === undefined) { put(tri); continue; }
+            const [a, b, c] = [tri[e], tri[(e + 1) % 3], tri[(e + 2) % 3]];
+            const line = [0, ...between(a[0], b[0]), 1].map((t) => [0, 1].map((w) => a[w].map((p, i) => p + (b[w][i] - p) * t)));
+            for (let q = 1; q < line.length; q++) put([line[q - 1], line[q], c]);
           }
         }
-        for (let j = 0; j < SY; j++) {
-          for (let i = 0; i < SX; i++) {
-            const a = base + j * (SX + 1) + i, b = a + 1, c = a + SX + 1, d = c + 1;
-            if (side > 0) idx.push(a, b, d, a, d, c);
-            else idx.push(a, d, b, a, c, d);
-          }
-        }
-        groups.push([start, idx.length - start]);
+        groups.push([start, pos.length / 3 - start]);
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-      g.setIndex(idx);
       groups.forEach(([s, c], m) => g.addGroup(s, c, m));
-      g.computeVertexNormals();
       return g;
     };
-    let fine = null;
-    const pillow = () => (fine ||= makePillow(192, 84)); // 切るパック。横は圧着の凹凸が出るだけ細かく。棚を出したあとの空いたときに作っておく
-    const pillowLow = makePillow(96, 42); // 棚に掛けたパック（数が多いので粗く。取ったら pillow に替える）
+    const packGeo = makePack3d([1, -1]); // 切るパック
+    const packFront = makePack3d([1]); // 棚に掛けたパック（見えない裏の面は作らない。取ったら packGeo に替える）
 
     // ---------- 絵（canvas に描いて貼る） ----------
     // 書体は字の範囲ごとに分かれて届くので、パックに書く字を渡して読む（渡さないと漢字だけ端末の書体になる）。
@@ -229,20 +282,21 @@
       }
       x.fillText(text, 256, y);
     };
-    const HEADPX = Math.round((HEAD / H) * 768); // ヘッダーの高さ（px）
+    // 絵は 1 = 512px。袋の部分は、文字と柄を置いた 768px の上下に同じだけ余白（PAD）を足した高さ
+    const HEADPX = HEAD * 512, PAD = (H * 512 - 768) / 2;
     const art = (kind, name, back, sub = "") => {
       const key = `${kind}|${name}|${sub}|${back}`;
       if (texCache.has(key)) return texCache.get(key);
       const c = document.createElement("canvas");
       c.width = 512;
-      c.height = 768 + HEADPX;
+      c.height = Math.round(HT * 512);
       const x = c.getContext("2d");
       const g = x.createLinearGradient(0, 0, 512, c.height);
       const stops = THEMES[kind] || THEMES[1];
       stops.forEach((s, i) => (Array.isArray(s) ? g.addColorStop(s[1], s[0]) : g.addColorStop(i / (stops.length - 1), s))); // [色, 位置] か、等間隔に並べる色
       x.fillStyle = g;
       x.fillRect(0, 0, 512, c.height);
-      x.translate(0, HEADPX); // ここから下は袋の部分（768px）。ヘッダーは y < 0
+      x.translate(0, HEADPX + PAD); // 袋の部分は y が -PAD〜768 + PAD。ヘッダーはその上
       // 斜めの光の帯
       x.save();
       x.translate(256, 384);
@@ -258,17 +312,17 @@
       x.lineCap = "round";
       [[80, 150, 34], [430, 120, 22], [440, 560, 40], [70, 600, 26], [300, 690, 18], [180, 300, 14], [400, 330, 16]].forEach(([cx, cy, r]) => flake(x, cx, cy, back ? r * 1.2 : r));
       // 上下の圧着（上はヘッダーまで続く）
-      const band = CRIMP * 768;
+      const band = CRIMP * H * 512, pitch = 512 / RIDGES, top = -PAD, bottom = 768 + PAD;
       x.fillStyle = "rgb(255 255 255 / .28)";
-      for (let i = 0; i < 512; i += 512 / RIDGES) { x.fillRect(i, -HEADPX, 256 / RIDGES, band + HEADPX); x.fillRect(i, 768 - band, 256 / RIDGES, band); } // 凹凸の山と同じ数の筋
+      for (let k = 0; k <= RIDGES; k++) { const l = (k - 0.25) * pitch; x.fillRect(l, top - HEADPX, pitch / 2, band + HEADPX); x.fillRect(l, bottom - band, pitch / 2, band); } // 凹凸の山に重なる筋
       x.fillStyle = "rgb(255 255 255 / .5)";
-      x.fillRect(0, band - 3, 512, 3);
-      x.fillRect(0, 768 - band, 512, 3);
+      x.fillRect(0, top + band - 3, 512, 3);
+      x.fillRect(0, bottom - band, 512, 3);
       // 吊り穴の周りの補強（白い縁。穴はシェーダーで抜く）
       const hw = (HOLE_W + HOLE_R + 0.03) * 512, hh = (HOLE_C + 0.025) * 512;
       x.fillStyle = "rgb(255 255 255 / .6)";
       x.beginPath();
-      x.roundRect(256 - hw, -(HOLE_Y - H / 2) * 512 - hh, hw * 2, hh * 2, hh);
+      x.roundRect(256 - hw, top - (HOLE_Y - H / 2) * 512 - hh, hw * 2, hh * 2, hh);
       x.fill();
       // 文字
       x.textAlign = "center";
@@ -404,7 +458,7 @@
     const addTop = (p) => {
       const Ut = { ...p.Ub, cutSide: { value: -1 } };
       const mats = [packMat(p.front, Ut), packMat(p.back, Ut)];
-      p.top = new THREE.Mesh(pillow(), mats);
+      p.top = new THREE.Mesh(packGeo, mats);
       p.top.visible = false;
       p.group.add(p.top);
       p.mats.push(...mats);
@@ -412,7 +466,7 @@
     const disposePack = (p) => {
       scene.remove(p.group);
       p.mats.forEach((m) => m.dispose());
-      p.cards?.forEach((c) => { c.removeFromParent(); c.material[0].dispose(); });
+      p.cards?.forEach((c) => c.removeFromParent());
     };
 
     // ---------- 棚（フックだけ。壁は描かず、後ろのアプリの画面にフックが付いているように見せる） ----------
@@ -454,8 +508,8 @@
         group.add(parts, drop);
         const h = { id: k.id, parts, drop };
         h.packs = Array.from({ length: STACK }, (_, j) => {
-          const p = makePack(pillowLow, k.kind, k.name, k.sub);
-          p.body.renderOrder = -1 - j; // 手前のパックから描く（隠れた所を塗らずに済む。透けないので見た目は同じ。消えていくときは choose で戻す）
+          const p = makePack(packFront, k.kind, k.name, k.sub);
+          p.body.renderOrder = -1 - j; // 手前のパックから描く（隠れた所を塗らずに済む）
           Object.assign(p, { hookOf: h, pivot: new THREE.Vector3(), swing: (Math.random() - 0.5) * 0.07, lean: (Math.random() - 0.5) * 0.03, phase: Math.random() * 6 });
           packs.push(p);
           return p;
@@ -544,16 +598,20 @@
       return { center };
     };
     // 中のカードの束（パックの中でまっすぐ重ねる。cards[0] が一番上）
-    let cardTex = null;
-    const fillCards = (p, n) => {
-      cardTex ||= Object.assign(new THREE.CanvasTexture(cardBack()), { colorSpace: THREE.SRGBColorSpace, anisotropy: renderer.capabilities.getMaxAnisotropy() });
+    let cardMats = null; // [面, 縁]。捨てずに使い回す（捨てると、次のときにシェーダーを作り直す）
+    const cardMat = () => {
+      if (cardMats) return cardMats;
+      const map = Object.assign(new THREE.CanvasTexture(cardBack()), { colorSpace: THREE.SRGBColorSpace, anisotropy: renderer.capabilities.getMaxAnisotropy() });
       // 束は奥行きを書かずに袋より先に描く（下のカードから）。袋のふくらみの薄い所（縁・圧着の近く）でカードの角が
       // 袋の面より手前に出ても、袋が重なる所は必ず袋が上に描かれ、突き抜けて見えない
       const edge = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.5, depthWrite: false });
+      // 面は照明・トーンマップを掛けない（引き継ぐ HTML のカードの裏と同じ色に見せる）
+      const face = new THREE.MeshBasicMaterial({ map, toneMapped: false, depthWrite: false });
+      return (cardMats = [face, edge]);
+    };
+    const fillCards = (p, n) => {
       p.cards = Array.from({ length: Math.min(n, 4) }, (_, i) => {
-        // 照明・トーンマップを掛けない（引き継ぐ HTML のカードの裏と同じ色に見せる）
-        const face = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false, depthWrite: false });
-        const c = new THREE.Mesh(cardGeo, [face, edge]);
+        const c = new THREE.Mesh(cardGeo, cardMat());
         c.renderOrder = -10 - i;
         c.position.set(0, CARD_Y, 0.006 - i * 0.004);
         p.group.add(c);
@@ -663,8 +721,8 @@
       chosen = p;
       camFix = camera.position.z;
       p.pivot = null;
-      p.body.geometry = pillow();
-      packs.forEach((q) => (q.body.renderOrder = 0));
+      p.body.geometry = packGeo;
+      p.body.renderOrder = -1 - STACK; // 取ったパックを先に描く（後ろで消えていくパックの、隠れた所を塗らない）
       p.pos.copy(p.group.position);
       p.rot.set(0, 0, 0);
       const others = packs.filter((q) => q !== p);
@@ -797,8 +855,14 @@
 
     let raf = 0, last = 0, active = false;
     const eul = new THREE.Euler(), v3 = new THREE.Vector3();
+    // 1秒に60コマまでにする（90・120・144Hz などの画面で、描く量を増やさない）。due：次に描く時刻。画面の周期のわずかなずれ（SLACK）では飛ばさない
+    const STEP = 1000 / 60, SLACK = 2.5;
+    let due = 0;
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
+      const late = now - due;
+      if (late < -SLACK) return;
+      due = late < SLACK || late > STEP ? now + STEP : due + STEP;
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
       last = now;
       const t = now / 1000;
@@ -922,6 +986,21 @@
       fit();
       return true;
     };
+    // 押したとき・切ったときに初めて使うもの（裏まである形・パックの裏の絵・カード・光のシェーダー）を、棚を出す前に一度だけ見えない大きさで描いて、
+    // GPU に送っておく。押した瞬間にまとめて送ると、パックが動き出すところでコマ落ちする
+    let warmed = false;
+    const warmUp = () => {
+      if (warmed) return;
+      warmed = true;
+      packs.forEach((p) => renderer.initTexture(p.back));
+      const dots = [new THREE.Mesh(cardGeo, cardMat()), new THREE.Mesh(packGeo, [cardMat()[0], cardMat()[0]])];
+      dots.forEach((m) => { m.scale.setScalar(1e-5); scene.add(m); });
+      beam.material.opacity = 0;
+      beam.visible = true;
+      renderer.render(scene, camera);
+      beam.visible = false;
+      dots.forEach((m) => scene.remove(m));
+    };
     const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
     return {
       async shelf(list) {
@@ -930,19 +1009,20 @@
         buildShelf(list);
         layout();
         camera.position.z = camDist() + 2; // 少し引いたところから寄る
+        warmUp();
         run();
-        setTimeout(pillow, 700); // 押したときに作って引っかからないように、棚が落ち着くころに作っておく
         return new Promise((r) => (waitPick = r));
       },
       async single(kind, name, sub) {
         if (!(await begin())) return false;
         phase = "cut";
-        chosen = makePack(pillow(), kind, name, sub);
+        chosen = makePack(packGeo, kind, name, sub);
         packs = [chosen];
         chosen.group.position.set(0, -4, 0);
         chosen.group.rotation.set(0.6, 0, 0);
         view = { w: 3 * 1.12 + 0.3, h: H * 1.35 };
         camera.position.z = camFix = camDist();
+        warmUp();
         run();
         return true;
       },
