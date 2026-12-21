@@ -97,7 +97,7 @@
       img.draggable = false; // 払う操作が画像のドラッグにならないように
       const done = (ok) => { clearTimeout(timer); resolve(ok ? img : null); };
       const timer = setTimeout(() => done(false), 6000);
-      img.onload = () => done(true);
+      img.onload = () => img.decode().then(() => done(true), () => done(true)); // 展開まで済ませておく（カードを見せる瞬間に展開すると引っかかる）
       img.onerror = () => done(false);
       img.src = url;
     });
@@ -240,12 +240,14 @@
     return el;
   };
 
+  const coarse = matchMedia("(pointer: coarse)");
+  $("confetti").addEventListener("animationend", (e) => e.target.remove());
   const confetti = (rank) => {
     const box = $("confetti");
     box.replaceChildren();
     if (rank < HIGH || reduced.matches) return;
     const colors = rank >= 4 ? ["#D9CA5E", "#fff6c2", "#e9a1eb", "#ffffff"] : ["#DD67E2", "#F7BFFF", "#9185DE", "#ffffff"];
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < (coarse.matches ? 24 : 60); i++) { // スマホは少なく
       const s = document.createElement("span");
       s.style.cssText = `--x:${Math.random() * 100}vw;--dx:${(Math.random() - 0.5) * 30}vw;--r:${Math.random() * 720 - 360}deg;--d:${1.6 + Math.random() * 1.4}s;--delay:${Math.random() * 0.4}s;background:${colors[i % colors.length]}`;
       box.append(s);
@@ -258,8 +260,38 @@
     list.forEach((c, k) => {
       c.style.setProperty("--sz", Math.min(k, 6) * 9); // 奥へのずれ（px）
       c.style.zIndex = list.length - k;
+      c.style.visibility = k > 6 ? "hidden" : ""; // 7枚目より下は同じ位置に隠れて見えないので描かない
     });
-  const setTop = (rank) => { stage.classList.remove("top0", "top1", "top2", "top3", "top4"); stage.classList.add(`top${rank}`); };
+  const setTop = (rank) => { stage.classList.remove("top0", "top1", "top2", "top3", "top4"); stage.classList.add(`top${rank}`); drawGlow(rank); };
+  // 舞台の放射の光の絵（gacha.css の .stage__glow）。レア度が変わったときだけ描く。rank が無ければ消す
+  let glowRank = null;
+  const drawGlow = (rank) => {
+    if (rank === glowRank) return;
+    glowRank = rank;
+    const x = $("glow").getContext("2d"), R = 256;
+    x.clearRect(0, 0, R * 2, R * 2);
+    if (rank == null) return;
+    const css = getComputedStyle(stage);
+    const rc = css.getPropertyValue("--rc").trim(), light = css.getPropertyValue("--rc-light").trim();
+    // 18度ごとに6度の光線
+    x.fillStyle = `${rc}59`;
+    for (let a = 0; a < 360; a += 18) {
+      x.beginPath();
+      x.moveTo(R, R);
+      x.arc(R, R, R, (a * Math.PI) / 180, ((a + 6) * Math.PI) / 180);
+      x.fill();
+    }
+    const fill = (stops) => {
+      const g = x.createRadialGradient(R, R, 0, R, R, R);
+      stops.forEach(([k, c]) => g.addColorStop(k, c));
+      x.fillStyle = g;
+      x.fillRect(0, 0, R * 2, R * 2);
+    };
+    fill([[0, light], [0.24, `${rc}99`], [0.9, `${rc}00`]]); // 中心のにじみ
+    x.globalCompositeOperation = "destination-in"; // 外へ向かって消す
+    fill([[0, "#000"], [1, "#0000"]]);
+    x.globalCompositeOperation = "source-over";
+  };
   const restart = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
 
   // カードの裏の絵（3Dの束と同じ。文字の書体が読めてから作る。読めていなければ CSS のグラデーション）
@@ -290,6 +322,7 @@
     document.body.style.overflow = "hidden";
     cardsEl.className = `cards is-deck${via3d ? " is-cut" : ""}`;
     topCard = null;
+    drawGlow(null);
     tilt();
     cardsEl.removeAttribute("data-count");
     if (cardBackUrl()) cardsEl.style.setProperty("--card-back", backUrl);
@@ -398,7 +431,7 @@
     if (n > 1) {
       cardsEl.className = `cards is-grid${n <= 3 ? " is-few" : ""}`;
       cardsEl.style.setProperty("--n", n);
-      cards.forEach((c) => { c.classList.remove("is-thrown"); c.classList.add("is-flipped"); c.style.zIndex = ""; });
+      cards.forEach((c) => { c.classList.remove("is-thrown"); c.classList.add("is-flipped"); c.style.zIndex = c.style.visibility = ""; });
     } else {
       cardsEl.classList.add("is-live");
       cards[0].classList.add("is-flipped");

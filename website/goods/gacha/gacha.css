@@ -223,31 +223,30 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .stage.is-flash .stage__packBody { animation: drop .5s ease-in forwards; }
 @keyframes drop { to { translate: 0 30%; opacity: 0; } }
 
-/* レア度の色の光（放射状の光線と、中心のにじみ） */
+/* レア度の色の光（放射状の光線と、中心のにじみ）。スマホで重くならないよう、絵は gacha.js の drawGlow が小さな canvas に1回だけ描き、
+   小さい箱のまま scale で広げる（大きな箱に mask やグラデーションを掛けて動かさない）。動かすのは opacity・scale・rotate だけ */
 .stage__glow {
+  --s: 4;
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 160vmax;
-  aspect-ratio: 1;
+  width: 28vmax;
+  height: 28vmax;
   translate: -50% -50%;
-  background:
-    radial-gradient(circle, var(--rc-light) 0, color-mix(in srgb, var(--rc) 60%, transparent) 12%, transparent 45%),
-    repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc) 35%, transparent) 0deg 6deg, transparent 6deg 18deg);
-  mask: radial-gradient(circle, #000 0, transparent 50%);
   opacity: 0;
-  scale: .3;
+  scale: calc(var(--s) * .3);
+  will-change: scale, rotate, opacity;
   pointer-events: none;
 }
-.stage.is-flash .stage__glow { animation: glow 1.4s ease-out forwards, spin 18s linear infinite; }
-.stage.is-open:not(.is-flash) .stage__glow { opacity: .35; scale: 1; }
+.stage.is-flash .stage__glow { animation: glow 1.4s ease-out forwards, spin 8s ease-out forwards; }
+.stage.is-open:not(.is-flash) .stage__glow { opacity: .35; scale: var(--s); }
 .stage.top0.is-flash .stage__glow, .stage.top1.is-flash .stage__glow { --peak: .45; }
-@keyframes glow { 0% { opacity: 0; scale: .3; } 30% { opacity: 1; scale: 1.1; } 100% { opacity: var(--peak, .6); scale: 1; } }
-@keyframes spin { to { rotate: 360deg; } }
+@keyframes glow { 0% { opacity: 0; scale: calc(var(--s) * .3); } 30% { opacity: 1; scale: calc(var(--s) * 1.1); } 100% { opacity: var(--peak, .6); scale: var(--s); } }
+@keyframes spin { to { rotate: 120deg; } }
 .stage__flash {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle, #fff 0, var(--rc-light) 50%, var(--rc) 100%);
+  background: color-mix(in srgb, var(--rc-light) 60%, #fff); /* 画面いっぱいなので単色（軽い） */
   opacity: 0;
   pointer-events: none;
 }
@@ -297,13 +296,14 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   /* --sz：束の中の奥へのずれ。--gx・--gy：指についてくる分 */
   translate: calc(var(--gx, 0) * 1px) calc(var(--gy, 0) * 1px) calc(var(--sz, 0) * -1px);
   rotate: calc(var(--gx, 0) * .04deg);
-  transition: translate .35s cubic-bezier(.2, .8, .3, 1), rotate .35s, opacity .45s;
+  transition: translate .35s cubic-bezier(.2, .8, .3, 1), rotate .35s, opacity .45s, visibility .45s;
 }
 .cards.is-deck .card.is-drag, .cards.no-anim .card { transition: none; }
 .cards.is-deck .card.is-thrown {
   translate: calc(var(--tx, 1) * 120vw) calc(var(--ty, 0) * 120vh);
   rotate: calc(var(--tx, 1) * 28deg);
   opacity: 0;
+  visibility: hidden; /* 飛び終えたら描かない */
   transition-duration: .55s;
   pointer-events: none;
 }
@@ -379,13 +379,10 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   flex-direction: column;
   padding: var(--edge);
   background: var(--foil);
-  background-size: 220% 220%;
   box-shadow: 0 8px 22px rgb(0 0 0 / .4);
   color: #fff;
   text-align: left;
 }
-.r3 .card__front, .r4 .card__front { animation: foilmove 4s ease-in-out infinite alternate; }
-@keyframes foilmove { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
 /* 写真：いつも正方形（gacha.js の placeImg は正方形の枠で計算する）。写真には色も光も重ねない（z-index でホログラムの上に出す） */
 .card__art {
   position: relative;
@@ -500,7 +497,6 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   position: absolute;
   inset: 0;
   pointer-events: none;
-  mix-blend-mode: hard-light;
   background:
     linear-gradient(115deg, transparent 20%, rgb(255 120 220 / .5) 35%, rgb(120 220 255 / .5) 45%, rgb(255 240 120 / .5) 55%, transparent 70%),
     radial-gradient(circle at calc(var(--mx, .5) * 100%) calc(var(--my, .3) * 100%), rgb(255 255 255 / .6), transparent 45%);
