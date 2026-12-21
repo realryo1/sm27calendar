@@ -476,8 +476,8 @@
 .card.is-charge .card__inner { animation: charge .75s ease-in; }
 @keyframes pulse { from { opacity: .3; } to { opacity: 1; } }
 @keyframes charge {
-  0% { translate: 0 0; } 20% { translate: -1.5% 0; } 35% { translate: 1.5% -.5%; } 50% { translate: -2% .5%; }
-  65% { translate: 2% 0; } 80% { translate: -2.5% -.5%; } 100% { translate: 0 -3%; scale: 1.03; }
+  0%, 100% { translate: 0 0; } 20% { translate: -1.5% 0; } 35% { translate: 1.5% -.5%; } 50% { translate: -2% .5%; }
+  65% { translate: 2% 0; } 80% { translate: -2.5% -.5%; }
 }
 .card.is-flipped:is(.r3, .r4)::before { animation: shine 1.2s .2s ease-out forwards; }
 @keyframes shine { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: .55; } }

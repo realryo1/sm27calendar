@@ -342,12 +342,14 @@
         stage.classList.add("is-open");
         buzz([15, 40, 15, 40, 15]);
         await Promise.race([wait(750), skipNow]);
+        front.classList.remove("is-charge"); // ため終わったら止める（裏返すときに震えを残さない）
         if (!s.alive()) return;
       }
       await Promise.race([s.images[0], wait(1200), skipNow]); // 最初の画像を少しだけ待つ
       if (!s.alive()) return;
-      front.classList.remove("is-charge");
       if (!skipped) {
+        // 指の位置での傾きも戻してから裏返す
+        cards.forEach((c) => { c.classList.remove("is-charge"); c.style.removeProperty("--mx"); c.style.removeProperty("--my"); });
         await turnOver(cards);
         if (!s.alive()) return;
         shown(s, 0);
