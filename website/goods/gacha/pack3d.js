@@ -137,7 +137,7 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.2;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
     camera.position.set(0, 0, 8);
@@ -160,8 +160,8 @@
       panel(0xffffff, 2.5, [0, 4, 4], [4, 1.2]); // 正面に置くと、パックの平らな面にそのまま映って絵と文字が白く飛ぶので、上に置く
       scene.environment = pmrem.fromScene(env, 0.03).texture;
     }
-    const key = new THREE.DirectionalLight(0xffffff, 1.6);
-    key.position.set(2, 7, 4); // 上から当てる（正面からだと平らな面が白く飛ぶ）
+    const key = new THREE.DirectionalLight(0xffffff, 2);
+    key.position.set(2, 5.5, 4.5); // 上から当てる（正面からだと平らな面が白く飛ぶ）
     scene.add(key);
     const aura = new THREE.PointLight(0xffffff, 0, 5, 1.5); // 高レアのときパックの後ろからにじむ光・開けたときの光
     aura.position.set(0, 0, -0.6);
@@ -803,7 +803,7 @@
       if (phase === "cut" && chosen) aura.position.copy(chosen.group.position).z -= 0.6; // 高レアの後ろの光はパックについていく
       if (camFix != null) camera.position.z = camFix;
       else camera.position.z += (camDist() - camera.position.z) * (1 - Math.exp(-dt * 4));
-      key.position.set(2 + pointer.x * 2, 7 + pointer.y * 2, 4);
+      key.position.set(2 + pointer.x * 2, 5.5 + pointer.y * 2, 4.5);
       renderer.render(scene, camera);
       drawTrail(now);
     };
