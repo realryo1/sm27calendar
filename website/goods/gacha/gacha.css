@@ -389,24 +389,18 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 }
 .r3 .card__front, .r4 .card__front { animation: foilmove 4s ease-in-out infinite alternate; }
 @keyframes foilmove { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
-/* 写真：いつも正方形（gacha.js の placeImg は正方形の枠で計算する）。白い地の写真は乗算で重ね、レア度の色の淡い地に商品だけが載って見えるようにする */
+/* 写真：いつも正方形（gacha.js の placeImg は正方形の枠で計算する）。写真には色も光も重ねない（z-index でホログラムの上に出す） */
 .card__art {
   position: relative;
-  isolation: isolate;
+  z-index: 1;
   flex: none;
   width: calc(100cqi - var(--edge) * 2);
   height: calc(100cqi - var(--edge) * 2);
   border-radius: 3.8cqi 3.8cqi 0 0;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 48%, #fff 25%, color-mix(in srgb, var(--rc-light) 65%, #fff) 100%);
+  background: #fff;
 }
-/* SSR 以上は、地に放射の光 */
-:is(.r3, .r4) .card__art {
-  background:
-    radial-gradient(circle at 50% 48%, #fff 18%, transparent 62%),
-    repeating-conic-gradient(from 4deg at 50% 48%, color-mix(in srgb, var(--rc-light) 90%, #fff) 0deg 9deg, #fff 9deg 18deg);
-}
-.card__art img { position: absolute; max-width: none; mix-blend-mode: multiply; animation: fade .3s; }
+.card__art img { position: absolute; max-width: none; animation: fade .3s; }
 @keyframes fade { from { opacity: 0; } }
 .card.no-img .card__art::after {
   content: "";
@@ -447,7 +441,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 }
 .card__plate {
   position: relative;
-  z-index: 1; /* ホログラムの光は写真にだけ掛け、文字には掛けない */
+  z-index: 1; /* ホログラムの光を文字に掛けない */
   flex: 1;
   min-height: 0;
   display: flex;
@@ -480,9 +474,9 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .card__foot { display: flex; align-items: center; justify-content: space-between; gap: 2cqi; }
 .card__chips { display: flex; gap: 1cqi; min-width: 0; margin: 0; }
 .chip {
-  padding: 1.1cqi 2cqi;
-  border-radius: 1.6cqi;
-  font-size: 4.4cqi;
+  padding: 1cqi 1.5cqi;
+  border-radius: 1.4cqi;
+  font-size: 4cqi;
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0;
@@ -494,14 +488,14 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   flex: none;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 9cqi;
+  font-size: 7.4cqi;
   line-height: 1;
   letter-spacing: 0;
   color: #fff;
 }
 .card__price small { margin-right: .6cqi; font-size: .6em; }
 
-/* ホログラム（写真に斜めの虹色の光。レア度が高いほど強い。指・マウスの位置で動く） */
+/* ホログラム（箔の枠にだけ、斜めの虹色の光。レア度が高いほど強い。指・マウスの位置で動く） */
 .card__holo {
   position: absolute;
   inset: 0;
@@ -518,18 +512,6 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .r2 .card__holo { opacity: .2; }
 .r3 .card__holo { opacity: .32; }
 .r4 .card__holo { opacity: .42; }
-/* 高レアは、表に出たら光る。3Dの面に filter を掛けると裏返しが平らになるので、後ろの別の層で光らせる */
-.card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 6cqi;
-  box-shadow: 0 0 28px 6px var(--rc);
-  opacity: 0;
-  pointer-events: none;
-}
-.card.is-flipped:is(.r3, .r4)::before { animation: shine 1.2s .2s ease-out forwards; }
-@keyframes shine { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: .55; } }
 
 /* 残りを一度にめくる */
 .stage__skip {
