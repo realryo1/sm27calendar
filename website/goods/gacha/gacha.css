@@ -269,8 +269,8 @@
 .cards.is-deck .card {
   position: absolute;
   inset: 0;
-  /* --sy・--sz：束の中の下・奥へのずれ。--gx・--gy：指についてくる分 */
-  translate: calc(var(--gx, 0) * 1px) calc((var(--sy, 0) + var(--gy, 0)) * 1px) calc(var(--sz, 0) * -1px);
+  /* --sz：束の中の奥へのずれ。--gx・--gy：指についてくる分 */
+  translate: calc(var(--gx, 0) * 1px) calc(var(--gy, 0) * 1px) calc(var(--sz, 0) * -1px);
   rotate: calc(var(--gx, 0) * .04deg);
   transition: translate .35s cubic-bezier(.2, .8, .3, 1), rotate .35s, opacity .45s;
 }

@@ -1,7 +1,7 @@
 // グッズガチャのパックの3Dモデル（three.js r160。cdnjs から SRI 付きで、ガチャを開いてから読む）。gacha.js が使う。
 //   show(kind, name, count) … パックを count 個並べ、選んだ番号を返す（1個なら選ばずに切る場面へ）
 //   cut({ color, n, high, deck, onCut, onBeam }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
-//     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置, dy：下のカードの下へのずれ（px） }）に
+//     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置 }）に
 //     重なる位置に置く（束は袋が飛んでも動かない）。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
 //   stop() … 片付ける（待っている show・cut は null で終わる）
 //   cardBack() … カードの裏の絵（canvas。gacha.js の HTML のカードの裏にも使う）
@@ -403,7 +403,7 @@
         chosen.rot.set(0, 0, 0);
       }
     };
-    // deck() の位置にカードが見える、ワールドの位置（center）と 1px の長さ（px）
+    // deck() の位置にカードが見える、ワールドの位置（center）
     let deckOf = null;
     const fitDeck = () => {
       const d = deckOf?.();
@@ -412,16 +412,14 @@
       const r0 = canvas.getBoundingClientRect();
       const tan = Math.tan((camera.fov * Math.PI) / 360);
       const dist = (CW * r0.width) / (d.rect.width * 2 * tan * camera.aspect); // カードの幅が rect の幅に見える距離
-      const px = (2 * dist * tan * camera.aspect) / r0.width;
       ray.setFromCamera(ndc.set(((d.rect.left + d.rect.width / 2 - r0.left) / r0.width) * 2 - 1, -((d.rect.top + d.rect.height / 2 - r0.top) / r0.height) * 2 + 1), camera);
       const center = ray.ray.origin.clone().addScaledVector(ray.ray.direction, dist / -ray.ray.direction.z);
-      return { center, px, dy: d.dy || [] };
+      return { center };
     };
-    // 中のカードの束（パックの中で、HTML の束と同じずれ。cards[0] が一番上）
+    // 中のカードの束（パックの中でまっすぐ重ねる。cards[0] が一番上）
     let cardTex = null;
     const fillCards = (p, n) => {
       cardTex ||= Object.assign(new THREE.CanvasTexture(cardBack()), { colorSpace: THREE.SRGBColorSpace, anisotropy: renderer.capabilities.getMaxAnisotropy() });
-      const f = fitDeck();
       // 束は奥行きを書かずに袋より先に描く（下のカードから）。袋のふくらみの薄い所（縁・圧着の近く）でカードの角が
       // 袋の面より手前に出ても、袋が重なる所は必ず袋が上に描かれ、突き抜けて見えない
       const edge = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.5, depthWrite: false });
@@ -430,7 +428,7 @@
         const face = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false, depthWrite: false });
         const c = new THREE.Mesh(cardGeo, [face, edge]);
         c.renderOrder = -10 - i;
-        c.position.set(0, CARD_Y - (f ? (f.dy[i] ?? 0) * f.px : 0), 0.006 - i * 0.004);
+        c.position.set(0, CARD_Y, 0.006 - i * 0.004);
         p.group.add(c);
         return c;
       });
@@ -577,7 +575,7 @@
         scene.attach(c);
         if (!f) return;
         const from = c.position.clone(), q0 = c.quaternion.clone();
-        const to = f.center.clone().add(new THREE.Vector3(0, -(f.dy[i] ?? 0) * f.px, 0.006 - i * 0.004));
+        const to = f.center.clone().add(new THREE.Vector3(0, 0, 0.006 - i * 0.004));
         const q1 = new THREE.Quaternion();
         tween(380, (k) => { c.position.lerpVectors(from, to, k); c.quaternion.slerpQuaternions(q0, q1, k); });
       });
