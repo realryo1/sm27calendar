@@ -606,8 +606,7 @@
     });
 
     let camFix = null; // 切る場面ではカメラを動かさない（中の束を画面の決まった位置に合わせるため）
-    let liftUntil = 0; // フックから抜いている間（このあと切る位置へ動く）
-    // フック h の一番手前のパックを取る：手前へ抜いてから切る位置へ。棚とほかのパックは消え、後ろの暗い舞台が見えてくる
+    // フック h の一番手前のパックを取る：すぐ切る位置（画面の真ん中）へ動く（cut が位置を決める）。棚とほかのパックは消え、後ろの暗い舞台が見えてくる
     const choose = (h) => {
       const r = waitPick;
       if (!r || !h) return;
@@ -617,9 +616,8 @@
       camFix = camera.position.z;
       p.pivot = null;
       p.body.geometry = pillow;
-      p.pos.copy(p.group.position).add(new THREE.Vector3(0, 0.08, 0.7));
+      p.pos.copy(p.group.position);
       p.rot.set(0, 0, 0);
-      liftUntil = performance.now() + 280;
       const others = packs.filter((q) => q !== p);
       others.forEach((q) => { q.gone = true; });
       setFocus(-1);
@@ -627,7 +625,7 @@
       canvas.style.cursor = "";
       const sh = shelf;
       shelf = null;
-      tween(500, (k) => [...sh.mats, ...others.flatMap((q) => q.mats)].forEach((m) => (m.opacity = 1 - k))).then(() => {
+      tween(300, (k) => [...sh.mats, ...others.flatMap((q) => q.mats)].forEach((m) => (m.opacity = 1 - k))).then(() => {
         disposeShelf(sh);
         others.forEach(disposePack);
         packs = packs.filter((q) => !others.includes(q));
@@ -775,9 +773,10 @@
         }
         const bob = phase === "cut" ? Math.sin(t * 1.2) * 0.02 : 0;
         const tilt = phase === "cut" && p === chosen && pointer.in && !stroke ? [pointer.y * -0.18, pointer.x * 0.25] : [0, 0];
-        g.position.x += (p.pos.x - g.position.x) * damp;
-        g.position.y += (p.pos.y + bob + p.hover * 0.12 - g.position.y) * damp;
-        g.position.z += (p.pos.z + p.hover * 0.3 - g.position.z) * damp;
+        const move = 1 - Math.exp(-dt * 13); // 取ったパックは素早く真ん中へ
+        g.position.x += (p.pos.x - g.position.x) * move;
+        g.position.y += (p.pos.y + bob + p.hover * 0.12 - g.position.y) * move;
+        g.position.z += (p.pos.z + p.hover * 0.3 - g.position.z) * move;
         g.rotation.x += (p.rot.x + tilt[0] + Math.sin(t * 0.9 + i) * 0.04 - g.rotation.x) * damp;
         g.rotation.y += (p.rot.y + tilt[1] + Math.sin(t * 0.7 + i * 2) * 0.08 - g.rotation.y) * damp;
         g.rotation.z += (p.rot.z + (p.shake || 0) - g.rotation.z) * Math.min(1, damp * 3);
@@ -847,7 +846,6 @@
       if (shelf) disposeShelf(shelf);
       shelf = null;
       focus = -1;
-      liftUntil = 0;
       canvas.style.cursor = "";
       chosen = null;
       camFix = null;
@@ -899,10 +897,7 @@
         deckOf = opts.deck;
         if (chosen) {
           fillCards(chosen, opts.n);
-          // フックから抜いている途中なら、抜き終えてから切る位置へ
-          const d = liftUntil - performance.now();
-          if (d > 0) setTimeout(() => { if (phase === "cut" && chosen) layout(); }, d);
-          else layout();
+          layout();
         }
         aura.color.set(opts.color);
         aura.intensity = opts.high ? 3 : 0; // 高レアは切る前から後ろがほんのり光る
