@@ -260,8 +260,10 @@
   // 棚の「×」・Esc の知らせ（{ sm27: "gacha", type: "close" }）で外す（3Dを残さないよう、隠さずに捨てる）
   const $gachaBtn = $nav.querySelector("[data-gacha]");
   let $gacha = null;
-  $gachaBtn?.addEventListener("click", () => {
+  let gachaFrom = null; // 閉じたときにフォーカスを戻す所（押したボタン・グッズの iframe）
+  const openGacha = () => {
     if ($gacha) return;
+    gachaFrom = document.activeElement;
     $gacha = document.createElement("iframe");
     $gacha.className = "app-gacha";
     $gacha.title = "グッズガチャ";
@@ -269,12 +271,15 @@
     $gacha.src = pageUrl("goods/gacha/?embed=1");
     $gacha.onload = () => $gacha?.contentWindow.focus();
     document.body.append($gacha);
-  });
+  };
+  $gachaBtn?.addEventListener("click", openGacha);
   window.addEventListener("message", (ev) => {
-    if (!$gacha || !TT_UTIL.sameOrigin(ev) || ev.source !== $gacha.contentWindow || ev.data?.sm27 !== "gacha" || ev.data.type !== "close") return;
+    if (!TT_UTIL.sameOrigin(ev) || ev.data?.sm27 !== "gacha") return;
+    if (ev.data.type === "open") return openGacha(); // グッズのフッターのリンク（goods/goods.js）
+    if (!$gacha || ev.source !== $gacha.contentWindow || ev.data.type !== "close") return;
     $gacha.remove();
     $gacha = null;
-    $gachaBtn.focus();
+    gachaFrom?.focus();
   });
 
   // マップ（id: map。map/）とグッズ（id: goods。goods/）は別のページで、別の iframe。

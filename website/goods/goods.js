@@ -37,6 +37,7 @@
     disclaimer:
       "本ページは非公式です。\nこのページの問い合わせはx.com/realryo1にお願いします。\n情報の正確性には留意していますが、最終的な判断は利用者が行ってください。",
     sources: "出典",
+    gacha: "ガチャ（仮）",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -312,7 +313,14 @@
     ${G.notice ? `<p>${esc(G.notice)}</p>` : ""}
     <p class="site-footer__updated">${esc(TEXT.updated(`${y}年${mo}月${d}日`))}</p>
     <p>${br(TEXT.disclaimer)}</p>
-    <p class="sources">${esc(TEXT.sources)}：${sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join("　")}</p>`;
+    <p class="sources">${esc(TEXT.sources)}：${sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join("　")}</p>
+    <p class="sources"><a href="gacha/${TT_UTIL.file ? "index.html" : ""}" id="gachaLink">${esc(TEXT.gacha)}</a></p>`;
+  // グッズガチャ：アプリの枠の中では、枠（nav.js）がアプリの前面に重ねて開く。単独の表示・新しいタブ（修飾キー）ではリンクのまま開く
+  $("gachaLink").addEventListener("click", (e) => {
+    if (!embedded || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    parent.postMessage({ sm27: "gacha", type: "open" }, TT_UTIL.msgOrigin);
+  });
 
   // ---------- ほしいものリスト（2カラムの左の列。いつも開いている） ----------
   // 名前と件数・合計（wishlist.js が入れる）を見出しに出す。スマホは浮かぶボタンから dialog で開く
