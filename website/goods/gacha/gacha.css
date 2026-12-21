@@ -7,7 +7,7 @@
 .r4, .top4 { --rc: #D9CA5E; --rc-light: #fff6c2; --rc-dark: #736B32; }
 
 /* ---------- 入口 ----------
-   3Dの棚（舞台の canvas。pack3d.js の shelf）の上に、タイトル・設定・注意書きを重ねる（body.has-shelf）。
+   3Dの棚（舞台の canvas。pack3d.js の shelf）の上に、タイトル・注意書きを重ねる（body.has-shelf）。
    3Dが使えないと分かったとき（body.is-flat）だけ、この下の HTML のパック（.packs）を並べる。開封中（is-opening）は入口ごと隠す */
 .gacha {
   max-width: 560px;
@@ -92,15 +92,6 @@
   color: #fff;
   text-shadow: 0 2px 8px rgb(79 69 143 / .5);
 }
-.opts {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  margin: 28px 0 0;
-  font-size: .9rem;
-}
-.opts label { display: inline-flex; align-items: center; gap: 6px; }
-.opts select { font: inherit; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--col-border); background: var(--col-paper); color: inherit; }
 .gacha .site-footer a { color: inherit; }
 body:not(.is-flat) .packs { display: none; }
 body.has-shelf .gacha {
@@ -113,14 +104,13 @@ body.has-shelf .gacha {
   pointer-events: none; /* 重ねた入口の空いている所は、下の棚が受ける */
   transition: opacity .3s;
 }
-body.has-shelf .gacha :is(button, select, label, a) { pointer-events: auto; }
-body.has-shelf .opts { margin-top: auto; }
+body.has-shelf .gacha :is(button, a) { pointer-events: auto; }
+body.has-shelf .site-footer { margin-top: auto; }
 /* アプリの前面に重ねて開いたとき（iframe。.is-embed）：背景を透かし、後ろのアプリを薄く暗くする */
 .is-embed, .is-embed body { background: transparent; }
 .is-embed body::before { background: rgb(14 10 34 / .5); }
 .is-embed .gacha { color: #fff; text-shadow: 0 1px 6px rgb(14 10 34 / .8); }
 .is-embed .gacha__title { color: #fff; }
-.is-embed .opts select { color: var(--col-ink); }
 .is-embed .gacha__back { display: none; }
 .gacha__close { display: none; }
 .is-embed .gacha__close {

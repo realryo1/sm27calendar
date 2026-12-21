@@ -471,7 +471,7 @@
         h.packs.forEach((p, j) => p.pivot.set(x, y, 0.12 + j * 0.08));
       }));
       view = { w: Math.max(...rows.map((r) => r.length)) * GX + 0.2, h: rows.length * GY + 0.1 };
-      // 上下に重なるタイトル・設定（HTML）の分をあける
+      // 上下に重なるタイトル・注意書き（HTML）の分をあける
       view.h /= Math.max(0.5, 1 - 190 / (canvas.clientHeight || innerHeight));
     };
     const setFocus = (i) => {

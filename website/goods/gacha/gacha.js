@@ -70,18 +70,10 @@
     return seed !== null ? packOf(kind, seed) : null;
   };
 
-  // ---------- 設定（演出の長さ・音）。端末に保存する ----------
-  const FX_KEY = "sm27-gacha-fx";
-  const SOUND_KEY = "sm27-gacha-sound";
-  const store = {
-    get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
-  };
-  const fxSel = $("fx"), soundBox = $("sound");
-  fxSel.value = store.get(FX_KEY, "all");
-  soundBox.checked = store.get(SOUND_KEY, "0") === "1";
-  fxSel.onchange = () => store.set(FX_KEY, fxSel.value);
-  soundBox.onchange = () => { store.set(SOUND_KEY, soundBox.checked ? "1" : "0"); if (soundBox.checked) audio(); };
+  // ---------- 設定 ----------
+  // 選ぶ欄は一旦外した（2026-12-22）。また出すときは、ここを選んだ値にする
+  const FX = "all"; // 演出："all"（全部見る）・"high"（高レアだけ）・"skip"（とばす）
+  const SOUND = false; // 音（合成音）
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
   // ---------- 画像（結果が決まってから、出た品の分だけ取得する） ----------
@@ -128,7 +120,7 @@
   // ---------- 音（WebAudio。資産を持たない）・振動 ----------
   let ctx = null;
   const audio = () => {
-    if (!soundBox.checked) return null;
+    if (!SOUND) return null;
     try { ctx ||= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); } catch { return null; }
     return ctx;
   };
@@ -245,7 +237,7 @@
       p, items, n: items.length,
       top: Math.max(...items.map(rankOf)),
       alive: () => my === run,
-      mode: reduced.matches ? "skip" : fxSel.value,
+      mode: reduced.matches ? "skip" : FX,
       images: images || items.map((it) => loadImg(srcOf(it))), // 演出の裏で先読み
     };
     stage.hidden = false;
@@ -456,7 +448,7 @@
   async function play(kind, fixed, picked = false) {
     const p = fixed || packOf(kind, newSeed());
     body.classList.add("is-opening");
-    if (reduced.matches || fxSel.value === "skip") { g3?.stop(); return open(p); }
+    if (reduced.matches || FX === "skip") { g3?.stop(); return open(p); }
     const my = ++run;
     skip = null;
     waitTap = null;
