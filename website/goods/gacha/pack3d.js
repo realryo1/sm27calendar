@@ -31,7 +31,7 @@
 
   // パックの色（入口の .pack--* と同じ）
   const THEMES = {
-    1: ["#9185DE", "#c79be6", "#e9a1eb"],
+    1: ["#1a6f9a", "#2E9CAA", "#8edbe6"],
     10: ["#4F458F", "#9185DE", "#DD67E2"],
     budget: ["#736B32", "#D9CA5E", "#f3e9a6", "#D9CA5E"],
   };
@@ -437,7 +437,7 @@
       scene.remove(sh.group);
       sh.mats.forEach((m) => m.dispose());
     };
-    // 横長の画面は1段、縦長は2段（上2つ・下3つ）。パックはフックの棒に、奥から手前へ重ねて掛ける
+    // 横長の画面は1段、縦長は2つずつ2段。パックはフックの棒に、奥から手前へ重ねて掛ける
     const shelfLayout = () => {
       const hs = shelf.hooks, n = hs.length;
       const rows = portrait() && n > 3 ? [hs.slice(0, Math.floor(n / 2)), hs.slice(Math.floor(n / 2))] : [hs];

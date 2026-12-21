@@ -25,17 +25,17 @@
 }
 /* パックの色（入口と開封の舞台で共用） */
 :root {
-  --pack-bg-1: var(--brand-gradient-light);
+  --pack-bg-1: linear-gradient(135deg, #1a6f9a 0%, #2E9CAA 40%, #8edbe6 100%);
   --pack-bg-10: linear-gradient(135deg, #4F458F 0%, #9185DE 45%, #DD67E2 100%);
   --pack-bg-budget: linear-gradient(135deg, #736B32 0%, #D9CA5E 45%, #f3e9a6 70%, #D9CA5E 100%);
 }
 .packs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   align-items: start;
   gap: 14px;
   margin: 0 auto;
-  max-width: 480px;
+  max-width: 330px;
 }
 .pack {
   position: relative;

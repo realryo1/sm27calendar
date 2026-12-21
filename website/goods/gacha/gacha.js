@@ -31,7 +31,7 @@
     return Array.from({ length: n }, () => ITEMS[Math.floor(r() * ITEMS.length)]);
   };
   // 予算パック：残りの額で買える品から選び続ける（重複なし）。消化率が低すぎる（90%未満）ときだけ組み直し、いちばん良い組を使う
-  const BUDGETS = [5000, 10000, 30000];
+  const BUDGETS = [10000, 30000];
   const budgetDraw = (seed, amount) => {
     const r = rng(seed);
     let best = [], bestSum = -1;
