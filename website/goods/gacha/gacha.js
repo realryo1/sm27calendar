@@ -1,4 +1,4 @@
-// グッズガチャ（document/goodsGachaPlan.md：単発・10連・予算パック・デイリーの抽選、開封の演出、カードの束を1枚ずつめくる、結果、共有 URL）。
+// グッズガチャ（document/goodsGachaPlan.md：単発・10連・予算パックの抽選、開封の演出、カードの束を1枚ずつめくる、結果、共有 URL）。
 // 品は assets/2027/data.js の goods.items。画像はリポジトリに持たず、公式サイトから端末で取得する（AGENTS.md）。
 // 別オリジンの画像は表示だけで、canvas には描かない（CORS の許可が無い）。
 (() => {
@@ -51,33 +51,23 @@
     }
     return best;
   };
-  // デイリー：日本時間の日付から作ったシードで、全員同じ1品
-  const jstDate = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10); // "2026-12-21"
-  const msToNextDay = () => 86400e3 - ((Date.now() + 9 * 3600e3) % 86400e3);
-  const hash = (s) => { let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 0x01000193); return h >>> 0; }; // FNV-1a
 
-  // ---------- パック（kind："1"・"10"・"b金額"・"daily"） ----------
-  const packOf = (kind, seed, day) => {
+  // ---------- パック（kind："1"・"10"・"b金額"） ----------
+  const packOf = (kind, seed) => {
     if (kind === "1" || kind === "10") return { kind, seed, name: kind === "1" ? "単発" : "10連", items: draw(seed, +kind) };
     const amount = +kind.slice(1);
     if (kind[0] === "b" && BUDGETS.includes(amount)) return { kind, seed, amount, name: `予算${yen(amount)}`, items: budgetDraw(seed, amount) };
-    if (kind === "daily" && /^\d{4}-\d{2}-\d{2}$/.test(day)) return { kind, day, name: "デイリー", items: draw(hash(`daily-${day}`), 1) };
     return null;
   };
   const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
-  // 共有 URL（?p=パック&s=シード（36進）、デイリーは ?p=daily&d=日付）。開いた側で同じ開封を再現する
-  const urlOf = (p) => {
-    const q = new URLSearchParams({ p: p.kind });
-    if (p.kind === "daily") q.set("d", p.day);
-    else q.set("s", p.seed.toString(36));
-    return `${location.origin}${location.pathname}?${q}`;
-  };
+  // 共有 URL（?p=パック&s=シード（36進））。開いた側で同じ開封を再現する
+  const urlOf = (p) => `${location.origin}${location.pathname}?${new URLSearchParams({ p: p.kind, s: p.seed.toString(36) })}`;
   const fromUrl = () => {
     const q = new URLSearchParams(location.search);
     const kind = q.get("p"), s = q.get("s");
     if (!kind) return null;
     const seed = s && /^[0-9a-z]{1,7}$/.test(s) ? parseInt(s, 36) >>> 0 : null;
-    return kind === "daily" ? packOf(kind, null, q.get("d")) : seed !== null ? packOf(kind, seed) : null;
+    return seed !== null ? packOf(kind, seed) : null;
   };
 
   // ---------- 設定（演出の長さ・音）。端末に保存する ----------
@@ -171,7 +161,6 @@
   let skip = null; // 押したら残りのカードを一度にめくる（「スキップ」）
   let flatSkip = null; // 平面のパックの演出の途中で押したら、パックの演出をとばす
   let lastPack = null;
-  const md = (day) => day.slice(5).split("-").map(Number).join("/"); // "2026-12-21" → "12/21"
 
   // 売り場のチップ（どこで買えるか）：data.js の places の名前。places が無い品は売り場の名前（ライブ物販など）。
   // 色はグッズのページのタグと同じ（売り場の予定の色。catalog.js の tagCls）
@@ -263,7 +252,6 @@
       images: images || items.map((it) => loadImg(srcOf(it))), // 演出の裏で先読み
     };
     history.replaceState(null, "", urlOf(p)); // アドレスバーの URL がそのまま共有 URL になる
-    if (p.kind === "daily" && p.day === jstDate()) { store.set(DAILY_KEY, p.day); tickDaily(); }
     stage.hidden = false;
     stage.className = `stage ${s.n > 1 ? "n10" : "n1"} pack-${p.amount ? "budget" : p.kind} is-dark${via3d ? " is-3d" : ""}`;
     result.hidden = true;
@@ -351,7 +339,7 @@
     finish(s, skipped);
   }
 
-  // 結果：10連・予算は全部を一覧に並べ、単発・デイリーはそのカードの下に結果を出す
+  // 結果：10連・予算は全部を一覧に並べ、単発はそのカードの下に結果を出す
   function finish(s, skipped) {
     const { p, items, n, top, cards } = s;
     skip = null;
@@ -370,23 +358,20 @@
     }
     if (skipped) confetti(top);
     if (skipped && s.mode !== "skip") sfx.fanfare(top);
-    // 結果の1行（単発・デイリーはカードに書いてあるので、合計は出さない）
+    // 結果の1行（単発はカードに書いてあるので、合計は出さない）
     const total = items.reduce((a, it) => a + it.price, 0);
     const best = items.find((it) => rankOf(it) === top);
     const sum = $("sum");
     sum.hidden = false;
     if (p.amount) sum.textContent = `合計 ${yen(total)}　お釣り ${yen(p.amount - total)}　消化率 ${Math.floor((total / p.amount) * 100)}%`;
     else if (n > 1) sum.textContent = `合計 ${yen(total)}　最高 ${RARITY[top].k}`;
-    else if (p.kind === "daily") sum.textContent = `${md(p.day)}の1品`;
     else sum.hidden = true;
     // 共有（X の投稿リンク。本文に最高レア度の品名と合計金額）
     const text =
-      p.kind === "daily" ? `グッズガチャ ${md(p.day)}の1品：${RARITY[top].k}「${best.name}」`
-      : p.amount ? `グッズガチャ 予算${yen(p.amount)}：${n}品 ${yen(total)}（消化率${Math.floor((total / p.amount) * 100)}%）最高${RARITY[top].k}「${best.name}」`
+      p.amount ? `グッズガチャ 予算${yen(p.amount)}：${n}品 ${yen(total)}（消化率${Math.floor((total / p.amount) * 100)}%）最高${RARITY[top].k}「${best.name}」`
       : n > 1 ? `グッズガチャ ${p.name}：最高${RARITY[top].k}「${best.name}」 合計${yen(total)}`
       : `グッズガチャ ${p.name}：${RARITY[top].k}「${best.name}」`;
     $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text, url: urlOf(p) })}`;
-    $("again").hidden = p.kind === "daily"; // デイリーは引き直せない
     result.hidden = false;
   }
 
@@ -420,7 +405,6 @@
   async function play(kind, fixed) {
     const mode = reduced.matches ? "skip" : fxSel.value;
     const list = fixed ? [fixed]
-      : kind === "daily" ? [packOf("daily", null, jstDate())]
       : Array.from({ length: CHOICES }, () => packOf(kind, newSeed()));
     if (mode === "skip") return open(list[0]);
     const my = ++run;
@@ -468,7 +452,6 @@
   };
 
   // ---------- 入口 ----------
-  const DAILY_KEY = "sm27-gacha-daily";
   let budget = +store.get(BUDGET_KEY, "10000");
   if (!BUDGETS.includes(budget)) budget = 10000;
   const budgetChips = document.querySelectorAll("[data-budget]");
@@ -478,16 +461,6 @@
   };
   budgetChips.forEach((b) => (b.onclick = () => { budget = +b.dataset.budget; store.set(BUDGET_KEY, budget); showBudget(); }));
   showBudget();
-  // デイリー：開けた日は、翌日（日本時間の0時）までの残り時間を出す
-  const hms = (ms) => [3600e3, 60e3, 1e3].map((u, i) => String(Math.floor(ms / u) % (i ? 60 : 24)).padStart(2, "0")).join(":");
-  function tickDaily() {
-    const done = store.get(DAILY_KEY, "") === jstDate();
-    const note = $("dailyNote");
-    note.hidden = !done;
-    if (done) note.textContent = `次まで ${hms(msToNextDay())}`;
-  }
-  tickDaily();
-  setInterval(tickDaily, 1000);
 
   document.querySelectorAll(".pack").forEach((b) => (b.onclick = () => {
     audio();

@@ -26,15 +26,14 @@
   --pack-bg-1: var(--brand-gradient-light);
   --pack-bg-10: linear-gradient(135deg, #4F458F 0%, #9185DE 45%, #DD67E2 100%);
   --pack-bg-budget: linear-gradient(135deg, #736B32 0%, #D9CA5E 45%, #f3e9a6 70%, #D9CA5E 100%);
-  --pack-bg-daily: linear-gradient(135deg, #1a6f9a 0%, #2E9CAA 40%, #8edbe6 100%);
 }
 .packs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   align-items: start;
-  gap: 20px;
+  gap: 14px;
   margin: 0 auto;
-  max-width: 420px;
+  max-width: 480px;
 }
 .packcell { display: flex; flex-direction: column; gap: 8px; }
 .pack {
@@ -57,7 +56,6 @@
 }
 .pack--ten { background: var(--pack-bg-10); }
 .pack--budget { background: var(--pack-bg-budget); }
-.pack--daily { background: var(--pack-bg-daily); }
 .pack__sub {
   position: relative;
   font-weight: 700;
@@ -173,7 +171,6 @@
 .stage { --pack-bg: var(--pack-bg-1); }
 .stage.pack-10 { --pack-bg: var(--pack-bg-10); }
 .stage.pack-budget { --pack-bg: var(--pack-bg-budget); }
-.stage.pack-daily { --pack-bg: var(--pack-bg-daily); }
 .stage__packBody { flex-direction: column; }
 .stage__packBody .pack__name { font-size: clamp(1.4rem, 9vw, 2rem); }
 .stage__packTop {
