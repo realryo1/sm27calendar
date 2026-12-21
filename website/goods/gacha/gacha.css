@@ -65,7 +65,9 @@
   text-shadow: 0 1px 4px rgb(40 30 80 / .6);
   font-variant-numeric: tabular-nums;
 }
-:is(.pack--budget, .stage.pack-budget) :is(.pack__name, .pack__sub) { -webkit-text-stroke: 5px #736B32; paint-order: stroke fill; }
+:is(.pack__name, .pack__sub) { -webkit-text-stroke: 5px var(--pack-line, #135a7d); paint-order: stroke fill; }
+.pack--ten, .stage.pack-10 { --pack-line: #3b3275; }
+.pack--budget, .stage.pack-budget { --pack-line: #736B32; }
 .pack:hover, .pack:focus-visible { translate: 0 -4px; box-shadow: 0 10px 26px var(--col-shadow-strong), inset 0 0 0 2px rgb(255 255 255 / .7); }
 .pack:active { translate: 0 0; }
 /* 箔の照り返し（斜めに流れる光と、雪の結晶のような点） */

@@ -35,8 +35,8 @@
     10: ["#4F458F", "#9185DE", "#DD67E2"],
     budget: [["#736B32", 0], ["#D9CA5E", 0.2], ["#FFFFFF", 0.3], ["#D9CA5E", 0.5], ["#736B32", 0.9]], // 公式サイトの金の仕切りと同じ色と位置（theme.css の --gold-gradient）
   };
-  // 文字と輪の縁取りの色（書いていない種類は無し）。金は明るい筋で白い文字が沈むので、公式の暗い金で縁取る
-  const OUTLINE = { budget: "#736B32" };
+  // 白い文字の縁取りと、輪の色（それぞれの地の一番暗い色か、それより少し暗い色。予算は公式の暗い金）
+  const OUTLINE = { 1: "#135a7d", 10: "#3b3275", budget: "#736B32" };
   const W = 1, H = 1.5, T = 0.07; // パックの幅・高さ・ふくらみ
   const CRIMP = 0.07; // 上下の圧着の幅（高さに対する割合）
   const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
@@ -278,16 +278,16 @@
       // 文字
       x.textAlign = "center";
       x.textBaseline = "middle";
-      const outline = OUTLINE[kind];
+      const outline = OUTLINE[kind] || OUTLINE[1];
       x.fillStyle = "#fff";
-      x.shadowColor = outline ? "rgb(115 107 50 / .5)" : "rgb(40 20 80 / .45)";
+      x.shadowColor = `${outline}80`;
       x.shadowBlur = 14;
       if (!back) {
         fitText(x, "GOODS GACHA", 380, 44, 190, outline);
         // 中央の輪
         x.save();
         x.shadowBlur = 0;
-        x.strokeStyle = outline || "rgb(255 255 255 / .8)";
+        x.strokeStyle = outline;
         x.lineWidth = 5;
         x.beginPath();
         x.arc(256, 410, 150, 0, Math.PI * 2);
