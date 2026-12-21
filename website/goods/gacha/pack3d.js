@@ -761,7 +761,8 @@
       g.addColorStop(1, "rgb(255 255 255 / 0)");
       x.fillStyle = g;
       x.fillRect(0, 0, 128, 128);
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false }));
+      s.renderOrder = 10; // いつも袋の手前に重ねる（奥行きで比べると、傾いた袋の面と交わった所で光が切れ、影のような境目が出る）
       s.visible = false;
       return s;
     })();
