@@ -103,6 +103,7 @@
       const img = new Image();
       img.decoding = "async";
       img.referrerPolicy = "no-referrer";
+      img.draggable = false; // 払う操作が画像のドラッグにならないように
       const done = (ok) => { clearTimeout(timer); resolve(ok ? img : null); };
       const timer = setTimeout(() => done(false), 6000);
       img.onload = () => done(true);
@@ -219,15 +220,15 @@
     }
   };
 
-  // 束の重なり（下のカードのずれ。px・度）。3Dの束（pack3d.js）も同じに並べてから、このカードに引き継ぐ
+  // 束の重なり（下のカードのずれ。px・度）。3Dの束（pack3d.js）も同じに並べてから、このカードに引き継ぐ。
+  // list は上から順。裏向きの束は最後の品が一番上で、束ごと裏返すと一番下だった最初の品が一番上に来る
   const DY = [0, 7, 12, 16], ROT = [0, 2.2, -1.8, 3];
-  const stackAt = (cards, from) =>
-    cards.forEach((c, j) => {
-      if (j < from) return;
-      const k = Math.min(j - from, DY.length - 1);
-      c.style.setProperty("--dy", DY[k]);
-      c.style.setProperty("--rot", ROT[k]);
-      c.style.zIndex = cards.length - j;
+  const stackAt = (list) =>
+    list.forEach((c, k) => {
+      const j = Math.min(k, DY.length - 1);
+      c.style.setProperty("--sy", DY[j]);
+      c.style.setProperty("--rot", ROT[j]);
+      c.style.zIndex = list.length - k;
     });
   const setTop = (rank) => { stage.classList.remove("top0", "top1", "top2", "top3", "top4"); stage.classList.add(`top${rank}`); };
   const restart = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
@@ -260,11 +261,12 @@
     $("confetti").replaceChildren();
     document.body.style.overflow = "hidden";
     cardsEl.className = "cards is-deck";
+    topCard = null;
     cardsEl.removeAttribute("data-count");
     if (cardBackUrl()) cardsEl.style.setProperty("--card-back", backUrl);
     s.cards = items.map(cardEl);
     cardsEl.replaceChildren(...s.cards);
-    stackAt(s.cards, 0);
+    stackAt([...s.cards].reverse());
     // 画像は読めたときにカードへ入れる（めくったあとでも。読めなければ品名・価格・レア度だけのカード）
     s.cards.forEach((card, i) =>
       s.images[i].then((img) => {
@@ -280,12 +282,46 @@
   // 3Dの束を重ねる位置（束の一番上のカードの画面の位置と、下のカードのずれ）
   const deckSpot = () => ({ rect: cardsEl.getBoundingClientRect(), dy: DY, rot: ROT });
 
-  // 次へ（タップ・横に払う・Enter・Space）。払った向き（-1・1）で終わる
+  // 次へ（タップ・上下左右に払う・Enter・Space）。払った向き（{ x, y }。タップは右上へ）で終わる
+  const TAP = { x: 1, y: -0.2 };
   let waitTap = null;
+  let topCard = null; // いま表の一番上のカード（指についてくる）
   const tap = () => new Promise((r) => (waitTap = r));
-  const next = (dir = 1) => { const r = waitTap; waitTap = null; r?.(dir); };
+  const next = (dir = TAP) => { const r = waitTap; waitTap = null; r?.(dir); };
+  const throwCard = (card, dir) => {
+    card.style.setProperty("--tx", dir.x.toFixed(3));
+    card.style.setProperty("--ty", dir.y.toFixed(3));
+    card.classList.add("is-thrown");
+  };
+  // 束ごと裏返す（縦の軸で回し、真横を向いたところで表にして、並びを逆にする）
+  const turnOver = async (cards) => {
+    const P = "perspective(1400px)";
+    await cardsEl.animate([{ transform: `${P} rotateY(0deg)` }, { transform: `${P} rotateY(90deg)` }], { duration: 170, easing: "ease-in" }).finished;
+    cardsEl.classList.add("no-anim");
+    cards.forEach((c) => c.classList.add("is-flipped"));
+    stackAt(cards);
+    void cardsEl.offsetWidth;
+    cardsEl.classList.remove("no-anim");
+    await cardsEl.animate([{ transform: `${P} rotateY(-90deg)` }, { transform: `${P} rotateY(0deg)` }], { duration: 320, easing: "cubic-bezier(.2, .9, .3, 1.15)" }).finished;
+  };
+  // i 枚目が表の一番上に出た
+  const shown = (s, i) => {
+    const r = rankOf(s.items[i]);
+    topCard = s.cards[i];
+    if (s.n > 1) cardsEl.dataset.count = `${i + 1} / ${s.n}`;
+    setTop(r);
+    stage.classList.add("is-open");
+    if (r >= HIGH) {
+      restart("is-flash");
+      confetti(r);
+      sfx.fanfare(r);
+      buzz([30, 40, 60]);
+    } else {
+      sfx.flip(r);
+    }
+  };
 
-  // 束を1枚ずつめくる。めくったカードは、次のタップで横へ払い、下のカードをめくる
+  // 束をタップすると束ごと表になり（裏向きで一番下だったカードが一番上に）、タップ・払うたびに一番上を払って次のカードを見せる
   async function reveal(s) {
     const { cards, items, n } = s;
     cardsEl.classList.add("is-live");
@@ -293,44 +329,37 @@
     let skipped = false;
     const skipNow = new Promise((r) => (skip = () => { skipped = true; next(); r(); }));
     skipBtn.hidden = n === 1;
-    // 「高レアだけ」は、SSR 未満のカードを自動でめくって払う
-    const step = (auto) => (skipped ? Promise.resolve(1) : auto ? wait(auto).then(() => 1) : tap());
-    for (let i = 0; i < n && !skipped; i++) {
-      const r = rankOf(items[i]);
-      const auto = s.mode === "high" && r < HIGH;
-      const dir = await step(auto ? (i ? 420 : 250) : 0);
-      if (!s.alive()) return;
-      if (skipped) break;
-      if (i > 0) {
-        cards[i - 1].style.setProperty("--tx", dir);
-        cards[i - 1].classList.add("is-thrown");
-        stackAt(cards, i);
-      }
-      if (n > 1) cardsEl.dataset.count = `${i + 1} / ${n}`;
-      const card = cards[i];
-      if (r >= HIGH) {
-        // 高レア：めくる前に光をためて震える
-        card.classList.add("is-charge");
-        setTop(r);
+    // 「高レアだけ」は、束を自動で裏返し、SSR 未満のカードは自動で払う
+    const step = (auto) => (skipped ? Promise.resolve(TAP) : auto ? wait(auto).then(() => TAP) : tap());
+    await step(s.mode === "high" ? 300 : 0);
+    if (!s.alive()) return;
+    if (!skipped) {
+      const front = cards[n - 1]; // 裏向きの束の一番上
+      if (s.top >= HIGH) {
+        // 高レアが入っている：裏返す前に光をためて震える
+        front.classList.add("is-charge");
+        setTop(s.top);
         stage.classList.add("is-open");
         buzz([15, 40, 15, 40, 15]);
         await Promise.race([wait(750), skipNow]);
         if (!s.alive()) return;
       }
-      await Promise.race([s.images[i], wait(1200), skipNow]); // 画像を少しだけ待つ
+      await Promise.race([s.images[0], wait(1200), skipNow]); // 最初の画像を少しだけ待つ
       if (!s.alive()) return;
-      card.classList.remove("is-charge");
-      card.classList.add("is-flipped");
-      setTop(r);
-      stage.classList.add("is-open");
-      if (r >= HIGH) {
-        restart("is-flash");
-        confetti(r);
-        sfx.fanfare(r);
-        buzz([30, 40, 60]);
-      } else {
-        sfx.flip(r);
+      front.classList.remove("is-charge");
+      if (!skipped) {
+        await turnOver(cards);
+        if (!s.alive()) return;
+        shown(s, 0);
       }
+    }
+    for (let i = 1; i < n && !skipped; i++) {
+      const dir = await step(s.mode === "high" && rankOf(items[i - 1]) < HIGH ? 450 : 0);
+      if (!s.alive()) return;
+      if (skipped) break;
+      throwCard(cards[i - 1], dir);
+      stackAt(cards.slice(i));
+      shown(s, i);
     }
     if (n > 1 && !skipped) {
       await step(s.mode === "high" && rankOf(items[n - 1]) < HIGH ? 900 : 0); // 最後の1枚も払ってから一覧へ
@@ -344,6 +373,7 @@
     const { p, items, n, top, cards } = s;
     skip = null;
     waitTap = null;
+    topCard = null;
     skipBtn.hidden = true;
     cardsEl.removeAttribute("data-count");
     setTop(top);
@@ -479,18 +509,25 @@
   let drag = null;
   stage.addEventListener("pointerdown", (e) => {
     if (e.target.closest("a, button") || !waitTap) return;
-    const top = cardsEl.querySelector(".card.is-flipped:not(.is-thrown)");
-    drag = { x: e.clientX, y: e.clientY, card: top };
-    top?.classList.add("is-drag");
+    drag = { x: e.clientX, y: e.clientY, card: topCard };
+    topCard?.classList.add("is-drag");
   });
-  stage.addEventListener("pointermove", (e) => { if (drag?.card) drag.card.style.setProperty("--drag", e.clientX - drag.x); });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag?.card) return;
+    drag.card.style.setProperty("--gx", e.clientX - drag.x);
+    drag.card.style.setProperty("--gy", e.clientY - drag.y);
+  });
   const endDrag = (e, go) => {
     if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    drag.card?.classList.remove("is-drag");
-    drag.card?.style.removeProperty("--drag");
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, d = Math.hypot(dx, dy);
+    const card = drag.card;
     drag = null;
-    if (go && (Math.abs(dx) > 50 || Math.hypot(dx, dy) < 12)) next(dx < -50 ? -1 : 1);
+    if (card) {
+      card.classList.remove("is-drag");
+      if (!(go && d > 50)) { card.style.removeProperty("--gx"); card.style.removeProperty("--gy"); }
+    }
+    if (go && d > 50) next({ x: dx / d, y: dy / d });
+    else if (go && d < 12) next();
   };
   stage.addEventListener("pointerup", (e) => endDrag(e, true));
   stage.addEventListener("pointercancel", (e) => endDrag(e, false));

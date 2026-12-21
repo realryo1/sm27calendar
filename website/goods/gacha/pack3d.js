@@ -1,8 +1,8 @@
 // グッズガチャのパックの3Dモデル（three.js r160。cdnjs から SRI 付きで、ガチャを開いてから読む）。gacha.js が使う。
 //   show(kind, name, count) … パックを count 個並べ、選んだ番号を返す（1個なら選ばずに切る場面へ）
-//   cut({ color, n, high, deck, onCut, onBeam }) … 指・マウスで線を引いて切らせ、封が飛び、カードの束が出てきて、
-//     deck()（{ rect：束の一番上のカードの画面の位置, dy, rot：下のカードのずれ（px・度） }）の位置に重なるまで待つ。
-//     そこから先は gacha.js が同じ位置に置いたカード（HTML）を1枚ずつめくる
+//   cut({ color, n, high, deck, onCut, onBeam }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
+//     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置, dy, rot：下のカードのずれ（px・度） }）に
+//     重なる位置に置く（束は袋が飛んでも動かない）。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
 //   stop() … 片付ける（待っている show・cut は null で終わる）
 //   cardBack() … カードの裏の絵（canvas。gacha.js の HTML のカードの裏にも使う）
 // パックは枕形（表と裏の曲面を左右の縁で閉じ、上下はギザギザの圧着）。切り口は引いた線そのもので、
@@ -39,6 +39,7 @@
   const GUIDE_V = 0.82; // 切る線の目安
 
   const CW = 0.78, CH = CW * 1.4, CR = CW * 0.06; // カードの幅・高さ（5:7）・角の丸み（gacha.css の .card と同じ割合）
+  const CARD_Y = -0.034; // パックの中のカードの中心の高さ（下の圧着にかからず、上は切る線の目安より少し上まで）
 
   // カードの裏（2D の canvas。3Dの束と HTML のカードで同じ絵にする）
   let backCanvas = null;
@@ -268,7 +269,6 @@
       return t;
     };
     // カード：角の丸い薄い板（表・裏は同じ裏の絵。表は HTML のカードに引き継いでから見せる）
-    let cardTex = null;
     const cardGeo = (() => {
       const sh = new THREE.Shape();
       const x0 = -CW / 2, y0 = -CH / 2;
@@ -277,8 +277,8 @@
       sh.lineTo(-x0, -y0 - CR); sh.quadraticCurveTo(-x0, -y0, -x0 - CR, -y0);
       sh.lineTo(x0 + CR, -y0); sh.quadraticCurveTo(x0, -y0, x0, -y0 - CR);
       sh.lineTo(x0, y0 + CR); sh.quadraticCurveTo(x0, y0, x0 + CR, y0);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: false, curveSegments: 8 });
-      g.translate(0, 0, -0.004);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 8 });
+      g.translate(0, 0, -0.002);
       const p = g.attributes.position, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5);
       g.computeVertexNormals();
@@ -395,10 +395,43 @@
           });
           view = { w: n * 1.12 + 0.3, h: H * 1.35 };
         }
-      } else if (phase === "cut" || phase === "out") {
-        view = { w: W * 1.7, h: H * 1.45 };
-        if (chosen && phase === "cut") { chosen.pos.set(0, 0, 0); chosen.rot.set(0, 0, 0); }
+      } else if (phase === "cut" && chosen) {
+        // 中の束が HTML の束の位置・大きさに重なるところへ（カメラは選んだときの位置で止める）
+        const f = fitDeck();
+        if (f) chosen.pos.copy(f.center).y -= CARD_Y;
+        else chosen.pos.set(0, 0, camera.position.z - camDist());
+        chosen.rot.set(0, 0, 0);
       }
+    };
+    // deck() の位置にカードが見える、ワールドの位置（center）と 1px の長さ（px）
+    let deckOf = null;
+    const fitDeck = () => {
+      const d = deckOf?.();
+      if (!d?.rect?.width) return null;
+      camera.updateMatrixWorld();
+      const r0 = canvas.getBoundingClientRect();
+      const tan = Math.tan((camera.fov * Math.PI) / 360);
+      const dist = (CW * r0.width) / (d.rect.width * 2 * tan * camera.aspect); // カードの幅が rect の幅に見える距離
+      const px = (2 * dist * tan * camera.aspect) / r0.width;
+      ray.setFromCamera(ndc.set(((d.rect.left + d.rect.width / 2 - r0.left) / r0.width) * 2 - 1, -((d.rect.top + d.rect.height / 2 - r0.top) / r0.height) * 2 + 1), camera);
+      const center = ray.ray.origin.clone().addScaledVector(ray.ray.direction, dist / -ray.ray.direction.z);
+      return { center, px, dy: d.dy || [], rot: d.rot || [] };
+    };
+    // 中のカードの束（パックの中で、HTML の束と同じずれ。cards[0] が一番上）
+    let cardTex = null;
+    const fillCards = (p, n) => {
+      cardTex ||= Object.assign(new THREE.CanvasTexture(cardBack()), { colorSpace: THREE.SRGBColorSpace, anisotropy: renderer.capabilities.getMaxAnisotropy() });
+      const f = fitDeck();
+      const edge = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.5 });
+      p.cards = Array.from({ length: Math.min(n, 4) }, (_, i) => {
+        // 照明・トーンマップを掛けない（引き継ぐ HTML のカードの裏と同じ色に見せる）
+        const face = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false });
+        const c = new THREE.Mesh(cardGeo, [face, edge]);
+        c.position.set(0, CARD_Y - (f ? (f.dy[i] ?? 0) * f.px : 0), 0.006 - i * 0.004);
+        c.rotation.z = (-(f?.rot[i] ?? 0) * Math.PI) / 180;
+        p.group.add(c);
+        return c;
+      });
     };
 
     // ---------- 指・マウス ----------
@@ -475,10 +508,12 @@
       else if (phase === "cut" && waitCut) { e.preventDefault(); doCut(Array.from({ length: 33 }, (_, k) => GUIDE_V + 0.012 * Math.sin(k * 0.7))); }
     });
 
+    let camFix = null; // 切る場面ではカメラを動かさない（中の束を画面の決まった位置に合わせるため）
     const choose = (p) => {
       const r = waitPick;
       waitPick = null;
       chosen = p;
+      camFix = camera.position.z;
       packs.forEach((q) => {
         q.hoverOn = false;
         if (q === p) return;
@@ -534,18 +569,29 @@
       o.onCut?.();
       phase = "out";
       const mid = ys[16];
-      // 封が飛ぶ
-      tween(800, (k) => {
-        p.top.position.set(0.55 * k, 1.3 * k + 0.4 * k * k, 0.5 * k);
-        p.top.rotation.set(-0.7 * k, 0.3 * k, -0.9 * k);
-        p.mats.slice(2).forEach((m) => (m.opacity = 1 - k));
-        p.Ub.cutGlow.value = 1 - k;
+      // 中のカードは、いまの位置（HTML の束と同じ位置）に残す
+      const f = fitDeck();
+      p.cards?.forEach((c, i) => {
+        scene.attach(c);
+        if (!f) return;
+        const from = c.position.clone(), q0 = c.quaternion.clone();
+        const to = f.center.clone().add(new THREE.Vector3(0, -(f.dy[i] ?? 0) * f.px, 0.006 - i * 0.004));
+        const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, (-(f.rot[i] ?? 0) * Math.PI) / 180));
+        tween(380, (k) => { c.position.lerpVectors(from, to, k); c.quaternion.slerpQuaternions(q0, q1, k); });
       });
+      // 封は上へ飛ぶ
+      tween(800, (k) => {
+        p.top.position.set(0.12 * k, 2.6 * k * k + 0.5 * k, 0.15 * k);
+        p.top.rotation.set(-0.35 * k, 0.15 * k, -0.25 * k);
+        p.mats.slice(2).forEach((m) => (m.opacity = 1 - k * k));
+        p.Ub.cutGlow.value = 1 - k;
+      }, (k) => k);
       // 中から光（レア度の色）
       const color = new THREE.Color(o.color);
       aura.color.copy(color);
+      aura.position.copy(p.group.position).z -= 0.6;
       beam.material.color.copy(color);
-      beam.position.set(0, (mid - 0.5) * H + 0.15, 0.02);
+      beam.position.copy(p.group.localToWorld(new THREE.Vector3(0, (mid - 0.5) * H + 0.15, 0.02)));
       beam.visible = true;
       tween(700, (k) => {
         aura.intensity = (o.high ? 14 : 6) * k;
@@ -558,55 +604,13 @@
         await tween(700, (k) => (p.shake = Math.sin(k * Math.PI * 14) * 0.035 * (1 - k * 0.5)), (k) => k);
         p.shake = 0;
       }
-      // カードの束が出てくる（パックの中から上へ。パックは下へ落ちる）
-      cardTex ||= Object.assign(new THREE.CanvasTexture(cardBack()), { colorSpace: THREE.SRGBColorSpace, anisotropy: renderer.capabilities.getMaxAnisotropy() });
-      const stack = Math.min(o.n, 4);
-      const edge = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.5 });
-      p.cards = Array.from({ length: stack }, (_, i) => {
-        // 照明・トーンマップを掛けない（引き継ぐ HTML のカードの裏と同じ色に見せる）
-        const face = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false });
-        const c = new THREE.Mesh(cardGeo, [face, edge]);
-        c.position.set(0, -0.1, -i * 0.012); // cards[0] が一番上（手前）
-        p.group.add(c);
-        return c;
-      });
+      // 袋の本体は下へ飛ぶ（束はそのまま）
       await tween(650, (k) => {
-        p.cards.forEach((c, i) => {
-          c.position.y = -0.1 + (1.2 + i * 0.05) * k;
-          c.rotation.z = (i % 2 ? 1 : -1) * i * 0.04 * k;
-        });
-        beam.material.opacity = 0.9 * (1 - k * 0.6);
-      });
-      // 束を、HTML のカードを置く位置へ（カメラに正対させ、画面の上の大きさをそろえる）。パックはそのまま下へ
-      const d = o.deck?.();
-      const r0 = canvas.getBoundingClientRect();
-      if (d?.rect?.width) {
-        camera.position.z = camDist();
-        camera.updateMatrixWorld();
-        const tan = Math.tan((camera.fov * Math.PI) / 360);
-        const dist = (CW * r0.width) / (d.rect.width * 2 * tan * camera.aspect); // カードの幅が rect の幅に見える距離
-        const px = (2 * dist * tan * camera.aspect) / r0.width; // 1px あたりのワールドの長さ
-        ray.setFromCamera(ndc.set(((d.rect.left + d.rect.width / 2 - r0.left) / r0.width) * 2 - 1, -((d.rect.top + d.rect.height / 2 - r0.top) / r0.height) * 2 + 1), camera);
-        const center = ray.ray.origin.clone().addScaledVector(ray.ray.direction, dist / -ray.ray.direction.z);
-        p.cards.forEach((c) => scene.attach(c));
-        const from = p.cards.map((c) => [c.position.clone(), c.quaternion.clone()]);
-        const to = p.cards.map((c, i) => [
-          center.clone().add(new THREE.Vector3(0, -(d.dy?.[i] ?? 0) * px, -i * 0.006)),
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, (-(d.rot?.[i] ?? 0) * Math.PI) / 180)),
-        ]);
-        const body0 = p.body.position.y;
-        await tween(720, (k) => {
-          p.cards.forEach((c, i) => {
-            c.position.lerpVectors(from[i][0], to[i][0], k);
-            c.quaternion.slerpQuaternions(from[i][1], to[i][1], k);
-          });
-          p.body.position.y = body0 - 3 * k * k;
-          beam.material.opacity = 0.36 * (1 - k);
-          aura.intensity *= 0.96;
-        }, (k) => 1 - Math.pow(1 - k, 4));
-      } else {
-        await tween(600, (k) => (p.body.position.y = -3 * k * k));
-      }
+        p.body.position.y = -3.2 * k;
+        p.body.rotation.x = 0.3 * k;
+        beam.material.opacity = 0.9 * (1 - k);
+        aura.intensity *= 0.95;
+      }, (k) => k * k);
       r(true);
     };
 
@@ -657,7 +661,8 @@
         g.rotation.y += (p.rot.y + tilt[1] + Math.sin(t * 0.7 + i * 2) * 0.08 - g.rotation.y) * damp;
         g.rotation.z += (p.rot.z + (p.shake || 0) - g.rotation.z) * Math.min(1, damp * 3);
       });
-      camera.position.z += (camDist() - camera.position.z) * (1 - Math.exp(-dt * 4));
+      if (camFix != null) camera.position.z = camFix;
+      else camera.position.z += (camDist() - camera.position.z) * (1 - Math.exp(-dt * 4));
       key.position.set(2 + pointer.x * 2, 3 + pointer.y * 2, 5);
       renderer.render(scene, camera);
       drawTrail(now);
@@ -718,6 +723,8 @@
       packs.forEach(disposePack);
       packs = [];
       chosen = null;
+      camFix = null;
+      deckOf = null;
       stroke = null;
       fading = [];
       beam.visible = false;
@@ -736,15 +743,23 @@
         phase = count > 1 ? "pick" : "cut";
         packs = Array.from({ length: count }, () => makePack(kind, name));
         packs.forEach((p, i) => { p.group.position.set((i - (count - 1) / 2) * 1.12, -4, 0); p.group.rotation.set(0.6, 0, 0); });
-        if (count === 1) chosen = packs[0];
-        layout();
-        camera.position.z = camDist() + 1.5;
+        if (count === 1) {
+          // 選ばずに切る：パックを選ぶときと同じカメラの位置で止める
+          chosen = packs[0];
+          view = { w: 3 * 1.12 + 0.3, h: H * 1.35 };
+          camera.position.z = camFix = camDist();
+        } else {
+          layout();
+          camera.position.z = camDist() + 1.5;
+        }
         if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
         if (count === 1) return 0;
         return new Promise((r) => (waitPick = r));
       },
       cut(opts) {
         cutOpts = opts;
+        deckOf = opts.deck;
+        if (chosen) { layout(); fillCards(chosen, opts.n); }
         aura.color.set(opts.color);
         aura.intensity = opts.high ? 3 : 0; // 高レアは切る前から後ろがほんのり光る
         return new Promise((r) => (waitCut = r));
