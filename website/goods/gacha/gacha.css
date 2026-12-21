@@ -470,8 +470,11 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .card__name.is-long { font-size: 5.6cqi; -webkit-line-clamp: 3; }
 .card__foot { display: flex; align-items: center; justify-content: space-between; gap: 2cqi; }
 .card__chips { display: flex; gap: 1cqi; min-width: 0; margin: 0; }
-.chip {
+/* base.css の選ぶボタン（.chip）の枠・ホバーの色・指のカーソルは使わない */
+.card .chip {
   padding: 1cqi 1.5cqi;
+  border: 0;
+  cursor: inherit;
   border-radius: 1.4cqi;
   font-size: 4cqi;
   font-weight: 800;
