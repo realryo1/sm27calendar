@@ -2,7 +2,7 @@
 //   shelf([{ id, kind, name, sub }]) … フックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
 //     選んだパックはフックから抜けてそのまま切る場面へ移り、フックとほかのパックは消える。壁は描かない（後ろが透ける）
 //   single(kind, name, sub) … 棚を出さずに、そのパックを切る場面に置く（もう1回・共有 URL）
-//   cut({ color, n, high, deck, onCut, onBeam, onFly }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
+//   cut({ color, n, high, deck, onCut, onFly }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
 //     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置 }）に
 //     重なる位置に置く。袋の本体が飛ぶ直前に onFly を呼び、そのときの deck() の位置へ束を動かす。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
 //   stop() … 片付ける（待っている shelf・cut は null で終わる）
@@ -722,12 +722,7 @@
         beam.scale.set(0.6 + 2.2 * k, 0.4 + (o.high ? 3.2 : 2) * k, 1);
         beam.material.opacity = 0.9 * k;
       });
-      await wait(o.high ? 650 : 350);
-      if (o.high) {
-        o.onBeam?.();
-        await tween(700, (k) => (p.shake = Math.sin(k * Math.PI * 14) * 0.035 * (1 - k * 0.5)), (k) => k);
-        p.shake = 0;
-      }
+      await wait(350); // 切ってから一拍おいて、袋が飛ぶ
       // 袋の本体は下へ飛び、それに合わせて束は中央（deck() の新しい位置）へ動く
       o.onFly?.();
       const to = fitDeck()?.center;

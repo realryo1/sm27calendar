@@ -483,7 +483,6 @@
       high: s.top >= HIGH,
       deck: deckSpot,
       onCut: () => { sfx.tear(); buzz(20); },
-      onBeam: () => buzz([20, 30, 20, 30, 60]),
       onFly: () => cardsEl.classList.remove("is-cut"), // 切る場面のために下げていた束の位置を戻す（3Dの束がここへ動く）
     });
     if (!ok || !s.alive()) return;
