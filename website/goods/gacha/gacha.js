@@ -103,17 +103,18 @@
     });
 
   // 画像を四角い枠に収める。uv（0〜1の切り抜き）があればその範囲を、枠いっぱいに縦横比を保って入れる（contain）。
-  // 枠は正方形なので、幅・高さ・位置はすべて枠に対する % で書ける
+  // 枠は正方形（gacha.css の .card__art）なので、幅・高さ・位置はすべて枠に対する % で書ける
   const placeImg = (img, uv) => {
     const W = img.naturalWidth, H = img.naturalHeight;
     const [u0, v0, u1, v1] = uv || [0, 0, 1, 1];
     const w = (u1 - u0) * W, h = (v1 - v0) * H;
-    const k = Math.min(1 / w, 1 / h);
+    const k = Math.min(1 / w, 1 / h) * (uv ? 0.86 : 1); // 切り抜きは品の際までなので、周りを少しあける
     Object.assign(img.style, {
       width: `${W * k * 100}%`,
       height: `${H * k * 100}%`,
       left: `${(-u0 * W * k + (1 - w * k) / 2) * 100}%`,
       top: `${(-v0 * H * k + (1 - h * k) / 2) * 100}%`,
+      clipPath: uv ? `inset(${v0 * 100}% ${(1 - u1) * 100}% ${(1 - v1) * 100}% ${u0 * 100}%)` : "", // 隣の品を見せない
     });
   };
 
@@ -163,6 +164,8 @@
       : C ? [{ text: C.whereOf(it).label, theme: "" }] : [];
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // 品名のおよその幅（全角を1とする）。長い品名は字を小さくして3行まで入れる
+  const nameWidth = (s) => [...s].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 0.55 : 1), 0);
   const cardEl = (it, i) => {
     const rank = rankOf(it);
     const el = document.createElement("div");
@@ -176,9 +179,11 @@
           <div class="card__art">${credit ? `<a class="card__credit" target="_blank" rel="noopener noreferrer"></a>` : ""}</div>
           <span class="card__rar">${RARITY[rank].k}</span>
           <div class="card__plate">
-            <p class="card__chips">${chipsOf(it).map((c) => `<span class="chip ${c.theme}">${esc(c.text)}</span>`).join("")}</p>
-            <p class="card__name"></p>
-            <p class="card__price">${it.unit ? `<small>${esc(it.unit)}</small>` : ""}${yen(it.price)}</p>
+            <p class="card__name${nameWidth(it.name) > 18 ? " is-long" : ""}"></p>
+            <div class="card__foot">
+              <p class="card__chips">${chipsOf(it).map((c) => `<span class="chip ${c.theme}">${esc(c.text)}</span>`).join("")}</p>
+              <p class="card__price">${it.unit ? `<small>${esc(it.unit)}</small>` : ""}${yen(it.price)}</p>
+            </div>
           </div>
           <span class="card__holo"></span>
         </div>

@@ -340,6 +340,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   .cards.is-grid.is-few { --cw: 210px; }
 }
 .cards.is-grid .card { animation: deal .35s calc(var(--i) * 40ms) cubic-bezier(.2, .8, .3, 1.2) backwards; }
+.cards.is-grid .card { align-self: start; } /* 行の高さに引き伸ばされて縦横比が崩れないように */
 .cards.is-grid .card__inner { transition: none; }
 @keyframes deal { from { opacity: 0; translate: 0 20px; scale: .9; } }
 
@@ -371,120 +372,141 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   background: var(--card-back, linear-gradient(135deg, #2a2160, #4F458F 45%, #9185DE 80%, #DD67E2)) center / cover;
   box-shadow: 0 8px 22px rgb(0 0 0 / .4);
 }
-/* 表：レア度の色の箔の枠に、写真の窓と、白い札（売り場のチップ・品名・価格） */
+/* 表：レア度の色の細い箔の枠の中を、正方形の写真と濃い色の面で上下に分け、境目に公式サイトの金の仕切りの形の線を通す。
+   面には品名と、売り場のチップ・価格の1行 */
 .card__front {
   --foil: linear-gradient(125deg, var(--rc-light) 0%, var(--rc) 28%, var(--rc-dark) 50%, var(--rc) 72%, var(--rc-light) 100%);
+  --edge: 2.4cqi;
   transform: rotateY(180deg);
   display: flex;
   flex-direction: column;
-  gap: 2.4cqi;
-  padding: 3.2cqi;
+  padding: var(--edge);
   background: var(--foil);
   background-size: 220% 220%;
-  box-shadow: 0 8px 22px rgb(0 0 0 / .4), inset 0 0 0 .7cqi rgb(255 255 255 / .55);
-  color: #352d6b;
+  box-shadow: 0 8px 22px rgb(0 0 0 / .4);
+  color: #fff;
   text-align: left;
 }
 .r3 .card__front, .r4 .card__front { animation: foilmove 4s ease-in-out infinite alternate; }
 @keyframes foilmove { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+/* 写真：いつも正方形（gacha.js の placeImg は正方形の枠で計算する）。白い地の写真は乗算で重ね、レア度の色の淡い地に商品だけが載って見えるようにする */
 .card__art {
   position: relative;
+  isolation: isolate;
   flex: none;
-  height: 80cqi;
-  border-radius: 3.6cqi;
+  width: calc(100cqi - var(--edge) * 2);
+  height: calc(100cqi - var(--edge) * 2);
+  border-radius: 3.8cqi 3.8cqi 0 0;
   overflow: hidden;
-  background: #fff;
-  box-shadow: inset 0 0 0 .5cqi rgb(0 0 0 / .08);
+  background: radial-gradient(circle at 50% 48%, #fff 25%, color-mix(in srgb, var(--rc-light) 65%, #fff) 100%);
 }
-.card__art img { position: absolute; max-width: none; animation: fade .3s; }
+/* SSR 以上は、地に放射の光 */
+:is(.r3, .r4) .card__art {
+  background:
+    radial-gradient(circle at 50% 48%, #fff 18%, transparent 62%),
+    repeating-conic-gradient(from 4deg at 50% 48%, color-mix(in srgb, var(--rc-light) 90%, #fff) 0deg 9deg, #fff 9deg 18deg);
+}
+.card__art img { position: absolute; max-width: none; mix-blend-mode: multiply; animation: fade .3s; }
 @keyframes fade { from { opacity: 0; } }
 .card.no-img .card__art::after {
   content: "";
   position: absolute;
-  inset: 25%;
+  inset: 28%;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--rc-light), var(--rc));
-  opacity: .5;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--rc-light) 40%, var(--rc));
 }
 .card__credit {
   position: absolute;
   z-index: 1;
-  right: 1.6cqi;
-  bottom: 1.6cqi;
-  max-width: calc(100% - 3.2cqi);
-  padding: .5cqi 1.6cqi;
-  border-radius: 1.2cqi;
-  background: rgb(255 255 255 / .85);
-  font-size: 3.8cqi;
+  right: 2.4cqi;
+  bottom: 1.8cqi;
+  max-width: calc(100% - 4.8cqi);
+  font-size: 3.2cqi;
   line-height: 1.3;
-  color: #6b6880;
+  letter-spacing: 0;
+  color: rgb(45 36 90 / .7);
+  text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@container (max-width: 130px) { .card__credit { font-size: 5cqi; } }
+@container (max-width: 160px) { .card__credit { font-size: 4.6cqi; } }
 .card__rar {
   position: absolute;
-  top: 5.6cqi;
-  left: 5.6cqi;
-  padding: .8cqi 3cqi;
-  border-radius: 2.4cqi;
+  z-index: 1;
+  top: 4.4cqi;
+  left: 5.4cqi;
   font-family: var(--font-display);
-  font-size: 8.5cqi;
-  line-height: 1.2;
-  color: #fff;
-  text-shadow: 0 .4cqi 1.2cqi rgb(0 0 0 / .35);
-  background: var(--foil);
-  box-shadow: 0 0 0 .7cqi #fff, 0 1cqi 3cqi rgb(0 0 0 / .3);
+  font-size: 12cqi;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--rc);
+  -webkit-text-stroke: 2.2cqi #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 .5cqi 1cqi rgb(45 36 90 / .35));
 }
 .card__plate {
+  position: relative;
+  z-index: 1; /* ホログラムの光は写真にだけ掛け、文字には掛けない */
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.4cqi;
-  padding: 2.6cqi 3.2cqi 2.4cqi;
-  border-radius: 3.6cqi;
-  background: linear-gradient(#fff, #f6f3ff);
+  justify-content: space-between;
+  padding: 4.4cqi 4cqi 3.4cqi;
+  border-radius: 0 0 3.8cqi 3.8cqi;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rc-dark) 70%, #1a1438), #1a1438 90%);
 }
-.card__chips { display: flex; flex-wrap: wrap; gap: 1.2cqi; margin: 0; }
-.chip {
-  padding: 1cqi 2.2cqi;
-  border-radius: 99px;
-  font-size: 4.6cqi;
-  font-weight: 700;
-  line-height: 1.1;
-  white-space: nowrap;
-  color: var(--c-dark, #6E63B3);
-  background: var(--c-tint, #f4f1ff);
-  box-shadow: inset 0 0 0 .3cqi color-mix(in srgb, var(--c-dark, #6E63B3) 35%, transparent);
+/* 仕切り（theme.css の --gold-gradient と同じ位置で、色はレア度） */
+.card__plate::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1.2cqi;
+  background: linear-gradient(to right, var(--rc-dark) 0%, var(--rc) 20%, #fff 30%, var(--rc) 50%, var(--rc-dark) 90%);
 }
 .card__name {
   margin: 0;
-  font-size: 6.2cqi;
+  font-size: 7.2cqi;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.25;
+  letter-spacing: .01em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.card__price {
-  margin: auto 0 0;
-  font-family: var(--font-display);
-  font-size: 8.5cqi;
-  line-height: 1;
-  text-align: right;
-  color: var(--rc-dark);
+.card__name.is-long { font-size: 5.6cqi; -webkit-line-clamp: 3; }
+.card__foot { display: flex; align-items: center; justify-content: space-between; gap: 2cqi; }
+.card__chips { display: flex; gap: 1cqi; min-width: 0; margin: 0; }
+.chip {
+  padding: 1.1cqi 2cqi;
+  border-radius: 1.6cqi;
+  font-size: 4.4cqi;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--c-dark, #4F458F);
+  background: var(--c-tint, #ece8ff);
 }
-.card__price small { margin-right: 1cqi; font-family: inherit; font-size: .6em; }
+.card__price {
+  flex: none;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 9cqi;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #fff;
+}
+.card__price small { margin-right: .6cqi; font-size: .6em; }
 
-/* ホログラム（レア度が高いほど強い。指・マウスの位置で光が動く） */
+/* ホログラム（写真に斜めの虹色の光。レア度が高いほど強い。指・マウスの位置で動く） */
 .card__holo {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  mix-blend-mode: color-dodge;
+  mix-blend-mode: hard-light;
   background:
     linear-gradient(115deg, transparent 20%, rgb(255 120 220 / .5) 35%, rgb(120 220 255 / .5) 45%, rgb(255 240 120 / .5) 55%, transparent 70%),
     radial-gradient(circle at calc(var(--mx, .5) * 100%) calc(var(--my, .3) * 100%), rgb(255 255 255 / .6), transparent 45%);
@@ -492,10 +514,10 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   background-position: calc(var(--mx, .5) * 100%) calc(var(--my, .5) * 100%), 0 0;
   opacity: 0;
 }
-.r1 .card__holo { opacity: .12; }
-.r2 .card__holo { opacity: .25; }
-.r3 .card__holo { opacity: .4; }
-.r4 .card__holo { opacity: .55; }
+.r1 .card__holo { opacity: .1; }
+.r2 .card__holo { opacity: .2; }
+.r3 .card__holo { opacity: .32; }
+.r4 .card__holo { opacity: .42; }
 /* 高レアは、表に出たら光る。3Dの面に filter を掛けると裏返しが平らになるので、後ろの別の層で光らせる */
 .card::before {
   content: "";
