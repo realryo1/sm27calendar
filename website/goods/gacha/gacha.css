@@ -261,9 +261,9 @@
 .cards.is-deck .card {
   position: absolute;
   inset: 0;
-  /* --sy・--rot：束の中のずれ。--gx・--gy：指についてくる分 */
+  /* --sy：束の中のずれ。--gx・--gy：指についてくる分 */
   translate: calc(var(--gx, 0) * 1px) calc((var(--sy, 0) + var(--gy, 0)) * 1px);
-  rotate: calc(var(--rot, 0) * 1deg + var(--gx, 0) * .04deg);
+  rotate: calc(var(--gx, 0) * .04deg);
   transition: translate .35s cubic-bezier(.2, .8, .3, 1), rotate .35s, opacity .45s;
 }
 .cards.is-deck .card.is-drag, .cards.no-anim :is(.card, .card__inner) { transition: none; }

@@ -220,14 +220,13 @@
     }
   };
 
-  // 束の重なり（下のカードのずれ。px・度）。3Dの束（pack3d.js）も同じに並べてから、このカードに引き継ぐ。
+  // 束の重なり（下のカードの下へのずれ。px。傾けない）。3Dの束（pack3d.js）も同じに並べてから、このカードに引き継ぐ。
   // list は上から順。裏向きの束は最後の品が一番上で、束ごと裏返すと一番下だった最初の品が一番上に来る
-  const DY = [0, 7, 12, 16], ROT = [0, 2.2, -1.8, 3];
+  const DY = [0, 7, 12, 16];
   const stackAt = (list) =>
     list.forEach((c, k) => {
       const j = Math.min(k, DY.length - 1);
       c.style.setProperty("--sy", DY[j]);
-      c.style.setProperty("--rot", ROT[j]);
       c.style.zIndex = list.length - k;
     });
   const setTop = (rank) => { stage.classList.remove("top0", "top1", "top2", "top3", "top4"); stage.classList.add(`top${rank}`); };
@@ -280,7 +279,7 @@
     return s;
   }
   // 3Dの束を重ねる位置（束の一番上のカードの画面の位置と、下のカードのずれ）
-  const deckSpot = () => ({ rect: cardsEl.getBoundingClientRect(), dy: DY, rot: ROT });
+  const deckSpot = () => ({ rect: cardsEl.getBoundingClientRect(), dy: DY });
 
   // 次へ（タップ・上下左右に払う・Enter・Space）。払った向き（{ x, y }。タップは右上へ）で終わる
   const TAP = { x: 1, y: -0.2 };
