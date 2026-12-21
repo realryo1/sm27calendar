@@ -166,6 +166,37 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   // 品名のおよその幅（全角を1とする）。長い品名は字を小さくして3行まで入れる
   const nameWidth = (s) => [...s].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 0.55 : 1), 0);
+  // CSS の変数を目標の値へなめらかに寄せる（目標が動き続けても、CSS の transition のように毎回やり直しにならない）。
+  // rest は休みの値で、渡さなかった変数はそこへ戻る
+  const follow = (el, rest, eps) => {
+    const cur = { ...rest };
+    let goal = rest, raf = 0, last = 0;
+    const step = (t) => {
+      const a = 1 - Math.exp(-Math.max(0, Math.min(64, t - last)) / 80);
+      last = t;
+      let moving = false;
+      for (const k in cur) {
+        const d = goal[k] - cur[k];
+        if (Math.abs(d) < eps) cur[k] = goal[k];
+        else { cur[k] += d * a; moving = true; }
+        el.style.setProperty(k, cur[k].toFixed(4));
+      }
+      raf = moving ? requestAnimationFrame(step) : 0;
+    };
+    return (to) => {
+      goal = { ...rest, ...to };
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+    };
+  };
+  // 束の、傾き・ずれを掛ける前の画面の位置。傾いた形で測ると、傾き→測る値→傾きと回って震える
+  const deckRect = () => {
+    const o = cardsEl.offsetParent.getBoundingClientRect();
+    return { left: o.left + cardsEl.offsetLeft, top: o.top + cardsEl.offsetTop, width: cardsEl.offsetWidth, height: cardsEl.offsetHeight };
+  };
+  const onDeck = (e) => {
+    const r = deckRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    return x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+  };
   const cardEl = (it, i) => {
     const rank = rankOf(it);
     const el = document.createElement("div");
@@ -194,13 +225,18 @@
       a.href = credit.page;
       a.textContent = `画像：${credit.label}`;
     }
-    // 傾けると光が動く（マウス・指の位置）
+    // 傾けると光が動く（マウス・指の位置）。束では、傾く前の束の位置で測る（deckRect）
+    const look = follow(el, { "--mx": 0.5, "--my": 0.5 }, 0.001);
+    el.unlook = () => look({});
     el.addEventListener("pointermove", (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", ((e.clientX - r.left) / r.width).toFixed(3));
-      el.style.setProperty("--my", ((e.clientY - r.top) / r.height).toFixed(3));
+      if (drag?.card) return;
+      const deck = cardsEl.matches(".is-deck");
+      if (deck && !onDeck(e)) return look({});
+      const r = deck ? deckRect() : el.getBoundingClientRect();
+      const at = (v) => Math.max(0, Math.min(1, v));
+      look({ "--mx": at((e.clientX - r.left) / r.width), "--my": at((e.clientY - r.top) / r.height) });
     });
-    el.addEventListener("pointerleave", () => { el.style.removeProperty("--mx"); el.style.removeProperty("--my"); });
+    el.addEventListener("pointerleave", el.unlook);
     return el;
   };
 
@@ -254,6 +290,7 @@
     document.body.style.overflow = "hidden";
     cardsEl.className = `cards is-deck${via3d ? " is-cut" : ""}`;
     topCard = null;
+    tilt();
     cardsEl.removeAttribute("data-count");
     if (cardBackUrl()) cardsEl.style.setProperty("--card-back", backUrl);
     s.cards = items.map(cardEl);
@@ -272,7 +309,7 @@
     return s;
   }
   // 3Dの束を重ねる位置（束の一番上のカードの画面の位置と、下のカードのずれ）
-  const deckSpot = () => ({ rect: cardsEl.getBoundingClientRect() });
+  const deckSpot = () => ({ rect: deckRect() });
 
   // 次へ（タップ・上下左右に払う・Enter・Space）。払った向き（{ x, y }。タップは右上へ）で終わる
   const TAP = { x: 1, y: -0.2 };
@@ -327,7 +364,7 @@
     if (!s.alive()) return;
     if (!skipped) {
       // 押したらすぐ束ごと裏返す（震え・画像待ちは無し。画像は読めたときに入る）。指の位置での傾きは戻す
-      cards.forEach((c) => { c.style.removeProperty("--mx"); c.style.removeProperty("--my"); });
+      cards.forEach((c) => c.unlook());
       await turnOver(cards);
       if (!s.alive()) return;
       shown(s, 0);
@@ -511,15 +548,12 @@
   const TILT = 44; // 最大の傾き（度）
   const SHIFT = 24; // 傾けた向きへのずれの最大（px）
   // dx・dy（-1〜1）：動かした向き。束はその向きへ少しずれる。傾きの x・y は呼ぶ側が決める
-  const tilt = (x = 0, y = 0, dx = 0, dy = 0) => {
-    const set = (k, v) => cardsEl.style.setProperty(k, v.toFixed(2));
-    set("--tiltx", x); set("--tilty", y); set("--shiftx", dx * SHIFT); set("--shifty", dy * SHIFT);
-  };
-  const onDeck = (e) => cardsEl.contains(e.target) && !e.target.closest(".is-thrown");
+  const lean = follow(cardsEl, { "--tiltx": 0, "--tilty": 0, "--shiftx": 0, "--shifty": 0 }, 0.02);
+  const tilt = (x = 0, y = 0, dx = 0, dy = 0) => lean({ "--tiltx": x, "--tilty": y, "--shiftx": dx * SHIFT, "--shifty": dy * SHIFT });
   const tiltTo = (e) => {
     if (!cardsEl.matches(".is-deck.is-live") || drag?.card) return;
     if (onDeck(e)) return tilt();
-    const r = cardsEl.getBoundingClientRect();
+    const r = deckRect();
     const clamp = (v) => Math.max(-1, Math.min(1, v));
     const dx = clamp((e.clientX - (r.left + r.width / 2)) / r.width);
     const dy = clamp((e.clientY - (r.top + r.height / 2)) / r.height);
@@ -527,7 +561,7 @@
   };
   let swipe = null; // カードの外で払っているところ（始めの位置）
   const swipeTo = (e) => {
-    const r = cardsEl.getBoundingClientRect();
+    const r = deckRect();
     const clamp = (v) => Math.max(-1, Math.min(1, v));
     const dx = clamp((e.clientX - swipe.x) / r.width);
     const dy = clamp((e.clientY - swipe.y) / r.height);
