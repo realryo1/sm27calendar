@@ -494,7 +494,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .r4 .card__holo { opacity: .42; }
 
 /* 残りを一度にめくる */
-.stage__skip { position: absolute; top: calc(var(--under) + clamp(68px, 14.5vh, 124px)); } /* 束の下の枚数のすぐ下 */
+.stage__skip { position: absolute; top: calc(var(--under) + 52px); bottom: var(--safe-b); height: fit-content; margin-block: auto; } /* 束の下の枚数と画面の下の端の真ん中 */
 .stage__skip[hidden] { display: none; }
 
 /* ---------- 結果 ---------- */
@@ -502,15 +502,25 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--under) + clamp(28px, 11vh, 100px)); /* 単発：カードのすぐ下 */
+  /* カードの下の端と画面の下の端の真ん中（単発） */
+  top: var(--under);
+  bottom: var(--safe-b);
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
   gap: 10px;
   animation: deal .3s;
 }
-/* 10連・予算：一覧のすぐ下に続け、まとめて画面の真ん中に置く。入り切らないときは一覧だけが縮んでスクロールする */
-.stage.n10 .result { position: relative; top: auto; flex: none; margin-top: clamp(8px, 9vh, 88px); }
+/* 10連・予算：一覧を画面の真ん中に、合計とボタンをその下の空きの真ん中に置く。入り切らないときは、一覧が上へ寄り、それでも足りなければ一覧だけが縮んでスクロールする */
+.stage.n10.is-final:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(min-content, 1fr);
+  gap: 0;
+}
+.stage.n10.is-final .cards { grid-row: 2; align-self: stretch; }
+.stage.n10.is-final .result { grid-row: 3; position: relative; inset: auto; padding-top: 12px; }
 .result[hidden] { display: none; }
 .result__sum { margin: 0; font-weight: 700; font-size: 1.1rem; }
 .result__btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
