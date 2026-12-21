@@ -92,8 +92,6 @@
   color: #fff;
   text-shadow: 0 2px 8px rgb(79 69 143 / .5);
 }
-.gacha__close { margin: 24px auto 0; }
-html:not(.is-embed) .gacha__close { color: var(--col-ink-primary); background: var(--col-paper); box-shadow: inset 0 0 0 1px var(--col-secondary-light); } /* 明るい地のとき */
 body:not(.is-flat) .packs { display: none; }
 body.has-shelf .gacha {
   position: fixed;
@@ -106,7 +104,7 @@ body.has-shelf .gacha {
   transition: opacity .3s;
 }
 body.has-shelf .gacha :is(button, a) { pointer-events: auto; }
-body.has-shelf .gacha__close { margin-top: auto; }
+body.has-shelf .gacha .gacha__close { margin-top: auto; }
 body.has-shelf .site-footer { padding: 12px 0 0; }
 /* アプリの前面に重ねて開いたとき（iframe。.is-embed）：背景を透かし、後ろのアプリを薄く暗くする */
 .is-embed, .is-embed body { background: transparent; }
@@ -528,6 +526,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   background: rgb(255 255 255 / .15);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
 }
+.gacha__close { min-width: 220px; margin: 24px auto 0; padding: 15px 32px; font-size: 1.15rem; background: #DD67E2; box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
 .btn--primary { background: var(--brand-gradient-light); box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -463,7 +463,7 @@
       const rows = portrait() && n > 3 ? [hs.slice(0, Math.floor(n / 2)), hs.slice(Math.floor(n / 2))] : [hs];
       const GX = W + 0.3, GY = HT + 0.45;
       // 上の見出しと、下の「閉じる」・注意書き（HTML）の分をあける。下のほうが広いので、その差の半分だけ上へずらす
-      const TOP = 64, BOTTOM = 124, ch = canvas.clientHeight || innerHeight;
+      const TOP = 64, BOTTOM = 140, ch = canvas.clientHeight || innerHeight;
       const natural = rows.length * GY + 0.1;
       const h0 = natural / Math.max(0.5, 1 - (TOP + BOTTOM) / ch);
       const up = ((BOTTOM - TOP) / 2 / ch) * h0;
