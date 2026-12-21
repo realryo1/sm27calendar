@@ -258,10 +258,10 @@
   visibility: hidden;
 }
 .cards.is-deck.is-live { visibility: visible; user-select: none; -webkit-user-select: none; }
-/* 束は奥行きのある重なり（--sz）で、カードの外で指・マウスを動かすと傾く（--tiltx・--tilty。gacha.js）。奥行きは舞台の perspective */
+/* 束は奥行きのある重なり（--sz）で、カードの外で指・マウスを動かすと傾き、その向きへ少しずれる（--tiltx・--tilty・--shiftx・--shifty。gacha.js）。奥行きは舞台の perspective */
 .cards.is-deck {
   transform-style: preserve-3d;
-  transform: rotateX(calc(var(--tiltx, 0) * 1deg)) rotateY(calc(var(--tilty, 0) * 1deg));
+  transform: translate(calc(var(--shiftx, 0) * 1px), calc(var(--shifty, 0) * 1px)) rotateX(calc(var(--tiltx, 0) * 1deg)) rotateY(calc(var(--tilty, 0) * 1deg));
   transition: transform .35s ease-out;
 }
 .stage:not(.is-3d) .cards.is-deck.is-live { animation: rise .45s cubic-bezier(.2, .8, .3, 1.1); }

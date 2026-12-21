@@ -494,8 +494,13 @@
   // カードの上だけが、押す・払うの当たり。カードの外では束全体が傾き、下のカードの枠が横からのぞく。
   // 外で払う（指・マウスを押したまま動かす）と、動かした向きに束を押したように傾く（上から下へ払うと上の縁、右から左は右の縁が見える）。
   // 押していないマウスは、ある位置から見た向き（右なら右の縁、下なら下の縁）。指を離す・舞台から出ると戻る
-  const TILT = 22; // 最大の傾き（度）
-  const tilt = (x = 0, y = 0) => { cardsEl.style.setProperty("--tiltx", x.toFixed(2)); cardsEl.style.setProperty("--tilty", y.toFixed(2)); };
+  const TILT = 44; // 最大の傾き（度）
+  const SHIFT = 24; // 傾けた向きへのずれの最大（px）
+  // dx・dy（-1〜1）：動かした向き。束はその向きへ少しずれる。傾きの x・y は呼ぶ側が決める
+  const tilt = (x = 0, y = 0, dx = 0, dy = 0) => {
+    const set = (k, v) => cardsEl.style.setProperty(k, v.toFixed(2));
+    set("--tiltx", x); set("--tilty", y); set("--shiftx", dx * SHIFT); set("--shifty", dy * SHIFT);
+  };
   const onDeck = (e) => cardsEl.contains(e.target) && !e.target.closest(".is-thrown");
   const tiltTo = (e) => {
     if (!cardsEl.matches(".is-deck.is-live") || drag?.card) return;
@@ -504,7 +509,7 @@
     const clamp = (v) => Math.max(-1, Math.min(1, v));
     const dx = clamp((e.clientX - (r.left + r.width / 2)) / r.width);
     const dy = clamp((e.clientY - (r.top + r.height / 2)) / r.height);
-    tilt(dy * TILT * 0.8, -dx * TILT);
+    tilt(dy * TILT * 0.8, -dx * TILT, dx, dy);
   };
   let swipe = null; // カードの外で払っているところ（始めの位置）
   const swipeTo = (e) => {
@@ -512,7 +517,7 @@
     const clamp = (v) => Math.max(-1, Math.min(1, v));
     const dx = clamp((e.clientX - swipe.x) / r.width);
     const dy = clamp((e.clientY - swipe.y) / r.height);
-    tilt(-dy * TILT * 0.8, dx * TILT);
+    tilt(-dy * TILT * 0.8, dx * TILT, dx, dy);
   };
   let drag = null;
   stage.addEventListener("pointerdown", (e) => {
