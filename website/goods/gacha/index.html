@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="gacha.css">
   <script src="../../assets/2027/data.js" defer></script>
+  <script src="../../assets/js/util.js" defer></script>
+  <script src="../../assets/js/catalog.js" defer></script>
   <script src="pack3d.js" defer></script>
   <script src="gacha.js" defer></script>
 </head>
@@ -69,7 +71,7 @@
     </footer>
   </main>
 
-  <!-- 開封の舞台（暗転・パック・光・カード・結果） -->
+  <!-- 開封の舞台（暗転・パック・光・カードの束・結果） -->
   <div class="stage" id="stage" hidden>
     <div class="stage__glow"></div>
     <div class="stage__pack" id="stagePack">
@@ -82,6 +84,7 @@
     <div class="stage__flash"></div>
     <div class="stage__confetti" id="confetti"></div>
     <div class="cards" id="cards"></div>
+    <button type="button" class="stage__skip" id="skipAll" hidden>スキップ</button>
     <div class="result" id="result" hidden>
       <p class="result__sum" id="sum"></p>
       <div class="result__btns">

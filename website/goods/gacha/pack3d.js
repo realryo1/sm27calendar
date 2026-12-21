@@ -1,7 +1,10 @@
 // グッズガチャのパックの3Dモデル（three.js r160。cdnjs から SRI 付きで、ガチャを開いてから読む）。gacha.js が使う。
 //   show(kind, name, count) … パックを count 個並べ、選んだ番号を返す（1個なら選ばずに切る場面へ）
-//   cut({ color, n, high, onCut, onBeam }) … 指・マウスで線を引いて切らせ、封が飛び、カードが出てくるまで待つ
+//   cut({ color, n, high, deck, onCut, onBeam }) … 指・マウスで線を引いて切らせ、封が飛び、カードの束が出てきて、
+//     deck()（{ rect：束の一番上のカードの画面の位置, dy, rot：下のカードのずれ（px・度） }）の位置に重なるまで待つ。
+//     そこから先は gacha.js が同じ位置に置いたカード（HTML）を1枚ずつめくる
 //   stop() … 片付ける（待っている show・cut は null で終わる）
+//   cardBack() … カードの裏の絵（canvas。gacha.js の HTML のカードの裏にも使う）
 // パックは枕形（表と裏の曲面を左右の縁で閉じ、上下はギザギザの圧着）。切り口は引いた線そのもので、
 // 本体と封は同じ形をシェーダーで線の下・上に切り分けて描く（cutY：左端〜右端を32等分した線の高さ）。
 (() => {
@@ -36,8 +39,75 @@
   const CUT_MIN = 0.55, CUT_MAX = 0.93; // 切れる高さ（下から）
   const GUIDE_V = 0.82; // 切る線の目安
 
+  const CW = 0.78, CH = CW * 1.4, CR = CW * 0.06; // カードの幅・高さ（5:7）・角の丸み（gacha.css の .card と同じ割合）
+
+  // カードの裏（2D の canvas。3Dの束と HTML のカードで同じ絵にする）
+  let backCanvas = null;
+  const cardBack = () => {
+    if (backCanvas) return backCanvas;
+    const c = (backCanvas = document.createElement("canvas"));
+    const w = (c.width = 500), h = (c.height = 700);
+    const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#2a2160"); g.addColorStop(0.45, "#4F458F"); g.addColorStop(0.8, "#9185DE"); g.addColorStop(1, "#DD67E2");
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+    // 中央のにじみと、斜めの細い光
+    const rg = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.6);
+    rg.addColorStop(0, "rgb(255 255 255 / .35)"); rg.addColorStop(1, "rgb(255 255 255 / 0)");
+    x.fillStyle = rg;
+    x.fillRect(0, 0, w, h);
+    x.save();
+    x.rotate(-0.5);
+    x.fillStyle = "rgb(255 255 255 / .06)";
+    for (let i = -h; i < w + h; i += 26) x.fillRect(i, -h, 9, h * 3);
+    x.restore();
+    // 枠（角の丸い二重線）
+    const rr = (inset, r) => { x.beginPath(); x.roundRect(inset, inset, w - inset * 2, h - inset * 2, r); };
+    x.strokeStyle = "rgb(255 255 255 / .85)";
+    x.lineWidth = 7;
+    rr(20, 18); x.stroke();
+    x.lineWidth = 2;
+    rr(34, 10); x.stroke();
+    // 雪の結晶の紋章
+    x.lineCap = "round";
+    x.strokeStyle = "#fff";
+    x.lineWidth = 9;
+    x.shadowColor = "rgb(255 200 255 / .9)";
+    x.shadowBlur = 24;
+    flake(x, w / 2, h / 2, 108);
+    x.lineWidth = 4;
+    x.beginPath(); x.arc(w / 2, h / 2, 150, 0, Math.PI * 2); x.stroke();
+    x.lineWidth = 2;
+    x.beginPath(); x.arc(w / 2, h / 2, 166, 0, Math.PI * 2); x.stroke();
+    // 文字
+    x.shadowBlur = 10;
+    x.shadowColor = "rgb(40 20 80 / .6)";
+    x.fillStyle = "#fff";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.font = '38px "Dela Gothic One", sans-serif';
+    x.fillText("GOODS GACHA", w / 2, 96);
+    x.font = '24px "Dela Gothic One", sans-serif';
+    x.fillText("SNOW MIKU 2027", w / 2, h - 92);
+    return c;
+  };
+  function flake(x, cx, cy, r) {
+    x.save();
+    x.translate(cx, cy);
+    for (let k = 0; k < 6; k++) {
+      x.rotate(Math.PI / 3);
+      x.beginPath();
+      x.moveTo(0, 0); x.lineTo(0, -r);
+      x.moveTo(0, -r * 0.55); x.lineTo(r * 0.22, -r * 0.75);
+      x.moveTo(0, -r * 0.55); x.lineTo(-r * 0.22, -r * 0.75);
+      x.stroke();
+    }
+    x.restore();
+  }
+
   let created = null;
-  window.GACHA_3D = { create: () => (created ||= create().catch(() => null)) };
+  window.GACHA_3D = { create: () => (created ||= create().catch(() => null)), cardBack };
 
   async function create() {
     await loadThree();
@@ -124,19 +194,6 @@
     // ---------- 絵（canvas に描いて貼る） ----------
     const fontReady = Promise.race([document.fonts?.load('100px "Dela Gothic One"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     const texCache = new Map();
-    const flake = (x, cx, cy, r) => {
-      x.save();
-      x.translate(cx, cy);
-      for (let k = 0; k < 6; k++) {
-        x.rotate(Math.PI / 3);
-        x.beginPath();
-        x.moveTo(0, 0); x.lineTo(0, -r);
-        x.moveTo(0, -r * 0.55); x.lineTo(r * 0.22, -r * 0.75);
-        x.moveTo(0, -r * 0.55); x.lineTo(-r * 0.22, -r * 0.75);
-        x.stroke();
-      }
-      x.restore();
-    };
     const fitText = (x, text, maxW, size, y) => {
       x.font = `${size}px "Dela Gothic One", sans-serif`;
       const w = x.measureText(text).width;
@@ -211,23 +268,22 @@
       texCache.set(key, t);
       return t;
     };
-    const cardBack = (() => {
-      const c = document.createElement("canvas");
-      c.width = 256;
-      c.height = 358;
-      const x = c.getContext("2d");
-      const g = x.createLinearGradient(0, 0, 256, 358);
-      g.addColorStop(0, "#4F458F"); g.addColorStop(0.5, "#9185DE"); g.addColorStop(1, "#DD67E2");
-      x.fillStyle = g;
-      x.fillRect(0, 0, 256, 358);
-      x.strokeStyle = "rgb(255 255 255 / .7)";
-      x.lineWidth = 8;
-      x.strokeRect(8, 8, 240, 342);
-      x.lineWidth = 3;
-      flake(x, 128, 179, 46);
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
+    // カード：角の丸い薄い板（表・裏は同じ裏の絵。表は HTML のカードに引き継いでから見せる）
+    let cardTex = null;
+    const cardGeo = (() => {
+      const sh = new THREE.Shape();
+      const x0 = -CW / 2, y0 = -CH / 2;
+      sh.moveTo(x0 + CR, y0);
+      sh.lineTo(-x0 - CR, y0); sh.quadraticCurveTo(-x0, y0, -x0, y0 + CR);
+      sh.lineTo(-x0, -y0 - CR); sh.quadraticCurveTo(-x0, -y0, -x0 - CR, -y0);
+      sh.lineTo(x0 + CR, -y0); sh.quadraticCurveTo(x0, -y0, x0, -y0 - CR);
+      sh.lineTo(x0, y0 + CR); sh.quadraticCurveTo(x0, y0, x0 + CR, y0);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: false, curveSegments: 8 });
+      g.translate(0, 0, -0.004);
+      const p = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5);
+      g.computeVertexNormals();
+      return g;
     })();
 
     // ---------- 材質（箔。切り口の線で描く・描かないを分ける） ----------
@@ -295,7 +351,7 @@
     const disposePack = (p) => {
       scene.remove(p.group);
       p.mats.forEach((m) => m.dispose());
-      p.cards?.forEach((c) => { c.material.forEach((m) => m.dispose()); c.geometry.dispose(); });
+      p.cards?.forEach((c) => { c.removeFromParent(); c.material[0].dispose(); });
     };
 
     // ---------- 画面の大きさ・カメラ ----------
@@ -503,25 +559,55 @@
         await tween(700, (k) => (p.shake = Math.sin(k * Math.PI * 14) * 0.035 * (1 - k * 0.5)), (k) => k);
         p.shake = 0;
       }
-      // カードが出てくる（パックの中の束が上へ、パックは下へ）
-      const stack = Math.min(o.n, 5);
-      const geo = new THREE.BoxGeometry(0.78, 1.05, 0.006);
+      // カードの束が出てくる（パックの中から上へ。パックは下へ落ちる）
+      cardTex ||= Object.assign(new THREE.CanvasTexture(cardBack()), { colorSpace: THREE.SRGBColorSpace, anisotropy: renderer.capabilities.getMaxAnisotropy() });
+      const stack = Math.min(o.n, 4);
+      const edge = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.5 });
       p.cards = Array.from({ length: stack }, (_, i) => {
-        const side = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-        const face = new THREE.MeshStandardMaterial({ map: cardBack, roughness: 0.35, metalness: 0.1, emissive: color, emissiveIntensity: 0.15 });
-        const c = new THREE.Mesh(geo, [side, side, side, side, face, face]);
-        c.position.set(0, -0.05, (i - (stack - 1) / 2) * 0.012);
+        // 照明・トーンマップを掛けない（引き継ぐ HTML のカードの裏と同じ色に見せる）
+        const face = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false });
+        const c = new THREE.Mesh(cardGeo, [face, edge]);
+        c.position.set(0, -0.1, -i * 0.012); // cards[0] が一番上（手前）
         p.group.add(c);
         return c;
       });
-      await tween(750, (k) => {
+      await tween(650, (k) => {
         p.cards.forEach((c, i) => {
-          c.position.y = -0.05 + (1.25 + i * 0.06) * k;
-          c.rotation.z = (i - (stack - 1) / 2) * 0.05 * k;
+          c.position.y = -0.1 + (1.2 + i * 0.05) * k;
+          c.rotation.z = (i % 2 ? 1 : -1) * i * 0.04 * k;
         });
-        p.body.position.y = -2.6 * k * k;
-        beam.material.opacity = 0.9 * (1 - k);
+        beam.material.opacity = 0.9 * (1 - k * 0.6);
       });
+      // 束を、HTML のカードを置く位置へ（カメラに正対させ、画面の上の大きさをそろえる）。パックはそのまま下へ
+      const d = o.deck?.();
+      const r0 = canvas.getBoundingClientRect();
+      if (d?.rect?.width) {
+        camera.position.z = camDist();
+        camera.updateMatrixWorld();
+        const tan = Math.tan((camera.fov * Math.PI) / 360);
+        const dist = (CW * r0.width) / (d.rect.width * 2 * tan * camera.aspect); // カードの幅が rect の幅に見える距離
+        const px = (2 * dist * tan * camera.aspect) / r0.width; // 1px あたりのワールドの長さ
+        ray.setFromCamera(ndc.set(((d.rect.left + d.rect.width / 2 - r0.left) / r0.width) * 2 - 1, -((d.rect.top + d.rect.height / 2 - r0.top) / r0.height) * 2 + 1), camera);
+        const center = ray.ray.origin.clone().addScaledVector(ray.ray.direction, dist / -ray.ray.direction.z);
+        p.cards.forEach((c) => scene.attach(c));
+        const from = p.cards.map((c) => [c.position.clone(), c.quaternion.clone()]);
+        const to = p.cards.map((c, i) => [
+          center.clone().add(new THREE.Vector3(0, -(d.dy?.[i] ?? 0) * px, -i * 0.006)),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, (-(d.rot?.[i] ?? 0) * Math.PI) / 180)),
+        ]);
+        const body0 = p.body.position.y;
+        await tween(720, (k) => {
+          p.cards.forEach((c, i) => {
+            c.position.lerpVectors(from[i][0], to[i][0], k);
+            c.quaternion.slerpQuaternions(from[i][1], to[i][1], k);
+          });
+          p.body.position.y = body0 - 3 * k * k;
+          beam.material.opacity = 0.36 * (1 - k);
+          aura.intensity *= 0.96;
+        }, (k) => 1 - Math.pow(1 - k, 4));
+      } else {
+        await tween(600, (k) => (p.body.position.y = -3 * k * k));
+      }
       r(true);
     };
 
