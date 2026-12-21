@@ -42,7 +42,7 @@
   const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
   const TEETH = 20, TOOTH = 0.025; // 上下の縁のギザギザの山の数と深さ（シェーダーで縁を歯の形に切り抜く）
   const CUT_MIN = 0.55, CUT_MAX = 0.93; // 切れる高さ（下から）
-  const GUIDE_V = 0.82; // 切る線の目安
+  const GUIDE_V = 0.88; // 切る線の目安（中のカードの上端 0.84 と上の圧着 0.93 の間）
   const HEAD = 144 / 512; // 上の吊り下げ部（ヘッダー。上の圧着の続き）の高さ。絵の canvas では 144px（1 = 512px）
   const HT = H + HEAD; // ヘッダーまで入れた高さ（パックの中心は袋の部分 H の真ん中のまま）
   const HOLE_Y = H / 2 + (HEAD - CRIMP * H) / 2; // 吊り穴（横長の穴と真ん中の丸）の中心。上のタブ（圧着の下端〜上の縁）の縦の真ん中
@@ -52,7 +52,7 @@
   const STACK = 3; // 1本のフックに掛けるパックの数
 
   const CW = 0.78, CH = CW * 1.4, CR = CW * 0.06; // カードの幅・高さ（5:7）・角の丸み（gacha.css の .card と同じ割合）
-  const CARD_Y = -0.034; // パックの中のカードの中心の高さ（下の圧着にかからず、上は切る線の目安より少し上まで）
+  const CARD_Y = -0.034; // パックの中のカードの中心の高さ（下の圧着にかからず、上は切る線の目安の少し下まで）
 
   // カードの裏（2D の canvas。3Dの束と HTML のカードで同じ絵にする）
   let backCanvas = null;
@@ -818,7 +818,7 @@
       tctx.clearRect(0, 0, trail.width, trail.height);
       if (phase === "cut" && waitCut && chosen && !stroke) {
         const inset = coarse.matches ? 0.2 : -0.04; // タッチの端末では、画面の端（戻るのジェスチャー）から離して内側に出す
-        const [x0, y0] = toScreen(chosen, inset, GUIDE_V), [x1, y1] = toScreen(chosen, 1 - inset, GUIDE_V);
+        const [x0, y0] = toScreen(chosen, inset, GUIDE_V), x1 = canvas.clientWidth + 20, y1 = y0; // 右は画面の外まで
         tctx.save();
         tctx.setLineDash([8, 8]);
         tctx.lineDashOffset = -now / 40;
