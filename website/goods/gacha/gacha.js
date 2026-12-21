@@ -73,7 +73,6 @@
   // ---------- 設定（演出の長さ・音）。端末に保存する ----------
   const FX_KEY = "sm27-gacha-fx";
   const SOUND_KEY = "sm27-gacha-sound";
-  const BUDGET_KEY = "sm27-gacha-budget";
   const store = {
     get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
@@ -411,33 +410,71 @@
     reveal(s);
   }
 
-  // ---------- 3Dのパック（pack3d.js）：いくつかのパックから選び、線を引いて切る ----------
-  const CHOICES = 5;
+  // ---------- 3Dのパック（pack3d.js）：棚のフックからパックを取り、線を引いて切る ----------
+  // 棚のフック（id は packOf の kind、theme はパックの色。予算パックは金額ごとに1本）
+  const SHELF = [
+    { id: "1", theme: "1", name: "単発" },
+    { id: "10", theme: "10", name: "10連" },
+    ...BUDGETS.map((a) => ({ id: `b${a}`, theme: "budget", name: "予算", sub: yen(a) })),
+  ];
   const RC = ["#9c99b3", "#2F8FD8", "#9185DE", "#DD67E2", "#D9CA5E"]; // gacha.css の --rc と同じ
-  const get3d = () => window.GACHA_3D?.create() ?? Promise.resolve(null);
-  // kind のパックを開ける。fixed（共有 URL）は選ばずにそのパックを切る
-  async function play(kind, fixed) {
-    const mode = reduced.matches ? "skip" : fxSel.value;
-    const list = fixed ? [fixed]
-      : Array.from({ length: CHOICES }, () => packOf(kind, newSeed()));
-    if (mode === "skip") return open(list[0]);
+  let g3 = null; // 読めた3D（止めるときに使う。読んでいないなら読まない）
+  const get3d = () => (window.GACHA_3D?.create() ?? Promise.resolve(null)).then((g) => (g3 = g));
+  const body = document.body;
+
+  // 入口：棚（3D）。3Dが使えないとき（WebGL・three.js が無い、動きを減らす設定）は HTML のパックを並べる
+  async function home() {
     const my = ++run;
-    skip = null;
+    skip = flatSkip = null;
     waitTap = null;
-    stage.hidden = false;
-    stage.className = `stage n1 is-dark is-3d pack-${list[0].amount ? "budget" : list[0].kind}`;
     result.hidden = true;
     skipBtn.hidden = true;
     cardsEl.replaceChildren();
     cardsEl.className = "cards";
     $("confetti").replaceChildren();
-    document.body.style.overflow = "hidden";
+    body.classList.remove("is-opening");
+    const g = reduced.matches ? null : await get3d();
+    if (my !== run) return;
+    body.classList.remove("is-wait");
+    body.classList.toggle("has-shelf", !!g);
+    if (!g) {
+      g3?.stop();
+      stage.hidden = true;
+      body.style.overflow = "";
+      return;
+    }
+    stage.hidden = false;
+    stage.className = "stage is-3d is-shelf";
+    body.style.overflow = "hidden";
+    const id = await g.shelf(SHELF.map(({ id, theme, name, sub }) => ({ id, kind: theme, name, sub })));
+    if (id == null || my !== run) return;
+    audio();
+    play(id, null, true);
+  }
+
+  // kind のパックを開ける。fixed：共有 URL のパック。picked：棚から取ったパック（3Dはもう切る場面に移っている）
+  async function play(kind, fixed, picked = false) {
+    const p = fixed || packOf(kind, newSeed());
+    body.classList.add("is-opening");
+    if (reduced.matches || fxSel.value === "skip") { g3?.stop(); return open(p); }
+    const my = ++run;
+    skip = null;
+    waitTap = null;
+    stage.hidden = false;
+    stage.className = `stage n1 is-dark is-3d pack-${p.amount ? "budget" : p.kind}`;
+    result.hidden = true;
+    skipBtn.hidden = true;
+    cardsEl.replaceChildren();
+    cardsEl.className = "cards";
+    $("confetti").replaceChildren();
+    body.style.overflow = "hidden";
     const g = await get3d();
     if (my !== run) return;
-    if (!g) return open(list[0]); // WebGL・three.js が使えなければ、平面のパックの演出
-    const i = await g.show(list[0].amount ? "budget" : list[0].kind, list[0].name, list.length);
-    if (i == null || my !== run) return;
-    const p = list[i];
+    if (!g) return open(p); // WebGL・three.js が使えなければ、平面のパックの演出
+    if (!picked) {
+      const look = SHELF.find((k) => k.id === p.kind);
+      if (!(await g.single(look.theme, look.name, look.sub)) || my !== run) return;
+    }
     // 切っているあいだに、カードの束を見えないまま置いておく（3Dの束をこの位置に重ねる）
     const s = setup(p, { via3d: true });
     const ok = await g.cut({
@@ -453,34 +490,12 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { if (s.alive()) g.stop(); }));
   }
 
-  const close = () => {
-    run++;
-    skip = flatSkip = null;
-    waitTap = null;
-    get3d().then((g) => g?.stop());
-    stage.hidden = true;
-    cardsEl.replaceChildren();
-    $("confetti").replaceChildren();
-    document.body.style.overflow = "";
-  };
+  // 閉じると棚（入口）へ戻る
+  const close = home;
 
-  // ---------- 入口 ----------
-  let budget = +store.get(BUDGET_KEY, "10000");
-  if (!BUDGETS.includes(budget)) budget = 10000;
-  const budgetChips = document.querySelectorAll("[data-budget]");
-  const showBudget = () => {
-    budgetChips.forEach((b) => b.setAttribute("aria-checked", +b.dataset.budget === budget));
-    $("budgetAmount").textContent = yen(budget);
-  };
-  budgetChips.forEach((b) => (b.onclick = () => { budget = +b.dataset.budget; store.set(BUDGET_KEY, budget); showBudget(); }));
-  showBudget();
-
-  document.querySelectorAll(".pack").forEach((b) => (b.onclick = () => {
-    audio();
-    const k = b.dataset.kind;
-    play(k === "budget" ? `b${budget}` : k);
-  }));
-  $("again").onclick = () => { get3d().then((g) => g?.stop()); play(lastPack.kind); };
+  // ---------- 入口（3Dが使えないときの HTML のパック） ----------
+  document.querySelectorAll(".pack").forEach((b) => (b.onclick = () => { audio(); play(b.dataset.kind); }));
+  $("again").onclick = () => play(lastPack.kind);
   $("close").onclick = close;
   $("copy").onclick = async () => {
     const b = $("copy");
@@ -554,7 +569,7 @@
   stage.addEventListener("pointercancel", (e) => endDrag(e, false));
   stage.addEventListener("click", (e) => { if (flatSkip && !e.target.closest("a, button")) flatSkip(); });
   addEventListener("keydown", (e) => {
-    if (stage.hidden) return;
+    if (stage.hidden || stage.classList.contains("is-shelf")) return;
     if (e.key === "Escape") close();
     else if ((e.key === " " || e.key === "Enter") && (waitTap || flatSkip) && !e.target.closest?.("a, button")) {
       e.preventDefault();
@@ -562,11 +577,11 @@
     }
   });
 
-  // 共有 URL で開いたら、同じ開封をそのまま見せる（読めない引数なら入口のまま）。
+  // 共有 URL で開いたら、同じ開封をそのまま見せる（読めない引数なら入口）。
   // アドレスバーには引数を残さない（開封しても書き換えない。共有 URL は「Xにポスト」「リンクをコピー」でだけ渡す）
   const shared = fromUrl();
   if (location.search) history.replaceState(null, "", location.pathname);
+  if (!reduced.matches) body.classList.add("is-wait"); // 3Dの棚が読めるまで HTML のパックを出さない
   if (shared) play(shared.kind, shared);
-  // 3Dのパック（three.js）は、パックを押す前に裏で読んでおく
-  if (!reduced.matches) (window.requestIdleCallback || setTimeout)(() => get3d());
+  else home();
 })();

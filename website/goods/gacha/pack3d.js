@@ -1,11 +1,13 @@
 // グッズガチャのパックの3Dモデル（three.js r160。cdnjs から SRI 付きで、ガチャを開いてから読む）。gacha.js が使う。
-//   show(kind, name, count) … パックを count 個並べ、選んだ番号を返す（1個なら選ばずに切る場面へ）
+//   shelf([{ id, kind, name, sub }]) … 有孔ボードのフックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
+//     選んだパックはフックから抜けてそのまま切る場面へ移り、ボード・フック・ほかのパックは消える
+//   single(kind, name, sub) … 棚を出さずに、そのパックを切る場面に置く（もう1回・共有 URL）
 //   cut({ color, n, high, deck, onCut, onBeam }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
 //     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置 }）に
 //     重なる位置に置く（束は袋が飛んでも動かない）。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
-//   stop() … 片付ける（待っている show・cut は null で終わる）
+//   stop() … 片付ける（待っている shelf・cut は null で終わる）
 //   cardBack() … カードの裏の絵（canvas。gacha.js の HTML のカードの裏にも使う）
-// パックは枕形（表と裏の曲面を左右の縁で閉じ、上下はギザギザの圧着）。切り口は引いた線そのもので、
+// パックは枕形（表と裏の曲面を左右の縁で閉じ、上下はギザギザの圧着）。上の圧着は広げて吊り下げ部（ヘッダー）にし、吊り穴を開ける。切り口は引いた線そのもので、
 // 本体と封は同じ形をシェーダーで線の下・上に切り分けて描く（cutY：左端〜右端を32等分した線の高さ）。
 (() => {
   const SRC = "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js";
@@ -39,6 +41,14 @@
   const TEETH = 20, TOOTH = 0.025; // 上下の縁のギザギザの山の数と深さ（シェーダーで縁を歯の形に切り抜く）
   const CUT_MIN = 0.55, CUT_MAX = 0.93; // 切れる高さ（下から）
   const GUIDE_V = 0.82; // 切る線の目安
+  const HEAD = 144 / 512; // 上の吊り下げ部（ヘッダー。上の圧着の続き）の高さ。絵の canvas では 144px（1 = 512px）
+  const HT = H + HEAD; // ヘッダーまで入れた高さ（パックの中心は袋の部分 H の真ん中のまま）
+  const HOLE_Y = H / 2 + HEAD * 0.5; // 吊り穴（横長の穴と真ん中の丸）の中心
+  const HOLE_W = 0.065, HOLE_R = 0.02, HOLE_C = 0.034; // 横長の穴の半分の長さ・太さの半分・真ん中の丸の半径
+  const ROD_R = 0.014, ROD = 0.55; // フックの棒の半径と長さ
+  const HANG = HOLE_Y + HOLE_C - ROD_R; // パックの中心から、フックの棒の中心（穴の上の縁に掛かる）まで
+  const STACK = 3; // 1本のフックに掛けるパックの数
+  const PEG = 0.25; // 有孔ボードの穴の間隔
 
   const CW = 0.78, CH = CW * 1.4, CR = CW * 0.06; // カードの幅・高さ（5:7）・角の丸み（gacha.css の .card と同じ割合）
   const CARD_Y = -0.034; // パックの中のカードの中心の高さ（下の圧着にかからず、上は切る線の目安より少し上まで）
@@ -158,22 +168,22 @@
 
     // ---------- 形 ----------
     const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const pillow = (() => {
-      const SX = 192, SY = 72; // 横は圧着の凹凸が出るだけ細かく
+    const makePillow = (SX, SY) => {
       const pos = [], uv = [], idx = [];
       const groups = [];
       for (const side of [1, -1]) {
         const base = pos.length / 3, start = idx.length;
         for (let j = 0; j <= SY; j++) {
           for (let i = 0; i <= SX; i++) {
-            const u = i / SX, v = j / SY;
+            const u = i / SX, v = j / SY; // v：ヘッダーまで入れた高さの下から
+            const y = -H / 2 + v * HT, vp = y / H + 0.5; // vp：袋の部分の下から（1 より上はヘッダー）
             const eu = Math.pow(Math.sin(Math.PI * u), 0.35);
-            const ev = smooth(CRIMP, CRIMP + 0.13, v) * smooth(CRIMP, CRIMP + 0.13, 1 - v);
-            // 圧着：表と裏が貼り合わさった所に、奥行き方向の波（トタン屋根のように縦に走る山）。表と裏で同じ向きにうねる
-            const seal = 1 - smooth(CRIMP - 0.012, CRIMP + 0.008, Math.min(v, 1 - v));
+            const ev = smooth(CRIMP, CRIMP + 0.13, vp) * smooth(CRIMP, CRIMP + 0.13, 1 - vp);
+            // 圧着（ヘッダーも）：表と裏が貼り合わさった所に、奥行き方向の波（トタン屋根のように縦に走る山）。表と裏で同じ向きにうねる
+            const seal = 1 - smooth(CRIMP - 0.012, CRIMP + 0.008, Math.min(vp, 1 - vp));
             const wave = 0.007 * Math.sin(u * Math.PI * 2 * RIDGES) * seal;
             const z = (T * eu * ev + 0.0015) * side + wave;
-            pos.push((u - 0.5) * W, (v - 0.5) * H, z);
+            pos.push((u - 0.5) * W, y, z);
             uv.push(side > 0 ? u : 1 - u, v);
           }
         }
@@ -193,7 +203,9 @@
       groups.forEach(([s, c], m) => g.addGroup(s, c, m));
       g.computeVertexNormals();
       return g;
-    })();
+    };
+    const pillow = makePillow(192, 84); // 切るパック。横は圧着の凹凸が出るだけ細かく
+    const pillowLow = makePillow(96, 42); // 棚に掛けたパック（数が多いので粗く。取ったら pillow に替える）
 
     // ---------- 絵（canvas に描いて貼る） ----------
     const fontReady = Promise.race([document.fonts?.load('100px "Dela Gothic One"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
@@ -204,18 +216,20 @@
       if (w > maxW) x.font = `${Math.floor((size * maxW) / w)}px "Dela Gothic One", sans-serif`;
       x.fillText(text, 256, y);
     };
-    const art = (kind, name, back) => {
-      const key = `${kind}|${name}|${back}`;
+    const HEADPX = Math.round((HEAD / H) * 768); // ヘッダーの高さ（px）
+    const art = (kind, name, back, sub = "") => {
+      const key = `${kind}|${name}|${sub}|${back}`;
       if (texCache.has(key)) return texCache.get(key);
       const c = document.createElement("canvas");
       c.width = 512;
-      c.height = 768;
+      c.height = 768 + HEADPX;
       const x = c.getContext("2d");
-      const g = x.createLinearGradient(0, 0, 512, 768);
+      const g = x.createLinearGradient(0, 0, 512, c.height);
       const stops = THEMES[kind] || THEMES[1];
       stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
       x.fillStyle = g;
-      x.fillRect(0, 0, 512, 768);
+      x.fillRect(0, 0, 512, c.height);
+      x.translate(0, HEADPX); // ここから下は袋の部分（768px）。ヘッダーは y < 0
       // 斜めの光の帯
       x.save();
       x.translate(256, 384);
@@ -230,13 +244,19 @@
       x.lineWidth = 3;
       x.lineCap = "round";
       [[80, 150, 34], [430, 120, 22], [440, 560, 40], [70, 600, 26], [300, 690, 18], [180, 300, 14], [400, 330, 16]].forEach(([cx, cy, r]) => flake(x, cx, cy, back ? r * 1.2 : r));
-      // 上下の圧着
+      // 上下の圧着（上はヘッダーまで続く）
       const band = CRIMP * 768;
       x.fillStyle = "rgb(255 255 255 / .28)";
-      for (let i = 0; i < 512; i += 512 / RIDGES) { x.fillRect(i, 0, 256 / RIDGES, band); x.fillRect(i, 768 - band, 256 / RIDGES, band); } // 凹凸の山と同じ数の筋
+      for (let i = 0; i < 512; i += 512 / RIDGES) { x.fillRect(i, -HEADPX, 256 / RIDGES, band + HEADPX); x.fillRect(i, 768 - band, 256 / RIDGES, band); } // 凹凸の山と同じ数の筋
       x.fillStyle = "rgb(255 255 255 / .5)";
       x.fillRect(0, band - 3, 512, 3);
       x.fillRect(0, 768 - band, 512, 3);
+      // 吊り穴の周りの補強（白い縁。穴はシェーダーで抜く）
+      const hw = (HOLE_W + HOLE_R + 0.03) * 512, hh = (HOLE_C + 0.025) * 512;
+      x.fillStyle = "rgb(255 255 255 / .6)";
+      x.beginPath();
+      x.roundRect(256 - hw, -(HOLE_Y - H / 2) * 512 - hh, hw * 2, hh * 2, hh);
+      x.fill();
       // 文字
       x.textAlign = "center";
       x.textBaseline = "middle";
@@ -258,7 +278,8 @@
         x.arc(256, 410, 136, 0, Math.PI * 2);
         x.stroke();
         x.restore();
-        fitText(x, name, 250, 110, 415);
+        fitText(x, name, 250, 110, sub ? 380 : 415);
+        if (sub) fitText(x, sub, 240, 56, 470); // 予算の金額
         x.font = '26px "Dela Gothic One", sans-serif';
         x.fillText("SNOW MIKU 2027", 256, 625);
       } else {
@@ -319,7 +340,9 @@
             float packCy = mix(cutY[packI0], cutY[packI1], fract(packFu));
             if (cutSide != 0.0 && (packPy - packCy) * cutSide > 0.0) discard;
             float packTooth = ${(TOOTH / H).toFixed(4)} * abs(fract((vPackP.x / packSize.x + 0.5) * ${TEETH}.0) * 2.0 - 1.0);
-            if (packPy < packTooth || packPy > 1.0 - packTooth) discard;`
+            if (packPy < packTooth || packPy > ${(HT / H).toFixed(4)} - packTooth) discard;
+            vec2 packHq = vPackP - vec2(0.0, ${HOLE_Y.toFixed(4)});
+            if (min(length(vec2(max(abs(packHq.x) - ${HOLE_W.toFixed(4)}, 0.0), packHq.y)) - ${HOLE_R.toFixed(4)}, length(packHq) - ${HOLE_C.toFixed(4)}) < 0.0) discard;`
           )
           .replace("#include <map_fragment>", "#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.9, 0.9, 0.95);")
           .replace(
@@ -333,13 +356,13 @@
 
     // ---------- パック ----------
     let packs = [];
-    const makePack = (kind, name) => {
+    const makePack = (kind, name, sub) => {
       const cutY = { value: new Float32Array(33).fill(2) };
       const packSize = { value: new THREE.Vector2(W, H) };
       const cutGlow = { value: 0 };
       const Ub = { cutY, packSize, cutGlow, cutSide: { value: 0 } };
       const Ut = { cutY, packSize, cutGlow, cutSide: { value: -1 } };
-      const front = art(kind, name, false), back = art(kind, name, true);
+      const front = art(kind, name, false, sub), back = art(kind, name, true);
       const bodyMats = [packMat(front, Ub), packMat(back, Ub)];
       const topMats = [packMat(front, Ut), packMat(back, Ut)];
       const group = new THREE.Group();
@@ -357,6 +380,115 @@
       scene.remove(p.group);
       p.mats.forEach((m) => m.dispose());
       p.cards?.forEach((c) => { c.removeFromParent(); c.material[0].dispose(); });
+    };
+
+    // ---------- 棚（有孔ボードとフック） ----------
+    const canvasTex = (w, h, draw) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      draw(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    let boardTex = null, shadeTex = null, dropTex = null;
+    // ボードの穴1つ分（繰り返して貼る）
+    const boardTexture = () => (boardTex ||= Object.assign(canvasTex(128, 128, (x) => {
+      x.fillStyle = "#f1edf7";
+      x.fillRect(0, 0, 128, 128);
+      x.fillStyle = "rgb(255 255 255 / .9)"; // 穴の下の縁の照り
+      x.beginPath(); x.arc(65, 66, 12, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#5d5873";
+      x.beginPath(); x.arc(64, 64, 11, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#2c2840";
+      x.beginPath(); x.arc(64, 63, 8, 0, Math.PI * 2); x.fill();
+    }), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: renderer.capabilities.getMaxAnisotropy() }));
+    // 画面の周りを暗くする
+    const shadeTexture = () => (shadeTex ||= canvasTex(256, 256, (x) => {
+      const g = x.createRadialGradient(128, 110, 40, 128, 128, 190);
+      g.addColorStop(0, "rgb(40 30 80 / 0)");
+      g.addColorStop(1, "rgb(40 30 80 / .38)");
+      x.fillStyle = g;
+      x.fillRect(0, 0, 256, 256);
+    }));
+    // パックがボードに落とす影
+    const dropTexture = () => (dropTex ||= canvasTex(128, 192, (x) => {
+      x.shadowColor = "rgb(30 20 60 / .55)";
+      x.shadowBlur = 18;
+      x.fillStyle = "rgb(30 20 60 / .55)";
+      x.beginPath(); x.roundRect(26, 26, 76, 140, 6); x.fill();
+    }));
+    const hookGeo = [
+      new THREE.CylinderGeometry(ROD_R, ROD_R, ROD, 12).rotateX(Math.PI / 2).translate(0, 0, ROD / 2), // 棒
+      new THREE.CylinderGeometry(ROD_R, ROD_R, 0.07, 12).translate(0, 0.035, ROD), // 先の立ち上がり
+      new THREE.BoxGeometry(0.1, 0.16, 0.02).translate(0, -0.03, 0.01), // ボードに留める板
+    ];
+    const dropGeo = new THREE.PlaneGeometry(W * 1.3, HT * 1.15);
+    let shelf = null; // { group, board, shade, hooks: [{ id, parts, drop, packs（後ろから前） }], mats }
+    let focus = -1; // マウス・矢印キーで選んでいるフック
+    const buildShelf = (list) => {
+      const group = new THREE.Group();
+      const mats = [];
+      const mat = (m) => (mats.push(m), m);
+      const tex = boardTexture();
+      tex.repeat.set(60 / PEG, 40 / PEG);
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), mat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true })));
+      const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat(new THREE.MeshBasicMaterial({ map: shadeTexture(), toneMapped: false, transparent: true, depthWrite: false })));
+      shade.position.z = 0.002;
+      group.add(board, shade);
+      const hookMat = mat(new THREE.MeshStandardMaterial({ color: 0xe6e4ee, metalness: 1, roughness: 0.22, transparent: true }));
+      const dropMat = mat(new THREE.MeshBasicMaterial({ map: dropTexture(), toneMapped: false, transparent: true, depthWrite: false }));
+      const hooks = list.map((k) => {
+        const parts = new THREE.Group();
+        hookGeo.forEach((g) => parts.add(new THREE.Mesh(g, hookMat)));
+        const drop = new THREE.Mesh(dropGeo, dropMat);
+        group.add(parts, drop);
+        const h = { id: k.id, parts, drop };
+        h.packs = Array.from({ length: STACK }, () => {
+          const p = makePack(k.kind, k.name, k.sub);
+          p.body.geometry = pillowLow;
+          Object.assign(p, { hookOf: h, pivot: new THREE.Vector3(), swing: (Math.random() - 0.5) * 0.07, lean: (Math.random() - 0.5) * 0.03, phase: Math.random() * 6 });
+          packs.push(p);
+          return p;
+        });
+        return h;
+      });
+      scene.add(group);
+      shelf = { group, board, shade, hooks, mats };
+    };
+    const disposeShelf = (sh) => {
+      if (sh.done) return;
+      sh.done = true;
+      scene.remove(sh.group);
+      sh.mats.forEach((m) => m.dispose());
+      sh.board.geometry.dispose();
+      sh.shade.geometry.dispose();
+    };
+    // 横長の画面は1段、縦長は2段（上2つ・下3つ）。パックはフックの棒に、奥から手前へ重ねて掛ける
+    const shelfLayout = () => {
+      const hs = shelf.hooks, n = hs.length;
+      const rows = portrait() && n > 3 ? [hs.slice(0, Math.floor(n / 2)), hs.slice(Math.floor(n / 2))] : [hs];
+      const GX = W + 0.3, GY = HT + 0.45;
+      rows.forEach((row, r) => row.forEach((h, k) => {
+        const x = (k - (row.length - 1) / 2) * GX;
+        const mid = ((rows.length - 1) / 2 - r) * GY; // パック（ヘッダーまで）の真ん中の高さ
+        const y = mid + HANG - HEAD / 2; // フックの棒の高さ
+        h.parts.position.set(x, y, 0);
+        h.drop.position.set(x + 0.06, mid - 0.07, 0.004);
+        h.packs.forEach((p, j) => p.pivot.set(x, y, 0.12 + j * 0.08));
+      }));
+      view = { w: Math.max(...rows.map((r) => r.length)) * GX + 0.2, h: rows.length * GY + 0.1 };
+      // 上下に重なるタイトル・設定（HTML）の分をあける
+      view.h /= Math.max(0.5, 1 - 190 / (canvas.clientHeight || innerHeight));
+      const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camDist() * 1.05;
+      shelf.shade.scale.set(vh * camera.aspect, vh, 1);
+    };
+    const setFocus = (i) => {
+      focus = i;
+      packs.forEach((q) => (q.hoverOn = false));
+      const h = shelf?.hooks[i];
+      if (h) h.packs[h.packs.length - 1].hoverOn = true;
     };
 
     // ---------- 画面の大きさ・カメラ ----------
@@ -378,30 +510,12 @@
     new ResizeObserver(() => { if (active) { fit(); layout(); } }).observe(canvas);
 
     // ---------- 並べ方 ----------
-    let phase = "idle"; // "pick" | "cut" | "out"
+    let phase = "idle"; // "shelf" | "cut" | "out"
     let chosen = null;
     const portrait = () => camera.aspect < 0.9;
     const layout = () => {
-      if (phase === "pick") {
-        const n = packs.length;
-        if (portrait() && n > 3) {
-          // 縦長の画面は2段（上3つ・下2つ）
-          const top = Math.ceil(n / 2);
-          packs.forEach((p, i) => {
-            const r = i < top ? 0 : 1, k = r ? i - top : i, cnt = r ? n - top : top;
-            p.pos.set((k - (cnt - 1) / 2) * 1.12, r ? -0.88 : 0.88, 0);
-            p.rot.set(0, (k - (cnt - 1) / 2) * -0.12, 0);
-          });
-          view = { w: top * 1.12 + 0.2, h: 2 * 1.76 + 0.1 };
-        } else {
-          packs.forEach((p, i) => {
-            const a = i - (n - 1) / 2;
-            p.pos.set(a * 1.12, 0, -a * a * 0.12);
-            p.rot.set(0, a * -0.14, a * -0.03);
-          });
-          view = { w: n * 1.12 + 0.3, h: H * 1.35 };
-        }
-      } else if (phase === "cut" && chosen) {
+      if (phase === "shelf" && shelf) shelfLayout();
+      else if (phase === "cut" && chosen) {
         // 中の束が HTML の束の位置・大きさに重なるところへ（カメラは選んだときの位置で止める）
         const f = fitDeck();
         if (f) chosen.pos.copy(f.center).y -= CARD_Y;
@@ -486,18 +600,18 @@
       pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
       pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
       pointer.in = true;
-      if (phase === "pick") {
-        const p = e.pointerType === "mouse" ? hit(e) : null;
-        packs.forEach((q) => (q.hoverOn = q === p));
-        canvas.style.cursor = p ? "pointer" : "";
+      if (phase === "shelf" && shelf) {
+        const h = e.pointerType === "mouse" ? hit(e)?.hookOf : null;
+        if (h || e.pointerType === "mouse") setFocus(h ? shelf.hooks.indexOf(h) : -1);
+        canvas.style.cursor = h ? "pointer" : "";
       }
       if (stroke) stroke.push([e.clientX, e.clientY, performance.now()]);
     });
-    canvas.addEventListener("pointerleave", () => { pointer.in = false; packs.forEach((q) => (q.hoverOn = false)); });
+    canvas.addEventListener("pointerleave", () => { pointer.in = false; if (shelf) setFocus(-1); });
     canvas.addEventListener("pointerup", (e) => {
-      if (phase === "pick" && waitPick && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12) {
-        const p = hit(e);
-        if (p) choose(p);
+      if (phase === "shelf" && waitPick && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12) {
+        const h = hit(e)?.hookOf;
+        if (h) choose(h);
       }
       if (stroke) {
         const s = stroke;
@@ -509,31 +623,47 @@
     });
     canvas.addEventListener("pointercancel", () => { stroke = null; down = null; });
     addEventListener("keydown", (e) => {
-      if (!active || (e.key !== "Enter" && e.key !== " ")) return;
-      if (phase === "pick" && waitPick) { e.preventDefault(); choose(packs[Math.floor(packs.length / 2)]); }
-      else if (phase === "cut" && waitCut) { e.preventDefault(); doCut(Array.from({ length: 33 }, (_, k) => GUIDE_V + 0.012 * Math.sin(k * 0.7))); }
+      if (!active || e.target.closest?.("a, button, input, select")) return;
+      if (phase === "shelf" && waitPick && shelf) {
+        // 矢印キーでフックを選び、Enter・Space で取る
+        const n = shelf.hooks.length, d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (d) { e.preventDefault(); setFocus(focus < 0 ? (d > 0 ? 0 : n - 1) : (focus + d + n) % n); }
+        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(shelf.hooks[Math.max(0, focus)]); }
+        return;
+      }
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if (phase === "cut" && waitCut) { e.preventDefault(); doCut(Array.from({ length: 33 }, (_, k) => GUIDE_V + 0.012 * Math.sin(k * 0.7))); }
     });
 
     let camFix = null; // 切る場面ではカメラを動かさない（中の束を画面の決まった位置に合わせるため）
-    const choose = (p) => {
+    let liftUntil = 0; // フックから抜いている間（このあと切る位置へ動く）
+    // フック h の一番手前のパックを取る：手前へ抜いてから切る位置へ。棚とほかのパックは消え、後ろの暗い舞台が見えてくる
+    const choose = (h) => {
       const r = waitPick;
+      if (!r || !h) return;
       waitPick = null;
+      const p = h.packs.pop();
       chosen = p;
       camFix = camera.position.z;
-      packs.forEach((q) => {
-        q.hoverOn = false;
-        if (q === p) return;
-        q.gone = true;
-        q.pos.set(q.pos.x * 1.6, -5, q.pos.z - 1);
-        q.rot.set(0.8, q.rot.y, (Math.random() - 0.5) * 1.5);
+      p.pivot = null;
+      p.body.geometry = pillow;
+      p.pos.copy(p.group.position).add(new THREE.Vector3(0, 0.08, 0.7));
+      p.rot.set(0, 0, 0);
+      liftUntil = performance.now() + 280;
+      const others = packs.filter((q) => q !== p);
+      others.forEach((q) => { q.gone = true; });
+      setFocus(-1);
+      p.hoverOn = false;
+      canvas.style.cursor = "";
+      const sh = shelf;
+      shelf = null;
+      tween(500, (k) => [...sh.mats, ...others.flatMap((q) => q.mats)].forEach((m) => (m.opacity = 1 - k))).then(() => {
+        disposeShelf(sh);
+        others.forEach(disposePack);
+        packs = packs.filter((q) => !others.includes(q));
       });
-      setTimeout(() => {
-        packs.filter((q) => q.gone).forEach(disposePack);
-        packs = packs.filter((q) => !q.gone);
-      }, 900);
       phase = "cut";
-      layout();
-      r(packs.indexOf(p));
+      r(h.id);
     };
 
     // 引いた線を確かめて切る：パックの左右の端近くまで横切り、切れる高さの中にあること
@@ -644,6 +774,7 @@
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
     let raf = 0, last = 0, active = false;
+    const eul = new THREE.Euler(), v3 = new THREE.Vector3();
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
@@ -657,9 +788,16 @@
       const damp = 1 - Math.exp(-dt * 7);
       packs.forEach((p, i) => {
         p.hover += ((p.hoverOn ? 1 : 0) - p.hover) * damp;
-        const bob = phase === "pick" && !p.gone ? Math.sin(t * 1.6 + i * 1.3) * 0.04 : phase === "cut" ? Math.sin(t * 1.2) * 0.02 : 0;
-        const tilt = phase === "cut" && p === chosen && pointer.in && !stroke ? [pointer.y * -0.18, pointer.x * 0.25] : [0, 0];
         const g = p.group;
+        if (p.pivot) {
+          // 棚：フックの棒（pivot）からぶら下がって、ゆっくり揺れる。マウスを載せた・矢印キーで選んだパックは、下を手前へ振り出す
+          eul.set(p.lean - 0.35 * p.hover, Math.sin(t * 0.6 + p.phase) * 0.05, p.swing + Math.sin(t * 0.9 + p.phase) * 0.02);
+          g.quaternion.setFromEuler(eul);
+          g.position.copy(p.pivot).sub(v3.set(0, HANG, 0).applyQuaternion(g.quaternion));
+          return;
+        }
+        const bob = phase === "cut" ? Math.sin(t * 1.2) * 0.02 : 0;
+        const tilt = phase === "cut" && p === chosen && pointer.in && !stroke ? [pointer.y * -0.18, pointer.x * 0.25] : [0, 0];
         g.position.x += (p.pos.x - g.position.x) * damp;
         g.position.y += (p.pos.y + bob + p.hover * 0.12 - g.position.y) * damp;
         g.position.z += (p.pos.z + p.hover * 0.3 - g.position.z) * damp;
@@ -667,6 +805,7 @@
         g.rotation.y += (p.rot.y + tilt[1] + Math.sin(t * 0.7 + i * 2) * 0.08 - g.rotation.y) * damp;
         g.rotation.z += (p.rot.z + (p.shake || 0) - g.rotation.z) * Math.min(1, damp * 3);
       });
+      if (phase === "cut" && chosen) aura.position.copy(chosen.group.position).z -= 0.6; // 高レアの後ろの光はパックについていく
       if (camFix != null) camera.position.z = camFix;
       else camera.position.z += (camDist() - camera.position.z) * (1 - Math.exp(-dt * 4));
       key.position.set(2 + pointer.x * 2, 3 + pointer.y * 2, 5);
@@ -728,6 +867,11 @@
       tweens.clear();
       packs.forEach(disposePack);
       packs = [];
+      if (shelf) disposeShelf(shelf);
+      shelf = null;
+      focus = -1;
+      liftUntil = 0;
+      canvas.style.cursor = "";
       chosen = null;
       camFix = null;
       deckOf = null;
@@ -740,37 +884,55 @@
       waitPick = waitCut = null;
     };
 
+    let gen = 0; // shelf・single・stop を呼んだ回数（字の読み込みを待つ間に次が呼ばれたら、前のは何もしない）
+    const begin = async () => {
+      clear();
+      const my = ++gen;
+      await fontReady;
+      if (my !== gen) return false;
+      active = true;
+      fit();
+      return true;
+    };
+    const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
     return {
-      async show(kind, name, count) {
-        clear();
-        await fontReady;
-        active = true;
-        fit();
-        phase = count > 1 ? "pick" : "cut";
-        packs = Array.from({ length: count }, () => makePack(kind, name));
-        packs.forEach((p, i) => { p.group.position.set((i - (count - 1) / 2) * 1.12, -4, 0); p.group.rotation.set(0.6, 0, 0); });
-        if (count === 1) {
-          // 選ばずに切る：パックを選ぶときと同じカメラの位置で止める
-          chosen = packs[0];
-          view = { w: 3 * 1.12 + 0.3, h: H * 1.35 };
-          camera.position.z = camFix = camDist();
-        } else {
-          layout();
-          camera.position.z = camDist() + 1.5;
-        }
-        if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
-        if (count === 1) return 0;
+      async shelf(list) {
+        if (!(await begin())) return null;
+        phase = "shelf";
+        buildShelf(list);
+        layout();
+        camera.position.z = camDist() + 2; // 少し引いたところから寄る
+        run();
         return new Promise((r) => (waitPick = r));
+      },
+      async single(kind, name, sub) {
+        if (!(await begin())) return false;
+        phase = "cut";
+        chosen = makePack(kind, name, sub);
+        packs = [chosen];
+        chosen.group.position.set(0, -4, 0);
+        chosen.group.rotation.set(0.6, 0, 0);
+        view = { w: 3 * 1.12 + 0.3, h: H * 1.35 };
+        camera.position.z = camFix = camDist();
+        run();
+        return true;
       },
       cut(opts) {
         cutOpts = opts;
         deckOf = opts.deck;
-        if (chosen) { layout(); fillCards(chosen, opts.n); }
+        if (chosen) {
+          fillCards(chosen, opts.n);
+          // フックから抜いている途中なら、抜き終えてから切る位置へ
+          const d = liftUntil - performance.now();
+          if (d > 0) setTimeout(() => { if (phase === "cut" && chosen) layout(); }, d);
+          else layout();
+        }
         aura.color.set(opts.color);
         aura.intensity = opts.high ? 3 : 0; // 高レアは切る前から後ろがほんのり光る
         return new Promise((r) => (waitCut = r));
       },
       stop() {
+        gen++;
         active = false;
         phase = "idle";
         clear();

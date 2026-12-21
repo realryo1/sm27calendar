@@ -28,6 +28,7 @@
 <body>
   <main class="gacha">
     <h1 class="gacha__title">グッズガチャ</h1>
+    <!-- 入口は3Dの棚（下の舞台の canvas。pack3d.js の shelf）。3Dが使えないときだけ、この HTML のパックを使う -->
     <div class="packs">
       <button class="pack" type="button" data-kind="1">
         <span class="pack__foil"></span>
@@ -37,18 +38,21 @@
         <span class="pack__foil"></span>
         <span class="pack__name">10連</span>
       </button>
-      <div class="packcell">
-        <button class="pack pack--budget" type="button" data-kind="budget">
-          <span class="pack__foil"></span>
-          <span class="pack__name">予算</span>
-          <span class="pack__sub" id="budgetAmount"></span>
-        </button>
-        <div class="chips" role="radiogroup" aria-label="予算">
-          <button type="button" role="radio" data-budget="5000">5千</button>
-          <button type="button" role="radio" data-budget="10000">1万</button>
-          <button type="button" role="radio" data-budget="30000">3万</button>
-        </div>
-      </div>
+      <button class="pack pack--budget" type="button" data-kind="b5000">
+        <span class="pack__foil"></span>
+        <span class="pack__name">予算</span>
+        <span class="pack__sub">¥5,000</span>
+      </button>
+      <button class="pack pack--budget" type="button" data-kind="b10000">
+        <span class="pack__foil"></span>
+        <span class="pack__name">予算</span>
+        <span class="pack__sub">¥10,000</span>
+      </button>
+      <button class="pack pack--budget" type="button" data-kind="b30000">
+        <span class="pack__foil"></span>
+        <span class="pack__name">予算</span>
+        <span class="pack__sub">¥30,000</span>
+      </button>
     </div>
     <div class="opts">
       <label>演出
@@ -73,8 +77,8 @@
       <span class="stage__packTop"><span class="pack__foil"></span></span>
       <span class="stage__packBody"><span class="pack__foil"></span><span class="pack__name" id="stagePackName"></span></span>
     </div>
-    <!-- 3Dのパック（pack3d.js）と、指でなぞった線 -->
-    <canvas class="stage__3d" id="pack3d" aria-label="パックを選んで、線をなぞって開ける"></canvas>
+    <!-- 3Dの棚とパック（pack3d.js）と、指でなぞった線 -->
+    <canvas class="stage__3d" id="pack3d" role="application" aria-label="棚のパックを選んで（左右の矢印キーと Enter）、線をなぞって開ける"></canvas>
     <canvas class="stage__trail" id="trail"></canvas>
     <div class="stage__flash"></div>
     <div class="stage__confetti" id="confetti"></div>
