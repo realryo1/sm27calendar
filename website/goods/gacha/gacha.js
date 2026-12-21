@@ -249,7 +249,6 @@
       mode: reduced.matches ? "skip" : fxSel.value,
       images: images || items.map((it) => loadImg(srcOf(it))), // 演出の裏で先読み
     };
-    history.replaceState(null, "", urlOf(p)); // アドレスバーの URL がそのまま共有 URL になる
     stage.hidden = false;
     stage.className = `stage ${s.n > 1 ? "n10" : "n1"} pack-${p.amount ? "budget" : p.kind} is-dark${via3d ? " is-3d" : ""}`;
     result.hidden = true;
@@ -463,7 +462,6 @@
     cardsEl.replaceChildren();
     $("confetti").replaceChildren();
     document.body.style.overflow = "";
-    history.replaceState(null, "", location.pathname);
   };
 
   // ---------- 入口 ----------
@@ -486,7 +484,7 @@
   $("close").onclick = close;
   $("copy").onclick = async () => {
     const b = $("copy");
-    try { await navigator.clipboard.writeText(location.href); b.textContent = "コピーしました"; } catch { b.textContent = "コピーできませんでした"; }
+    try { await navigator.clipboard.writeText(urlOf(lastPack)); b.textContent = "コピーしました"; } catch { b.textContent = "コピーできませんでした"; }
     setTimeout(() => (b.textContent = "リンクをコピー"), 1600);
   };
   // 舞台を押す・横に払うと次のカードへ（めくった一番上のカードは指についてくる）。平面のパックの演出の途中なら残りをとばす
@@ -564,10 +562,11 @@
     }
   });
 
-  // 共有 URL で開いたら、同じ開封をそのまま見せる（読めない引数なら入口のまま）
+  // 共有 URL で開いたら、同じ開封をそのまま見せる（読めない引数なら入口のまま）。
+  // アドレスバーには引数を残さない（開封しても書き換えない。共有 URL は「Xにポスト」「リンクをコピー」でだけ渡す）
   const shared = fromUrl();
+  if (location.search) history.replaceState(null, "", location.pathname);
   if (shared) play(shared.kind, shared);
-  else if (location.search) history.replaceState(null, "", location.pathname);
   // 3Dのパック（three.js）は、パックを押す前に裏で読んでおく
   if (!reduced.matches) (window.requestIdleCallback || setTimeout)(() => get3d());
 })();
