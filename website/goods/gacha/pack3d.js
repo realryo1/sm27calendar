@@ -487,11 +487,23 @@
       x.fillStyle = "rgb(30 20 60 / .55)";
       x.beginPath(); x.roundRect(26, 26, 76, 140, 6); x.fill();
     }));
-    const hookGeo = [
+    // フックの3つの部品を1つの形にまとめる（別々に描くと、描画の回数が3倍になる）
+    const hookGeo = ((parts) => {
+      const at = { position: [], normal: [] }, idx = [];
+      for (const g of parts) {
+        const base = at.position.length / 3;
+        for (const k in at) at[k].push(...g.attributes[k].array);
+        idx.push(...Array.from(g.index.array, (i) => i + base));
+      }
+      const g = new THREE.BufferGeometry();
+      for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(at[k], 3));
+      g.setIndex(idx);
+      return g;
+    })([
       new THREE.CylinderGeometry(ROD_R, ROD_R, ROD, 12).rotateX(Math.PI / 2).translate(0, 0, ROD / 2), // 棒
       new THREE.CylinderGeometry(ROD_R, ROD_R, 0.07, 12).translate(0, 0.035, ROD), // 先の立ち上がり
       new THREE.BoxGeometry(0.1, 0.16, 0.02).translate(0, -0.03, 0.01), // 後ろに留める板
-    ];
+    ]);
     const dropGeo = new THREE.PlaneGeometry(W * 1.3, HT * 1.15);
     let shelf = null; // { group, hooks: [{ id, parts, drop, packs（後ろから前） }], mats }
     let focus = -1; // マウス・矢印キーで選んでいるフック
@@ -502,8 +514,7 @@
       const hookMat = mat(new THREE.MeshStandardMaterial({ color: 0xe6e4ee, metalness: 1, roughness: 0.22, transparent: true }));
       const dropMat = mat(new THREE.MeshBasicMaterial({ map: dropTexture(), toneMapped: false, transparent: true, depthWrite: false }));
       const hooks = list.map((k) => {
-        const parts = new THREE.Group();
-        hookGeo.forEach((g) => parts.add(new THREE.Mesh(g, hookMat)));
+        const parts = new THREE.Mesh(hookGeo, hookMat);
         const drop = new THREE.Mesh(dropGeo, dropMat);
         group.add(parts, drop);
         const h = { id: k.id, parts, drop };
