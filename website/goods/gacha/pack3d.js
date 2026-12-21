@@ -36,7 +36,7 @@
   const W = 1, H = 1.5, T = 0.07; // パックの幅・高さ・ふくらみ
   const CRIMP = 0.07; // 上下の圧着の幅（高さに対する割合）
   const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
-  const TEETH = 48; // 上下の縁のギザギザの山の数
+  const TEETH = 20, TOOTH = 0.025; // 上下の縁のギザギザの山の数と深さ（シェーダーで縁を歯の形に切り抜く）
   const CUT_MIN = 0.55, CUT_MAX = 0.93; // 切れる高さ（下から）
   const GUIDE_V = 0.82; // 切る線の目安
 
@@ -159,7 +159,7 @@
     // ---------- 形 ----------
     const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const pillow = (() => {
-      const SX = 192, SY = 72; // 横は圧着の凹凸とギザギザが出るだけ細かく
+      const SX = 192, SY = 72; // 横は圧着の凹凸が出るだけ細かく
       const pos = [], uv = [], idx = [];
       const groups = [];
       for (const side of [1, -1]) {
@@ -173,10 +173,7 @@
             const seal = 1 - smooth(CRIMP - 0.012, CRIMP + 0.008, Math.min(v, 1 - v));
             const wave = 0.007 * Math.sin(u * Math.PI * 2 * RIDGES) * seal;
             const z = (T * eu * ev + 0.0015) * side + wave;
-            // 上下の縁はギザギザ（のこぎりの歯の形に、縁の行だけ内側へ寄せる）
-            const tooth = 0.02 * Math.abs(((u * TEETH) % 1) * 2 - 1);
-            const y = (v - 0.5) * H + (j === 0 ? tooth : j === SY ? -tooth : 0);
-            pos.push((u - 0.5) * W, y, z);
+            pos.push((u - 0.5) * W, (v - 0.5) * H, z);
             uv.push(side > 0 ? u : 1 - u, v);
           }
         }
@@ -320,7 +317,9 @@
             int packI0 = int(floor(packFu));
             int packI1 = min(packI0 + 1, 32);
             float packCy = mix(cutY[packI0], cutY[packI1], fract(packFu));
-            if (cutSide != 0.0 && (packPy - packCy) * cutSide > 0.0) discard;`
+            if (cutSide != 0.0 && (packPy - packCy) * cutSide > 0.0) discard;
+            float packTooth = ${(TOOTH / H).toFixed(4)} * abs(fract((vPackP.x / packSize.x + 0.5) * ${TEETH}.0) * 2.0 - 1.0);
+            if (packPy < packTooth || packPy > 1.0 - packTooth) discard;`
           )
           .replace("#include <map_fragment>", "#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.9, 0.9, 0.95);")
           .replace(
