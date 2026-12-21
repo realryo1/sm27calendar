@@ -255,7 +255,7 @@
     $("stagePackName").textContent = p.name;
     $("confetti").replaceChildren();
     document.body.style.overflow = "hidden";
-    cardsEl.className = "cards is-deck";
+    cardsEl.className = `cards is-deck${via3d ? " is-cut" : ""}`;
     topCard = null;
     cardsEl.removeAttribute("data-count");
     if (cardBackUrl()) cardsEl.style.setProperty("--card-back", backUrl);
@@ -291,6 +291,7 @@
   // 束ごと裏返す（縦の軸で回し、真横を向いたところで表にして、並びを逆にする）
   // （束の傾きは transform、裏返しは rotate。奥行きは舞台の perspective）
   const turnOver = async (cards) => {
+    cardsEl.classList.remove("is-cut"); // 切る場面のために下げていた分を戻す
     await cardsEl.animate([{ rotate: "y 0deg" }, { rotate: "y 90deg" }], { duration: 170, easing: "ease-in" }).finished;
     cardsEl.classList.add("no-anim");
     cards.forEach((c) => c.classList.add("is-flipped"));
