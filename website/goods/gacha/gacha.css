@@ -27,7 +27,7 @@
 :root {
   --pack-bg-1: linear-gradient(135deg, #1a6f9a 0%, #2E9CAA 40%, #8edbe6 100%);
   --pack-bg-10: linear-gradient(135deg, #4F458F 0%, #9185DE 45%, #DD67E2 100%);
-  --pack-bg-budget: linear-gradient(135deg, #736B32 0%, #D9CA5E 45%, #f3e9a6 70%, #D9CA5E 100%);
+  --pack-bg-budget: linear-gradient(135deg, #9a7410 0%, #d6a91e 45%, #e8c23a 70%, #b98d14 100%);
 }
 .packs {
   display: grid;
@@ -65,6 +65,7 @@
   text-shadow: 0 1px 4px rgb(40 30 80 / .6);
   font-variant-numeric: tabular-nums;
 }
+:is(.pack--budget, .stage.pack-budget) :is(.pack__name, .pack__sub) { color: #3a2a00; text-shadow: 0 1px 6px rgb(255 244 190 / .7); }
 .pack:hover, .pack:focus-visible { translate: 0 -4px; box-shadow: 0 10px 26px var(--col-shadow-strong), inset 0 0 0 2px rgb(255 255 255 / .7); }
 .pack:active { translate: 0 0; }
 /* 箔の照り返し（斜めに流れる光と、雪の結晶のような点） */

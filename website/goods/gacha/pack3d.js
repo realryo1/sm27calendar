@@ -33,8 +33,10 @@
   const THEMES = {
     1: ["#1a6f9a", "#2E9CAA", "#8edbe6"],
     10: ["#4F458F", "#9185DE", "#DD67E2"],
-    budget: ["#736B32", "#D9CA5E", "#f3e9a6", "#D9CA5E"],
+    budget: ["#9a7410", "#d6a91e", "#e8c23a", "#b98d14"],
   };
+  // 文字と輪の色（書いていない種類は白）。金は照明で明るくなり白が沈むので、濃い茶にする
+  const INK = { budget: "#3a2a00" };
   const W = 1, H = 1.5, T = 0.07; // パックの幅・高さ・ふくらみ
   const CRIMP = 0.07; // 上下の圧着の幅（高さに対する割合）
   const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
@@ -207,7 +209,18 @@
     const pillowLow = makePillow(96, 42); // 棚に掛けたパック（数が多いので粗く。取ったら pillow に替える）
 
     // ---------- 絵（canvas に描いて貼る） ----------
-    const fontReady = Promise.race([document.fonts?.load('100px "Dela Gothic One"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+    // 書体は字の範囲ごとに分かれて届くので、パックに書く字を渡して読む（渡さないと漢字だけ端末の書体になる）。
+    // 書体の CSS は後から届くので、見つかるまで少しずつ待つ（最大2.5秒）
+    const fontReady = (async () => {
+      for (const end = performance.now() + 2500; performance.now() < end; ) {
+        const got = await Promise.race([
+          document.fonts?.load('100px "Dela Gothic One"', "単発連予算¥0123456789,GOODSACHNWMIKU").catch(() => []),
+          new Promise((r) => setTimeout(r, Math.max(0, end - performance.now()))),
+        ]);
+        if (got?.length) return;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    })();
     const texCache = new Map();
     const fitText = (x, text, maxW, size, y) => {
       x.font = `${size}px "Dela Gothic One", sans-serif`;
@@ -259,15 +272,16 @@
       // 文字
       x.textAlign = "center";
       x.textBaseline = "middle";
-      x.fillStyle = "#fff";
-      x.shadowColor = "rgb(40 20 80 / .45)";
+      const ink = INK[kind];
+      x.fillStyle = ink || "#fff";
+      x.shadowColor = ink ? "rgb(255 244 190 / .7)" : "rgb(40 20 80 / .45)";
       x.shadowBlur = 14;
       if (!back) {
         fitText(x, "GOODS GACHA", 380, 44, 190);
         // 中央の輪
         x.save();
         x.shadowBlur = 0;
-        x.strokeStyle = "rgb(255 255 255 / .8)";
+        x.strokeStyle = ink || "rgb(255 255 255 / .8)";
         x.lineWidth = 5;
         x.beginPath();
         x.arc(256, 410, 150, 0, Math.PI * 2);
