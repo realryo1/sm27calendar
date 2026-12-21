@@ -431,6 +431,8 @@
     if (n > 1) {
       cardsEl.className = `cards is-grid${n <= 3 ? " is-few" : ""}`;
       cardsEl.style.setProperty("--n", n);
+      cardsEl.style.setProperty("--rows3", Math.ceil(n / 3)); // 3列・5列のときの段の数（カードの大きさを決める）
+      cardsEl.style.setProperty("--rows5", Math.ceil(n / 5));
       cards.forEach((c) => { c.classList.remove("is-thrown"); c.classList.add("is-flipped"); c.style.zIndex = c.style.visibility = ""; });
     } else {
       cardsEl.classList.add("is-live");

@@ -304,8 +304,13 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 }
 .cards.is-grid {
   touch-action: pan-y;
-  /* 列は枚数まで（狭い画面は3列・広い画面は5列）。少ないときは大きく */
-  --cw: 120px;
+  /* 列は枚数まで（狭い画面は3列・広い画面は5列）。カードの幅は、画面の高さに全部の段が収まる大きさ（--min〜--max）で、画面の幅からはみ出すなら縮む。
+     --rest は、一覧のほかに要る高さ（上下の余白・合計・ボタンと、その間） */
+  --min: 120px;
+  --max: 260px;
+  --rows: var(--rows3);
+  --rest: calc(var(--safe-t) + var(--safe-b) + 300px);
+  --cw: clamp(var(--min), calc(((100dvh - var(--rest) + 10px) / var(--rows) - 10px) * 5 / 7), var(--max));
   display: grid;
   grid-template-columns: repeat(min(var(--n), 3), minmax(0, var(--cw)));
   gap: 10px;
@@ -317,10 +322,10 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   scrollbar-width: none;
   padding: 6px;
 }
-.cards.is-grid.is-few { --cw: 160px; }
+.cards.is-grid.is-few { --min: 160px; --max: 320px; }
 @media (min-width: 720px) {
-  .cards.is-grid { --cw: 150px; grid-template-columns: repeat(min(var(--n), 5), minmax(0, var(--cw))); }
-  .cards.is-grid.is-few { --cw: 210px; }
+  .cards.is-grid { --min: 150px; --rows: var(--rows5); --rest: calc(var(--safe-t) + var(--safe-b) + 240px); grid-template-columns: repeat(min(var(--n), 5), minmax(0, var(--cw))); }
+  .cards.is-grid.is-few { --min: 210px; }
 }
 .cards.is-grid .card { animation: deal .35s calc(var(--i) * 40ms) cubic-bezier(.2, .8, .3, 1.2) backwards; }
 .cards.is-grid :is(.card__front, .card__back) { box-shadow: none; } /* 影は一覧の端（スクロールの枠）で切れて、黒い帯に見える */
@@ -513,16 +518,17 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   gap: 10px;
   animation: deal .3s;
 }
-/* 10連・予算：一覧を画面の真ん中に、合計とボタンをその下の空きの真ん中に置く。入り切らないときは、一覧が上へ寄り、それでも足りなければ一覧だけが縮んでスクロールする */
+/* 10連・予算：上の端・一覧・ボタン・下の端の間をどれも同じだけあける（ボタンは一覧の下の空きの真ん中になる）。入り切らないときは一覧だけが縮んでスクロールする */
 .stage.n10.is-final:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(min-content, 1fr);
+  grid-template-rows: minmax(0, auto) auto;
+  align-content: space-evenly;
   gap: 0;
   padding-bottom: var(--keep);
 }
-.stage.n10.is-final .cards { grid-row: 2; align-self: stretch; }
-.stage.n10.is-final .result { grid-row: 3; position: relative; inset: auto; padding-top: 12px; }
+.stage.n10.is-final .cards { align-self: stretch; }
+.stage.n10.is-final .result { position: relative; inset: auto; padding-top: 8px; }
 .result[hidden] { display: none; }
 .result__sum { margin: 0; font-weight: 700; font-size: 1.1rem; }
 .result__btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
