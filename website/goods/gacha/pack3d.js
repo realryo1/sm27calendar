@@ -422,11 +422,14 @@
     const fillCards = (p, n) => {
       cardTex ||= Object.assign(new THREE.CanvasTexture(cardBack()), { colorSpace: THREE.SRGBColorSpace, anisotropy: renderer.capabilities.getMaxAnisotropy() });
       const f = fitDeck();
-      const edge = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.5 });
+      // 束は奥行きを書かずに袋より先に描く（下のカードから）。袋のふくらみの薄い所（縁・圧着の近く）でカードの角が
+      // 袋の面より手前に出ても、袋が重なる所は必ず袋が上に描かれ、突き抜けて見えない
+      const edge = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.5, depthWrite: false });
       p.cards = Array.from({ length: Math.min(n, 4) }, (_, i) => {
         // 照明・トーンマップを掛けない（引き継ぐ HTML のカードの裏と同じ色に見せる）
-        const face = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false });
+        const face = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false, depthWrite: false });
         const c = new THREE.Mesh(cardGeo, [face, edge]);
+        c.renderOrder = -10 - i;
         c.position.set(0, CARD_Y - (f ? (f.dy[i] ?? 0) * f.px : 0), 0.006 - i * 0.004);
         c.rotation.z = (-(f?.rot[i] ?? 0) * Math.PI) / 180;
         p.group.add(c);
