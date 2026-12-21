@@ -492,6 +492,10 @@
 
   // 閉じると棚（入口）へ戻る
   const close = home;
+  // アプリの前面に重ねて開いたとき（.is-embed）は、棚の「×」と Esc でガチャごと閉じる（枠の nav.js が iframe を外す）
+  const EMBED = document.documentElement.classList.contains("is-embed");
+  const leave = () => parent.postMessage({ sm27: "gacha", type: "close" }, window.TT_UTIL.msgOrigin);
+  $("leave").onclick = leave;
 
   // ---------- 入口（3Dが使えないときの HTML のパック） ----------
   document.querySelectorAll(".pack").forEach((b) => (b.onclick = () => { audio(); play(b.dataset.kind); }));
@@ -569,7 +573,10 @@
   stage.addEventListener("pointercancel", (e) => endDrag(e, false));
   stage.addEventListener("click", (e) => { if (flatSkip && !e.target.closest("a, button")) flatSkip(); });
   addEventListener("keydown", (e) => {
-    if (stage.hidden || stage.classList.contains("is-shelf")) return;
+    if (stage.hidden || stage.classList.contains("is-shelf")) {
+      if (e.key === "Escape" && EMBED) leave();
+      return;
+    }
     if (e.key === "Escape") close();
     else if ((e.key === " " || e.key === "Enter") && (waitTap || flatSkip) && !e.target.closest?.("a, button")) {
       e.preventDefault();

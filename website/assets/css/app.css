@@ -77,6 +77,8 @@ html, body { height: 100%; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .app-view, .app-view.is-open { transition: none; }
 }
+/* グッズガチャ（nav.js。?gachapreview のとき）。中の背景は透明で、アプリ全体の前面に重なる */
+.app-gacha { position: fixed; inset: 0; z-index: 35; width: 100%; height: 100%; border: 0; background: transparent; }
 .app-view__frame { display: block; width: 100%; height: 100%; border: 0; }
 /* 外部ページがオフラインで開けないときの表示（nav.js の fillExt）。地図のオフラインの表示（map.css の .osm__off）と同じ */
 .app-view__off { height: 100%; display: grid; place-items: center; margin: 0; padding: 0 16px; font-size: .85rem; font-weight: 700; text-align: center; }

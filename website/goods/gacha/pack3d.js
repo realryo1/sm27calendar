@@ -1,6 +1,6 @@
 // グッズガチャのパックの3Dモデル（three.js r160。cdnjs から SRI 付きで、ガチャを開いてから読む）。gacha.js が使う。
-//   shelf([{ id, kind, name, sub }]) … 有孔ボードのフックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
-//     選んだパックはフックから抜けてそのまま切る場面へ移り、ボード・フック・ほかのパックは消える
+//   shelf([{ id, kind, name, sub }]) … フックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
+//     選んだパックはフックから抜けてそのまま切る場面へ移り、フックとほかのパックは消える。壁は描かない（後ろが透ける）
 //   single(kind, name, sub) … 棚を出さずに、そのパックを切る場面に置く（もう1回・共有 URL）
 //   cut({ color, n, high, deck, onCut, onBeam }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
 //     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置 }）に
@@ -48,7 +48,6 @@
   const ROD_R = 0.014, ROD = 0.55; // フックの棒の半径と長さ
   const HANG = HOLE_Y + HOLE_C - ROD_R; // パックの中心から、フックの棒の中心（穴の上の縁に掛かる）まで
   const STACK = 3; // 1本のフックに掛けるパックの数
-  const PEG = 0.25; // 有孔ボードの穴の間隔
 
   const CW = 0.78, CH = CW * 1.4, CR = CW * 0.06; // カードの幅・高さ（5:7）・角の丸み（gacha.css の .card と同じ割合）
   const CARD_Y = -0.034; // パックの中のカードの中心の高さ（下の圧着にかからず、上は切る線の目安より少し上まで）
@@ -382,7 +381,7 @@
       p.cards?.forEach((c) => { c.removeFromParent(); c.material[0].dispose(); });
     };
 
-    // ---------- 棚（有孔ボードとフック） ----------
+    // ---------- 棚（フックだけ。壁は描かず、後ろのアプリの画面にフックが付いているように見せる） ----------
     const canvasTex = (w, h, draw) => {
       const c = document.createElement("canvas");
       c.width = w;
@@ -392,27 +391,8 @@
       t.colorSpace = THREE.SRGBColorSpace;
       return t;
     };
-    let boardTex = null, shadeTex = null, dropTex = null;
-    // ボードの穴1つ分（繰り返して貼る）
-    const boardTexture = () => (boardTex ||= Object.assign(canvasTex(128, 128, (x) => {
-      x.fillStyle = "#f1edf7";
-      x.fillRect(0, 0, 128, 128);
-      x.fillStyle = "rgb(255 255 255 / .9)"; // 穴の下の縁の照り
-      x.beginPath(); x.arc(65, 66, 12, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#5d5873";
-      x.beginPath(); x.arc(64, 64, 11, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#2c2840";
-      x.beginPath(); x.arc(64, 63, 8, 0, Math.PI * 2); x.fill();
-    }), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: renderer.capabilities.getMaxAnisotropy() }));
-    // 画面の周りを暗くする
-    const shadeTexture = () => (shadeTex ||= canvasTex(256, 256, (x) => {
-      const g = x.createRadialGradient(128, 110, 40, 128, 128, 190);
-      g.addColorStop(0, "rgb(40 30 80 / 0)");
-      g.addColorStop(1, "rgb(40 30 80 / .38)");
-      x.fillStyle = g;
-      x.fillRect(0, 0, 256, 256);
-    }));
-    // パックがボードに落とす影
+    let dropTex = null;
+    // パックが後ろ（アプリの画面）に落とす影
     const dropTexture = () => (dropTex ||= canvasTex(128, 192, (x) => {
       x.shadowColor = "rgb(30 20 60 / .55)";
       x.shadowBlur = 18;
@@ -422,21 +402,15 @@
     const hookGeo = [
       new THREE.CylinderGeometry(ROD_R, ROD_R, ROD, 12).rotateX(Math.PI / 2).translate(0, 0, ROD / 2), // 棒
       new THREE.CylinderGeometry(ROD_R, ROD_R, 0.07, 12).translate(0, 0.035, ROD), // 先の立ち上がり
-      new THREE.BoxGeometry(0.1, 0.16, 0.02).translate(0, -0.03, 0.01), // ボードに留める板
+      new THREE.BoxGeometry(0.1, 0.16, 0.02).translate(0, -0.03, 0.01), // 後ろに留める板
     ];
     const dropGeo = new THREE.PlaneGeometry(W * 1.3, HT * 1.15);
-    let shelf = null; // { group, board, shade, hooks: [{ id, parts, drop, packs（後ろから前） }], mats }
+    let shelf = null; // { group, hooks: [{ id, parts, drop, packs（後ろから前） }], mats }
     let focus = -1; // マウス・矢印キーで選んでいるフック
     const buildShelf = (list) => {
       const group = new THREE.Group();
       const mats = [];
       const mat = (m) => (mats.push(m), m);
-      const tex = boardTexture();
-      tex.repeat.set(60 / PEG, 40 / PEG);
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), mat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true })));
-      const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat(new THREE.MeshBasicMaterial({ map: shadeTexture(), toneMapped: false, transparent: true, depthWrite: false })));
-      shade.position.z = 0.002;
-      group.add(board, shade);
       const hookMat = mat(new THREE.MeshStandardMaterial({ color: 0xe6e4ee, metalness: 1, roughness: 0.22, transparent: true }));
       const dropMat = mat(new THREE.MeshBasicMaterial({ map: dropTexture(), toneMapped: false, transparent: true, depthWrite: false }));
       const hooks = list.map((k) => {
@@ -455,15 +429,13 @@
         return h;
       });
       scene.add(group);
-      shelf = { group, board, shade, hooks, mats };
+      shelf = { group, hooks, mats };
     };
     const disposeShelf = (sh) => {
       if (sh.done) return;
       sh.done = true;
       scene.remove(sh.group);
       sh.mats.forEach((m) => m.dispose());
-      sh.board.geometry.dispose();
-      sh.shade.geometry.dispose();
     };
     // 横長の画面は1段、縦長は2段（上2つ・下3つ）。パックはフックの棒に、奥から手前へ重ねて掛ける
     const shelfLayout = () => {
@@ -481,8 +453,6 @@
       view = { w: Math.max(...rows.map((r) => r.length)) * GX + 0.2, h: rows.length * GY + 0.1 };
       // 上下に重なるタイトル・設定（HTML）の分をあける
       view.h /= Math.max(0.5, 1 - 190 / (canvas.clientHeight || innerHeight));
-      const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camDist() * 1.05;
-      shelf.shade.scale.set(vh * camera.aspect, vh, 1);
     };
     const setFocus = (i) => {
       focus = i;

@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- グッズガチャ（document/goodsGachaPlan.md）。いまはグッズの画面に入口を置かず、この URL を直接開いたときだけ使う。
-       枠（サイドバー）には入れず、このページだけで表示する。precache.js には入れていない -->
+  <!-- グッズガチャ（document/goodsGachaPlan.md）。アプリの枠では、?gachapreview のときだけ出るサイドバーのボタンから、
+       透明な iframe（?embed=1）でアプリの前面に重ねて開く（nav.js）。この URL を直接開くと、このページだけで表示する。precache.js には入れていない -->
   <meta name="robots" content="noindex">
   <title>グッズガチャ</title>
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <script src="../../assets/js/theme.js"></script>
+  <!-- アプリの前面に重ねて開いたとき（?embed=1。nav.js）は、安全な余白を枠からもらい、html に .is-embed を付ける -->
+  <script src="../../assets/js/embed.js"></script>
   <link rel="icon" href="../../favicon.ico" sizes="48x48">
   <link rel="icon" href="../../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,6 +29,7 @@
 </head>
 <body>
   <main class="gacha">
+    <button type="button" class="gacha__close" id="leave" aria-label="閉じる">×</button>
     <h1 class="gacha__title">グッズガチャ</h1>
     <!-- 入口は3Dの棚（下の舞台の canvas。pack3d.js の shelf）。3Dが使えないときだけ、この HTML のパックを使う -->
     <div class="packs">
@@ -66,7 +69,7 @@
     </div>
     <footer class="site-footer">
       <p>非公式のページです。価格は税込。</p>
-      <p><a href="../">グッズの一覧へ</a></p>
+      <p class="gacha__back"><a href="../">グッズの一覧へ</a></p>
     </footer>
   </main>
 

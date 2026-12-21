@@ -61,6 +61,8 @@
   // 新しいタブで開いたとき（中クリックなど）もその表示になるよう、リンクにしておく
   // 切り替えボタンは .app-nav__views に、日付のバーは .day-nav にまとめる（2カラムでは、日付のバーを切り替えボタンの下（縦のバー）・左（下の帯）に置く。app.css）
   const site = window.TT_DATA.site;
+  // グッズガチャのボタンは、公開前の確認用に ?gachapreview を付けて開いたときだけ出す（形は「市電いまどこ」と同じ）
+  const gachaPreview = new URLSearchParams(location.search).has("gachapreview");
   $nav.innerHTML = `<div class="app-nav__views">${items
     .map(
       (it) => `<a class="app-nav__item" draggable="false" href="${it === home ? (TT_UTIL.file ? "index.html" : "./") : `?view=${esc(it.id)}`}" data-view="${esc(it.id)}">
@@ -71,6 +73,7 @@
     <div class="day-nav" role="group" aria-label="日付へ移動">
       <span id="dayNav" style="display:contents">${TT_UTIL.dayChips(window.TT_YEAR.calendar.days)}</span>
       ${site.train.showChip === false ? "" : `<a class="day-chip day-chip--train" href="#train-live" data-train>${TT_UTIL.trainChip(site.train)}</a>`}
+      ${gachaPreview ? `<button type="button" class="day-chip day-chip--train" data-gacha><span class="day-chip__label">グッズ<br>ガチャ</span></button>` : ""}
     </div>`;
   document.body.append($nav);
 
@@ -251,6 +254,27 @@
     ev.preventDefault();
     if (current !== home.id) show(home.id, true);
     SM27_HOME.send(day ? { type: "day", id: day.dataset.day } : { type: "train" });
+  });
+
+  // グッズガチャ（goods/gacha/）：透明な iframe を、いまの表示とサイドバーの前面に重ねる。
+  // 棚の「×」・Esc の知らせ（{ sm27: "gacha", type: "close" }）で外す（3Dを残さないよう、隠さずに捨てる）
+  const $gachaBtn = $nav.querySelector("[data-gacha]");
+  let $gacha = null;
+  $gachaBtn?.addEventListener("click", () => {
+    if ($gacha) return;
+    $gacha = document.createElement("iframe");
+    $gacha.className = "app-gacha";
+    $gacha.title = "グッズガチャ";
+    $gacha.allow = "clipboard-write";
+    $gacha.src = pageUrl("goods/gacha/?embed=1");
+    $gacha.onload = () => $gacha?.contentWindow.focus();
+    document.body.append($gacha);
+  });
+  window.addEventListener("message", (ev) => {
+    if (!$gacha || !TT_UTIL.sameOrigin(ev) || ev.source !== $gacha.contentWindow || ev.data?.sm27 !== "gacha" || ev.data.type !== "close") return;
+    $gacha.remove();
+    $gacha = null;
+    $gachaBtn.focus();
   });
 
   // マップ（id: map。map/）とグッズ（id: goods。goods/）は別のページで、別の iframe。

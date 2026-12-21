@@ -108,14 +108,36 @@ body.has-shelf .gacha {
   display: flex;
   flex-direction: column;
   pointer-events: none; /* 重ねた入口の空いている所は、下の棚が受ける */
-  color: #352d6b; /* 棚のボードはいつも明るいので、文字は暗い色で固定する */
   transition: opacity .3s;
 }
-body.has-shelf .gacha :is(select, label, a) { pointer-events: auto; }
+body.has-shelf .gacha :is(button, select, label, a) { pointer-events: auto; }
 body.has-shelf .packs { display: none; }
-body.has-shelf .gacha__title { color: #4F458F; }
 body.has-shelf .opts { margin-top: auto; }
-body.has-shelf .gacha .site-footer { color: #5d5873; }
+/* アプリの前面に重ねて開いたとき（iframe。.is-embed）：背景を透かし、後ろのアプリを薄く暗くする */
+.is-embed, .is-embed body { background: transparent; }
+.is-embed body::before { background: rgb(14 10 34 / .5); }
+.is-embed .gacha { color: #fff; text-shadow: 0 1px 6px rgb(14 10 34 / .8); }
+.is-embed .gacha__title { color: #fff; }
+.is-embed .opts select { color: var(--col-ink); }
+.is-embed .gacha__back { display: none; }
+.gacha__close { display: none; }
+.is-embed .gacha__close {
+  position: absolute;
+  top: calc(var(--safe-t) + 14px);
+  right: calc(var(--safe-r) + 14px);
+  z-index: 1;
+  display: block;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #fff;
+  background: rgb(20 18 36 / .72);
+  cursor: pointer;
+}
 body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 
 /* ---------- 開封の舞台 ---------- */
@@ -129,16 +151,23 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   justify-content: center;
   gap: 16px;
   padding: calc(var(--safe-t) + 16px) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 12px);
-  background: rgb(14 10 34 / 0);
-  transition: background-color .3s;
   overflow: hidden;
   color: #fff;
   perspective: 1200px; /* カードの束を傾けたときの奥行き */
   touch-action: none; /* 舞台の上の指は払う・傾ける操作に使う（一覧だけスクロール） */
 }
 .stage[hidden] { display: none; }
-.stage.is-shelf { background: #f1edf7; } /* 棚のボードと同じ色（ボードが描かれるまで） */
-.stage.is-dark { background: radial-gradient(circle at 50% 45%, rgb(60 44 110), rgb(14 10 34) 70%); }
+/* 開封の暗い背景。棚（後ろのアプリが透ける）から、フックが消えるのと一緒に暗くなる */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgb(60 44 110), rgb(14 10 34) 70%);
+  opacity: 0;
+  transition: opacity .5s;
+  pointer-events: none;
+}
+.stage.is-dark::before { opacity: 1; }
 
 /* 3Dのパック（pack3d.js）。切り終えると、出てきた束が同じ位置の HTML のカード（.cards.is-deck）に替わる */
 .stage__3d, .stage__trail {
