@@ -257,7 +257,7 @@
   });
 
   // グッズガチャ（goods/gacha/）：透明な iframe を、いまの表示とサイドバーの前面に重ねる。
-  // 棚の「×」・Esc の知らせ（{ sm27: "gacha", type: "close" }）で外す（3Dを残さないよう、隠さずに捨てる）
+  // 「閉じる」・Esc の知らせ（{ sm27: "gacha", type: "close" }）で外す（3Dを残さないよう、隠さずに捨てる）
   const $gachaBtn = $nav.querySelector("[data-gacha]");
   let $gacha = null;
   let gachaFrom = null; // 閉じたときにフォーカスを戻す所（押したボタン・グッズの iframe）
@@ -267,7 +267,6 @@
     $gacha = document.createElement("iframe");
     $gacha.className = "app-gacha";
     $gacha.title = "グッズガチャ";
-    $gacha.allow = "clipboard-write";
     $gacha.src = pageUrl("goods/gacha/?embed=1");
     $gacha.onload = () => $gacha?.contentWindow.focus();
     document.body.append($gacha);

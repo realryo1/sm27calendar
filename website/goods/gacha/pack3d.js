@@ -462,17 +462,20 @@
       const hs = shelf.hooks, n = hs.length;
       const rows = portrait() && n > 3 ? [hs.slice(0, Math.floor(n / 2)), hs.slice(Math.floor(n / 2))] : [hs];
       const GX = W + 0.3, GY = HT + 0.45;
+      // 上の見出しと、下の「閉じる」・注意書き（HTML）の分をあける。下のほうが広いので、その差の半分だけ上へずらす
+      const TOP = 64, BOTTOM = 124, ch = canvas.clientHeight || innerHeight;
+      const natural = rows.length * GY + 0.1;
+      const h0 = natural / Math.max(0.5, 1 - (TOP + BOTTOM) / ch);
+      const up = ((BOTTOM - TOP) / 2 / ch) * h0;
       rows.forEach((row, r) => row.forEach((h, k) => {
         const x = (k - (row.length - 1) / 2) * GX;
-        const mid = ((rows.length - 1) / 2 - r) * GY; // パック（ヘッダーまで）の真ん中の高さ
+        const mid = ((rows.length - 1) / 2 - r) * GY + up; // パック（ヘッダーまで）の真ん中の高さ
         const y = mid + HANG - HEAD / 2; // フックの棒の高さ
         h.parts.position.set(x, y, 0);
         h.drop.position.set(x + 0.06, mid - 0.07, 0.004);
         h.packs.forEach((p, j) => p.pivot.set(x, y, 0.12 + j * 0.08));
       }));
-      view = { w: Math.max(...rows.map((r) => r.length)) * GX + 0.2, h: rows.length * GY + 0.1 };
-      // 上下に重なるタイトル・注意書き（HTML）の分をあける
-      view.h /= Math.max(0.5, 1 - 190 / (canvas.clientHeight || innerHeight));
+      view = { w: Math.max(...rows.map((r) => r.length)) * GX + 0.2, h: h0 };
     };
     const setFocus = (i) => {
       focus = i;

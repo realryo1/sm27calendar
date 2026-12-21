@@ -443,7 +443,7 @@
     const best = items.find((it) => rankOf(it) === top);
     const sum = $("sum");
     sum.hidden = false;
-    if (p.amount) sum.textContent = `合計 ${yen(total)}　お釣り ${yen(p.amount - total)}　消化率 ${Math.floor((total / p.amount) * 100)}%`;
+    if (p.amount) sum.textContent = `合計 ${yen(total)}　お釣り ${yen(p.amount - total)}`;
     else if (n > 1) sum.textContent = `合計 ${yen(total)}　最高 ${RARITY[top].k}`;
     else sum.hidden = true;
     // 共有（X の投稿リンク。本文に最高レア度の品名と合計金額）
@@ -557,22 +557,20 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { if (s.alive()) g.stop(); }));
   }
 
-  // 閉じると棚（入口）へ戻る
-  const close = home;
-  // アプリの前面に重ねて開いたとき（.is-embed）は、棚の「×」と Esc でガチャごと閉じる（枠の nav.js が iframe を外す）
+  // 「閉じる」（棚と結果）はガチャごと閉じる。アプリの前面に重ねて開いたとき（.is-embed）は枠の nav.js が iframe を外し、
+  // 単独で開いたときはグッズの一覧へ移る。Esc は、開封中・結果では棚へ戻り、棚ではガチャごと閉じる（重ねて開いたときだけ）
   const EMBED = document.documentElement.classList.contains("is-embed");
-  const leave = () => parent.postMessage({ sm27: "gacha", type: "close" }, window.TT_UTIL.msgOrigin);
+  const leave = () => {
+    if (EMBED && parent !== window) parent.postMessage({ sm27: "gacha", type: "close" }, window.TT_UTIL.msgOrigin);
+    else location.href = window.TT_UTIL.file ? "../index.html" : "../";
+  };
   $("leave").onclick = leave;
 
   // ---------- 入口（3Dが使えないときの HTML のパック） ----------
   document.querySelectorAll(".pack").forEach((b) => (b.onclick = () => { audio(); play(b.dataset.kind); }));
   $("again").onclick = () => play(lastPack.kind);
-  $("close").onclick = close;
-  $("copy").onclick = async () => {
-    const b = $("copy");
-    try { await navigator.clipboard.writeText(urlOf(lastPack)); b.textContent = "コピーしました"; } catch { b.textContent = "コピーできませんでした"; }
-    setTimeout(() => (b.textContent = "リンクをコピー"), 1600);
-  };
+  $("packs").onclick = home;
+  $("close").onclick = leave;
   // 舞台を押す・横に払うと次のカードへ（めくった一番上のカードは指についてくる）。平面のパックの演出の途中なら残りをとばす
   skipBtn.onclick = () => skip?.();
   // カードの上だけが、押す・払うの当たり。カードの外では束全体が傾き、下のカードの枠が横からのぞく。
@@ -641,7 +639,7 @@
       if (e.key === "Escape" && EMBED) leave();
       return;
     }
-    if (e.key === "Escape") close();
+    if (e.key === "Escape") home();
     else if ((e.key === " " || e.key === "Enter") && (waitTap || flatSkip) && !e.target.closest?.("a, button")) {
       e.preventDefault();
       waitTap ? next() : flatSkip();
@@ -649,7 +647,7 @@
   });
 
   // 共有 URL で開いたら、同じ開封をそのまま見せる（読めない引数なら入口）。
-  // アドレスバーには引数を残さない（開封しても書き換えない。共有 URL は「Xにポスト」「リンクをコピー」でだけ渡す）
+  // アドレスバーには引数を残さない（開封しても書き換えない。共有 URL は「Xにポスト」でだけ渡す）
   const shared = fromUrl();
   if (location.search) history.replaceState(null, "", location.pathname);
   if (shared) play(shared.kind, shared);
