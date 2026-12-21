@@ -8,7 +8,7 @@
 
 /* ---------- 入口 ----------
    3Dの棚（舞台の canvas。pack3d.js の shelf）の上に、タイトル・設定・注意書きを重ねる（body.has-shelf）。
-   3Dが使えないときは、この下の HTML のパック（.packs）を並べる。棚が読めるまで（is-wait）は .packs を出さず、開封中（is-opening）は入口ごと隠す */
+   3Dが使えないと分かったとき（body.is-flat）だけ、この下の HTML のパック（.packs）を並べる。開封中（is-opening）は入口ごと隠す */
 .gacha {
   max-width: 560px;
   margin: 0 auto;
@@ -99,7 +99,7 @@
 .opts label { display: inline-flex; align-items: center; gap: 6px; }
 .opts select { font: inherit; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--col-border); background: var(--col-paper); color: inherit; }
 .gacha .site-footer a { color: inherit; }
-body.is-wait .packs { visibility: hidden; }
+body:not(.is-flat) .packs { display: none; }
 body.has-shelf .gacha {
   position: fixed;
   inset: 0;
@@ -111,7 +111,6 @@ body.has-shelf .gacha {
   transition: opacity .3s;
 }
 body.has-shelf .gacha :is(button, select, label, a) { pointer-events: auto; }
-body.has-shelf .packs { display: none; }
 body.has-shelf .opts { margin-top: auto; }
 /* アプリの前面に重ねて開いたとき（iframe。.is-embed）：背景を透かし、後ろのアプリを薄く暗くする */
 .is-embed, .is-embed body { background: transparent; }

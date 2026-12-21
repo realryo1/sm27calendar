@@ -435,8 +435,8 @@
     body.classList.remove("is-opening");
     const g = reduced.matches ? null : await get3d();
     if (my !== run) return;
-    body.classList.remove("is-wait");
     body.classList.toggle("has-shelf", !!g);
+    body.classList.toggle("is-flat", !g); // HTML のパックは、3Dが使えないと分かってから出す（読み込み中に一瞬見えないように）
     if (!g) {
       g3?.stop();
       stage.hidden = true;
@@ -588,7 +588,6 @@
   // アドレスバーには引数を残さない（開封しても書き換えない。共有 URL は「Xにポスト」「リンクをコピー」でだけ渡す）
   const shared = fromUrl();
   if (location.search) history.replaceState(null, "", location.pathname);
-  if (!reduced.matches) body.classList.add("is-wait"); // 3Dの棚が読めるまで HTML のパックを出さない
   if (shared) play(shared.kind, shared);
   else home();
 })();
