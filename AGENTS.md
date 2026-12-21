@@ -24,4 +24,4 @@ PWA・キャッシュ
 ・ファイルを追加・削除したら、precache.jsを更新し、website/sw.jsのVERSIONを上げる。
 ・更新ボタンとsw.jsのキャッシュ方針はdocument/technicalSpec.mdの「PWA・キャッシュ・更新」の仕様を崩さない。
 ・website/test_で始まるフォルダ（試験ページ）もPWAの対象外。キャッシュしない。
-・グッズガチャ（website/goods/gacha/）は、入口を置くまでprecache.jsに入れない（実行時のキャッシュには入ってよい）。
+・グッズガチャ（website/goods/gacha/）は、正式な入口を置くまでprecache.jsに入れない（グッズのフッターの「ガチャ（仮）」は入口に数えない。実行時のキャッシュには入ってよい）。
