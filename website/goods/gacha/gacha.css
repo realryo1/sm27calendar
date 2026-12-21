@@ -116,6 +116,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 /* ---------- 開封の舞台 ---------- */
 .stage {
   --dw: min(62vw, 300px, max(150px, calc((100dvh - 330px) * 5 / 7))); /* 束のカードの幅 */
+  --keep: calc(var(--safe-b) + 48px); /* 画面の下の端にあける余白（ボタンを置かない） */
   --under: calc(50% + (var(--safe-t) - var(--safe-b)) / 2 + var(--dw) * .7 - 24px); /* 束の下の端（.cards.is-deck は margin-bottom の半分だけ中央より上） */
   position: fixed;
   inset: 0;
@@ -494,7 +495,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .r4 .card__holo { opacity: .42; }
 
 /* 残りを一度にめくる */
-.stage__skip { position: absolute; top: calc(var(--under) + 52px); bottom: var(--safe-b); height: fit-content; margin-block: auto; } /* 束の下の枚数と画面の下の端の真ん中 */
+.stage__skip { position: absolute; top: calc(var(--under) + 52px); bottom: var(--keep); height: fit-content; margin-block: auto; } /* 束の下の枚数と画面の下の端の真ん中 */
 .stage__skip[hidden] { display: none; }
 
 /* ---------- 結果 ---------- */
@@ -504,7 +505,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   right: 0;
   /* カードの下の端と画面の下の端の真ん中（単発） */
   top: var(--under);
-  bottom: var(--safe-b);
+  bottom: var(--keep);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -518,6 +519,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(min-content, 1fr);
   gap: 0;
+  padding-bottom: var(--keep);
 }
 .stage.n10.is-final .cards { grid-row: 2; align-self: stretch; }
 .stage.n10.is-final .result { grid-row: 3; position: relative; inset: auto; padding-top: 12px; }
