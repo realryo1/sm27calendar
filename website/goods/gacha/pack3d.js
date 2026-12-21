@@ -33,10 +33,10 @@
   const THEMES = {
     1: ["#1a6f9a", "#2E9CAA", "#8edbe6"],
     10: ["#4F458F", "#9185DE", "#DD67E2"],
-    budget: ["#9a7410", "#d6a91e", "#e8c23a", "#b98d14"],
+    budget: [["#736B32", 0], ["#D9CA5E", 0.2], ["#FFFFFF", 0.3], ["#D9CA5E", 0.5], ["#736B32", 0.9]], // 公式サイトの金の仕切りと同じ色と位置（theme.css の --gold-gradient）
   };
-  // 文字と輪の色（書いていない種類は白）。金は照明で明るくなり白が沈むので、濃い茶にする
-  const INK = { budget: "#3a2a00" };
+  // 文字と輪の色（書いていない種類は白）。金は照明で明るくなり白が沈むので、濃い金茶にする
+  const INK = { budget: "#2e2a0c" };
   const W = 1, H = 1.5, T = 0.07; // パックの幅・高さ・ふくらみ
   const CRIMP = 0.07; // 上下の圧着の幅（高さに対する割合）
   const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
@@ -238,7 +238,7 @@
       const x = c.getContext("2d");
       const g = x.createLinearGradient(0, 0, 512, c.height);
       const stops = THEMES[kind] || THEMES[1];
-      stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
+      stops.forEach((s, i) => (Array.isArray(s) ? g.addColorStop(s[1], s[0]) : g.addColorStop(i / (stops.length - 1), s))); // [色, 位置] か、等間隔に並べる色
       x.fillStyle = g;
       x.fillRect(0, 0, 512, c.height);
       x.translate(0, HEADPX); // ここから下は袋の部分（768px）。ヘッダーは y < 0
