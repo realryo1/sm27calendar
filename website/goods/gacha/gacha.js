@@ -327,33 +327,18 @@
     cardsEl.classList.add("is-live");
     if (s.mode === "skip") return finish(s, true);
     let skipped = false;
-    const skipNow = new Promise((r) => (skip = () => { skipped = true; next(); r(); }));
+    skip = () => { skipped = true; next(); };
     skipBtn.hidden = n === 1;
     // 「高レアだけ」は、束を自動で裏返し、SSR 未満のカードは自動で払う
     const step = (auto) => (skipped ? Promise.resolve(TAP) : auto ? wait(auto).then(() => TAP) : tap());
     await step(s.mode === "high" ? 300 : 0);
     if (!s.alive()) return;
     if (!skipped) {
-      const front = cards[n - 1]; // 裏向きの束の一番上
-      if (s.top >= HIGH) {
-        // 高レアが入っている：裏返す前に光をためて震える
-        front.classList.add("is-charge");
-        setTop(s.top);
-        stage.classList.add("is-open");
-        buzz([15, 40, 15, 40, 15]);
-        await Promise.race([wait(750), skipNow]);
-        front.classList.remove("is-charge"); // ため終わったら止める（裏返すときに震えを残さない）
-        if (!s.alive()) return;
-      }
-      await Promise.race([s.images[0], wait(1200), skipNow]); // 最初の画像を少しだけ待つ
+      // 押したらすぐ束ごと裏返す（震え・画像待ちは無し。画像は読めたときに入る）。指の位置での傾きは戻す
+      cards.forEach((c) => { c.style.removeProperty("--mx"); c.style.removeProperty("--my"); });
+      await turnOver(cards);
       if (!s.alive()) return;
-      if (!skipped) {
-        // 指の位置での傾きも戻してから裏返す
-        cards.forEach((c) => { c.classList.remove("is-charge"); c.style.removeProperty("--mx"); c.style.removeProperty("--my"); });
-        await turnOver(cards);
-        if (!s.alive()) return;
-        shown(s, 0);
-      }
+      shown(s, 0);
     }
     for (let i = 1; i < n && !skipped; i++) {
       const dir = await step(s.mode === "high" && rankOf(items[i - 1]) < HIGH ? 450 : 0);
@@ -383,7 +368,7 @@
     if (n > 1) {
       cardsEl.className = `cards is-grid${n <= 3 ? " is-few" : ""}`;
       cardsEl.style.setProperty("--n", n);
-      cards.forEach((c) => { c.classList.remove("is-thrown", "is-charge"); c.classList.add("is-flipped"); c.style.zIndex = ""; });
+      cards.forEach((c) => { c.classList.remove("is-thrown"); c.classList.add("is-flipped"); c.style.zIndex = ""; });
     } else {
       cardsEl.classList.add("is-live");
       cards[0].classList.add("is-flipped");
