@@ -35,8 +35,8 @@
     10: ["#4F458F", "#9185DE", "#DD67E2"],
     budget: [["#736B32", 0], ["#D9CA5E", 0.2], ["#FFFFFF", 0.3], ["#D9CA5E", 0.5], ["#736B32", 0.9]], // 公式サイトの金の仕切りと同じ色と位置（theme.css の --gold-gradient）
   };
-  // 文字と輪の色（書いていない種類は白）。金は照明で明るくなり白が沈むので、濃い金茶にする
-  const INK = { budget: "#2e2a0c" };
+  // 文字と輪の縁取りの色（書いていない種類は無し）。金は明るい筋で白い文字が沈むので、公式の暗い金で縁取る
+  const OUTLINE = { budget: "#736B32" };
   const W = 1, H = 1.5, T = 0.07; // パックの幅・高さ・ふくらみ
   const CRIMP = 0.07; // 上下の圧着の幅（高さに対する割合）
   const RIDGES = 32; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
@@ -222,10 +222,16 @@
       }
     })();
     const texCache = new Map();
-    const fitText = (x, text, maxW, size, y) => {
+    const fitText = (x, text, maxW, size, y, outline) => {
       x.font = `${size}px "Dela Gothic One", sans-serif`;
       const w = x.measureText(text).width;
       if (w > maxW) x.font = `${Math.floor((size * maxW) / w)}px "Dela Gothic One", sans-serif`;
+      if (outline) {
+        x.strokeStyle = outline;
+        x.lineJoin = "round";
+        x.lineWidth = 6 + size * 0.07;
+        x.strokeText(text, 256, y);
+      }
       x.fillText(text, 256, y);
     };
     const HEADPX = Math.round((HEAD / H) * 768); // ヘッダーの高さ（px）
@@ -272,16 +278,16 @@
       // 文字
       x.textAlign = "center";
       x.textBaseline = "middle";
-      const ink = INK[kind];
-      x.fillStyle = ink || "#fff";
-      x.shadowColor = ink ? "rgb(255 244 190 / .7)" : "rgb(40 20 80 / .45)";
+      const outline = OUTLINE[kind];
+      x.fillStyle = "#fff";
+      x.shadowColor = outline ? "rgb(115 107 50 / .5)" : "rgb(40 20 80 / .45)";
       x.shadowBlur = 14;
       if (!back) {
-        fitText(x, "GOODS GACHA", 380, 44, 190);
+        fitText(x, "GOODS GACHA", 380, 44, 190, outline);
         // 中央の輪
         x.save();
         x.shadowBlur = 0;
-        x.strokeStyle = ink || "rgb(255 255 255 / .8)";
+        x.strokeStyle = outline || "rgb(255 255 255 / .8)";
         x.lineWidth = 5;
         x.beginPath();
         x.arc(256, 410, 150, 0, Math.PI * 2);
@@ -291,12 +297,11 @@
         x.arc(256, 410, 136, 0, Math.PI * 2);
         x.stroke();
         x.restore();
-        fitText(x, name, 250, 110, sub ? 380 : 415);
-        if (sub) fitText(x, sub, 240, 56, 470); // 予算の金額
-        x.font = '26px "Dela Gothic One", sans-serif';
-        x.fillText("SNOW MIKU 2027", 256, 625);
+        fitText(x, name, 250, 110, sub ? 380 : 415, outline);
+        if (sub) fitText(x, sub, 240, 56, 470, outline); // 予算の金額
+        fitText(x, "SNOW MIKU 2027", 400, 26, 625, outline);
       } else {
-        fitText(x, "SM27", 300, 120, 360);
+        fitText(x, "SM27", 300, 120, 360, outline);
         x.font = '22px sans-serif';
         x.fillText("UNOFFICIAL FAN-MADE", 256, 460);
       }
