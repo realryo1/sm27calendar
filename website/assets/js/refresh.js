@@ -145,6 +145,12 @@
         await fetch(precacheUrl, { cache: "no-cache" });
         await fetchCodeList(codeList);
       }
+      // グッズガチャ（goods/gacha/）は PRECACHE に無く、上では取り直さないので、開いたときに保存された分を捨てる（次に開いたときに最新を取得する）
+      const gacha = new URL("goods/gacha/", location.href).href;
+      for (const k of (await caches.keys()).filter((k) => /^sm27-v\d+$/.test(k))) {
+        const cache = await caches.open(k);
+        await Promise.all((await cache.keys()).filter((r) => r.url.startsWith(gacha)).map((r) => cache.delete(r)));
+      }
     } else {
       // Service Worker を通していない（登録の途中など）ときは、上の取得がキャッシュに入っていないので、コードのキャッシュを消して登録し直させる。
       // フォント・ライブラリ・画像・地図のキャッシュ（sw.js の FONT_CACHE・LIB_CACHE・IMG_CACHE・MAP_CACHE）は残す。地図の更新は、マップの下の帯の「保存」ボタンの「地図の保存」（map/offline.js）で行う

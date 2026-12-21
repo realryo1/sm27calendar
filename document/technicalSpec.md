@@ -238,7 +238,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 
 1. 最新の`precache.js`を`cache: "no-cache"`で取得・評価し、最新のコード一覧と画像版一覧を得る。
 2. コード一覧（フォルダURLはクエリを外して条件付き304取得に寄せる）と、版が変わった画像のみをネットワークから取得し、進捗を吹き出しに表示する。1件でも失敗したら何も消さず中断する（オフライン時に真っ白にならないようにするため）。
-3. すべて成功したら、Service Workerの`update()`でsw.jsを確かめ、新しい版に替わる（activated）のを待つ。2の取得はService Workerを通って`sm27-{VERSION}`を最新にしているので、キャッシュは消さない（消すと読み込み直しと再登録で同じファイルを取り直す）。途中でService Workerが新しい版に切り替わった場合のみ、新しいキャッシュに旧版の3分以内の応答が残らないようコード一覧をもう一度条件付き取得（`no-cache`）する。Service Workerがページを制御していないときだけ、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
+3. すべて成功したら、Service Workerの`update()`でsw.jsを確かめ、新しい版に替わる（activated）のを待つ。2の取得はService Workerを通って`sm27-{VERSION}`を最新にしているので、キャッシュは消さない（消すと読み込み直しと再登録で同じファイルを取り直す）。途中でService Workerが新しい版に切り替わった場合のみ、新しいキャッシュに旧版の3分以内の応答が残らないようコード一覧をもう一度条件付き取得（`no-cache`）する。例外として、グッズガチャ（`goods/gacha/`）は`PRECACHE`に無く2で取り直さないので、`sm27-{VERSION}`に入っている分だけを消し、次に開いたときに最新を取得させる（three.jsは`sm27-lib`なので残る）。Service Workerがページを制御していないときだけ、`sm27-fonts`・`sm27-lib`・`sm27-img`・`sm27-map`以外のキャッシュを削除し、Service Workerを登録解除する（github.ioでは`sm27-`キャッシュと自ページの登録のみ削除し、同じオリジンの運行情報には触れない）。
 4. `localStorage`の`sm27-install-dismissed`・`sm27-board-w`・`sm27-goods-wish-w`をリセットする（`sm27-venue-pref`やほしいものリストは保持）。`config.js`の`updatedAt`が変わっていたときのみ`sm27-reinstall-dismissed`もリセットする。
 5. `sessionStorage`に`sm27-refreshed`を残してリロードし、再読み込み後に「更新に成功しました！」を表示する（カレンダーの`ready`を待って送る）。カレンダーの描画完了前は`html:not(.is-ready) .main`で空枠を隠す。
 
