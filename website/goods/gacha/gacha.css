@@ -115,6 +115,8 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 
 /* ---------- 開封の舞台 ---------- */
 .stage {
+  --dw: min(62vw, 300px, max(150px, calc((100dvh - 330px) * 5 / 7))); /* 束のカードの幅 */
+  --under: calc(50% + (var(--safe-t) - var(--safe-b)) / 2 + var(--dw) * .7 - 24px); /* 束の下の端（.cards.is-deck は margin-bottom の半分だけ中央より上） */
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -253,7 +255,6 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .cards { position: relative; }
 .cards.is-deck {
   flex: none;
-  --dw: min(62vw, 300px, max(150px, calc((100dvh - 330px) * 5 / 7)));
   width: var(--dw);
   aspect-ratio: 5 / 7;
   margin-bottom: 48px;
@@ -309,7 +310,8 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   gap: 10px;
   justify-content: center;
   width: 100%;
-  max-height: 100%;
+  flex: 0 1 auto;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
   padding: 6px;
@@ -491,7 +493,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .r4 .card__holo { opacity: .42; }
 
 /* 残りを一度にめくる */
-.stage__skip { position: absolute; bottom: calc(var(--safe-b) + 20px); }
+.stage__skip { position: absolute; top: calc(var(--under) + 68px); } /* 束の下の枚数のすぐ下 */
 .stage__skip[hidden] { display: none; }
 
 /* ---------- 結果 ---------- */
@@ -499,14 +501,15 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(var(--safe-b) + 20px);
+  top: calc(var(--under) + 28px); /* 単発：カードのすぐ下 */
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   animation: deal .3s;
 }
-.stage.is-final.n10 { padding-bottom: calc(var(--safe-b) + 170px); }
+/* 10連・予算：一覧のすぐ下に続け、まとめて画面の真ん中に置く。入り切らないときは一覧だけが縮んでスクロールする */
+.stage.n10 .result { position: relative; top: auto; flex: none; margin-top: 8px; }
 .result[hidden] { display: none; }
 .result__sum { margin: 0; font-weight: 700; font-size: 1.1rem; }
 .result__btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
