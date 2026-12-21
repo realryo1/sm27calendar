@@ -703,13 +703,7 @@
         const q1 = new THREE.Quaternion();
         tween(380, (k) => { c.position.lerpVectors(from, to, k); c.quaternion.slerpQuaternions(q0, q1, k); });
       });
-      // 封は上へ飛ぶ
-      tween(800, (k) => {
-        p.top.position.set(0.12 * k, 2.6 * k * k + 0.5 * k, 0.15 * k);
-        p.top.rotation.set(-0.35 * k, 0.15 * k, -0.25 * k);
-        p.mats.slice(2).forEach((m) => (m.opacity = 1 - k * k));
-        p.Ub.cutGlow.value = 1 - k;
-      }, (k) => k);
+      tween(350, (k) => (p.Ub.cutGlow.value = 1 - k), (k) => k); // 切り口の光は、飛ぶまでに消える
       // 中から光（レア度の色）
       const color = new THREE.Color(o.color);
       aura.color.copy(color);
@@ -723,15 +717,21 @@
         beam.material.opacity = 0.9 * k;
       });
       await wait(350); // 切ってから一拍おいて、袋が飛ぶ
-      // 袋の本体は下へ飛び、それに合わせて束は中央（deck() の新しい位置）へ動く
+      // 封は上へ、袋の本体は下へ同時に飛び（同じ時間・同じ緩急で、同時に画面の外へ出る）、それに合わせて束は中央（deck() の新しい位置）へ動く
       o.onFly?.();
       const to = fitDeck()?.center;
       if (to) p.cards?.forEach((c, i) => {
         const a = c.position.clone(), b = to.clone().add(new THREE.Vector3(0, 0, 0.006 - i * 0.004));
         tween(650, (k) => c.position.lerpVectors(a, b, k), (k) => k * k * (3 - 2 * k));
       });
+      // 切り口が画面の端を越えるまでの距離（傾く分の余裕を足す）
+      const halfV = Math.tan((camera.fov * Math.PI) / 360) * (camera.position.z - p.group.position.z);
+      const up = halfV - (p.group.position.y + (Math.min(...ys) - 0.5) * H) + 0.25;
+      const down = halfV + (p.group.position.y + (Math.max(...ys) - 0.5) * H) + 0.25;
       await tween(650, (k) => {
-        p.body.position.y = -3.2 * k;
+        p.top.position.set(0.12 * k, up * k, 0.15 * k);
+        p.top.rotation.set(-0.35 * k, 0.15 * k, -0.25 * k);
+        p.body.position.y = -down * k;
         p.body.rotation.x = 0.3 * k;
         beam.material.opacity = 0.9 * (1 - k);
         aura.intensity *= 0.95;
