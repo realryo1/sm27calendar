@@ -366,7 +366,7 @@
           .replace("#include <map_fragment>", "#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.9, 0.9, 0.95);")
           .replace(
             "#include <emissivemap_fragment>",
-            "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.85, 1.0) * cutGlow * 4.0 * smoothstep(0.025, 0.0, abs(packPy - packCy));"
+            "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.85, 1.0) * cutGlow * 1.8 * smoothstep(0.025, 0.0, abs(packPy - packCy));"
           );
       };
       m.customProgramCacheKey = () => "sm27-pack";
@@ -711,10 +711,12 @@
       beam.material.color.copy(color);
       beam.position.copy(p.group.localToWorld(new THREE.Vector3(0, (mid - 0.5) * H + 0.15, 0.02)));
       beam.visible = true;
-      tween(700, (k) => {
-        aura.intensity = (o.high ? 14 : 6) * k;
-        beam.scale.set(0.6 + 2.2 * k, 0.4 + (o.high ? 3.2 : 2) * k, 1);
-        beam.material.opacity = 0.9 * k;
+      // 切り口からにじむ程度の、横に細長い光（強くしすぎない）
+      const glow0 = aura.intensity;
+      tween(350, (k) => {
+        aura.intensity = glow0 + ((o.high ? 4.5 : 2) - glow0) * k;
+        beam.scale.set(0.8 + 0.6 * k, 0.2 + (o.high ? 0.6 : 0.35) * k, 1);
+        beam.material.opacity = 0.4 * k;
       });
       await wait(350); // 切ってから一拍おいて、袋が飛ぶ
       // 封は上へ、袋の本体は下へ同時に飛び（同じ時間・同じ緩急で、同時に画面の外へ出る）、それに合わせて束は中央（deck() の新しい位置）へ動く
@@ -733,7 +735,7 @@
         p.top.rotation.set(-0.35 * k, 0.15 * k, -0.25 * k);
         p.body.position.y = -down * k;
         p.body.rotation.x = 0.3 * k;
-        beam.material.opacity = 0.9 * (1 - k);
+        beam.material.opacity = 0.4 * (1 - k);
         aura.intensity *= 0.95;
       }, (k) => k * k);
       r(true);
