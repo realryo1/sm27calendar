@@ -574,6 +574,12 @@
       return [((w.x + 1) / 2) * canvas.clientWidth, ((1 - w.y) / 2) * canvas.clientHeight];
     };
 
+    const coarse = matchMedia("(pointer: coarse)");
+    // 切る場面では、画面の端から始めた指で「戻る」が動かないようにする（iOS の Safari。Android のジェスチャーはページからは止められない）
+    canvas.addEventListener("touchstart", (e) => {
+      const x = e.touches[0].clientX;
+      if (phase === "cut" && waitCut && e.cancelable && (x < 32 || x > innerWidth - 32)) e.preventDefault();
+    }, { passive: false });
     let stroke = null; // 引いている線（画面の点）
     let fading = []; // 消えていく線
     let waitPick = null, waitCut = null;
@@ -654,14 +660,15 @@
       r(h.id);
     };
 
-    // 引いた線を確かめて切る：パックの左右の端近くまで横切り、切れる高さの中にあること
+    // 引いた線を確かめて切る：パックの真ん中のあたり（左右35〜65%）を横切り、切れる高さの中にあること。残りは線の端の高さで端まで切る。
+    // 端から引かなくてよいのは、スマホの画面の端から始まる「戻る」のジェスチャーと重なるため
     const tryCut = (s) => {
       if (!waitCut || !chosen) return;
       const len = s.reduce((a, p, i) => (i ? a + Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1]) : 0), 0);
       if (len < 25) return; // 触っただけ
       const pts = s.map(([x, y]) => toUv(chosen, x, y)).filter((q) => q && q[1] > 0.35 && q[1] < 1.1);
       const us = pts.map((q) => q[0]);
-      if (!pts.length || Math.min(...us) > 0.14 || Math.max(...us) < 0.86) return wiggle();
+      if (!pts.length || Math.min(...us) > 0.35 || Math.max(...us) < 0.65) return wiggle();
       // 左から右へ並べて、32等分した位置の高さを線から取る（端より外は端の高さ）
       pts.sort((a, b) => a[0] - b[0]);
       let ys = Array.from({ length: 33 }, (_, k) => {
@@ -810,7 +817,8 @@
     const drawTrail = (now) => {
       tctx.clearRect(0, 0, trail.width, trail.height);
       if (phase === "cut" && waitCut && chosen && !stroke) {
-        const [x0, y0] = toScreen(chosen, -0.04, GUIDE_V), [x1, y1] = toScreen(chosen, 1.04, GUIDE_V);
+        const inset = coarse.matches ? 0.2 : -0.04; // タッチの端末では、画面の端（戻るのジェスチャー）から離して内側に出す
+        const [x0, y0] = toScreen(chosen, inset, GUIDE_V), [x1, y1] = toScreen(chosen, 1 - inset, GUIDE_V);
         tctx.save();
         tctx.setLineDash([8, 8]);
         tctx.lineDashOffset = -now / 40;
