@@ -291,7 +291,6 @@
   // 束ごと裏返す（縦の軸で回し、真横を向いたところで表にして、並びを逆にする）
   // （束の傾きは transform、裏返しは rotate。奥行きは舞台の perspective）
   const turnOver = async (cards) => {
-    cardsEl.classList.remove("is-cut"); // 切る場面のために下げていた分を戻す
     await cardsEl.animate([{ rotate: "y 0deg" }, { rotate: "y 90deg" }], { duration: 170, easing: "ease-in" }).finished;
     cardsEl.classList.add("no-anim");
     cards.forEach((c) => c.classList.add("is-flipped"));
@@ -485,6 +484,7 @@
       deck: deckSpot,
       onCut: () => { sfx.tear(); buzz(20); },
       onBeam: () => buzz([20, 30, 20, 30, 60]),
+      onFly: () => cardsEl.classList.remove("is-cut"), // 切る場面のために下げていた束の位置を戻す（3Dの束がここへ動く）
     });
     if (!ok || !s.alive()) return;
     reveal(s); // 同じ位置の HTML のカードに替えて、3Dを止める

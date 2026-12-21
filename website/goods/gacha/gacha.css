@@ -291,10 +291,10 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 .cards.is-deck {
   transform-style: preserve-3d;
   transform: translate(calc(var(--shiftx, 0) * 1px), calc(var(--shifty, 0) * 1px)) rotateX(calc(var(--tiltx, 0) * 1deg)) rotateY(calc(var(--tilty, 0) * 1deg));
-  transition: transform .35s ease-out, top .45s cubic-bezier(.2, .8, .3, 1);
+  transition: transform .35s ease-out;
   top: 0;
 }
-/* 切る場面から裏向きの束まで：吊り下げ部まで入れたパックが画面の真ん中に来るよう、束を下げておく（裏返すときに戻る）。
+/* 切る場面：吊り下げ部まで入れたパックが画面の真ん中に来るよう、束を下げておく（袋が飛ぶときに外す。3Dの束が合わせて動く）。
    .224 は、パック全体の中心から束の中心までの距離 ÷ カードの幅（pack3d.js の (HEAD / 2 - CARD_Y) / CW）。24px は上の margin-bottom の半分 */
 .cards.is-deck.is-cut { top: calc(var(--dw) * .224 + 24px); }
 .stage:not(.is-3d) .cards.is-deck.is-live { animation: rise .45s cubic-bezier(.2, .8, .3, 1.1); }

@@ -2,9 +2,9 @@
 //   shelf([{ id, kind, name, sub }]) … フックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
 //     選んだパックはフックから抜けてそのまま切る場面へ移り、フックとほかのパックは消える。壁は描かない（後ろが透ける）
 //   single(kind, name, sub) … 棚を出さずに、そのパックを切る場面に置く（もう1回・共有 URL）
-//   cut({ color, n, high, deck, onCut, onBeam }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
+//   cut({ color, n, high, deck, onCut, onBeam, onFly }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
 //     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置 }）に
-//     重なる位置に置く（束は袋が飛んでも動かない）。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
+//     重なる位置に置く。袋の本体が飛ぶ直前に onFly を呼び、そのときの deck() の位置へ束を動かす。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
 //   stop() … 片付ける（待っている shelf・cut は null で終わる）
 //   cardBack() … カードの裏の絵（canvas。gacha.js の HTML のカードの裏にも使う）
 // パックは枕形（表と裏の曲面を左右の縁で閉じ、上下はギザギザの圧着）。上の圧着は広げて吊り下げ部（ヘッダー）にし、吊り穴を開ける。切り口は引いた線そのもので、
@@ -710,7 +710,13 @@
         await tween(700, (k) => (p.shake = Math.sin(k * Math.PI * 14) * 0.035 * (1 - k * 0.5)), (k) => k);
         p.shake = 0;
       }
-      // 袋の本体は下へ飛ぶ（束はそのまま）
+      // 袋の本体は下へ飛び、それに合わせて束は中央（deck() の新しい位置）へ動く
+      o.onFly?.();
+      const to = fitDeck()?.center;
+      if (to) p.cards?.forEach((c, i) => {
+        const a = c.position.clone(), b = to.clone().add(new THREE.Vector3(0, 0, 0.006 - i * 0.004));
+        tween(650, (k) => c.position.lerpVectors(a, b, k), (k) => k * k * (3 - 2 * k));
+      });
       await tween(650, (k) => {
         p.body.position.y = -3.2 * k;
         p.body.rotation.x = 0.3 * k;
