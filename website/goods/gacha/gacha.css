@@ -322,6 +322,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   .cards.is-grid.is-few { --cw: 210px; }
 }
 .cards.is-grid .card { animation: deal .35s calc(var(--i) * 40ms) cubic-bezier(.2, .8, .3, 1.2) backwards; }
+.cards.is-grid :is(.card__front, .card__back) { box-shadow: none; } /* 影は一覧の端（スクロールの枠）で切れて、黒い帯に見える */
 .cards.is-grid .card { align-self: start; } /* 行の高さに引き伸ばされて縦横比が崩れないように */
 @keyframes deal { from { opacity: 0; translate: 0 20px; scale: .9; } }
 
