@@ -3,13 +3,13 @@
 //   shelf([{ id, kind, name, sub }]) … フックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
 //     選んだパックはフックから抜けてそのまま切る場面へ移り、フックとほかのパックは消える。壁は描かない（後ろが透ける）
 //   single(kind, name, sub) … 棚を出さずに、そのパックを切る場面に置く（もう1回・共有 URL）
-//   cut({ color, n, high, deck, onCut, onFly }) … 指・マウスで線を引いて切らせ、袋が上下に飛んで、中のカードの束が残るまで待つ。
+//   cut({ color, n, high, deck, onCut, onFly }) … 指・マウスで線を引いて切らせ、袋が線の両側へ飛んで、中のカードの束が残るまで待つ。
 //     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置 }）に
 //     重なる位置に置く。袋の本体が飛ぶ直前に onFly を呼び、そのときの deck() の位置へ束を動かす。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
 //   stop() … 片付ける（待っている shelf・cut は null で終わる）
 //   cardBack() … カードの裏の絵（canvas。gacha.js の HTML のカードの裏にも使う）
 // パックは枕形（MESH。表と裏のふくらんだ面を左右の縁で閉じ、上下はギザギザの圧着）。上の圧着は広げて吊り下げ部（ヘッダー）にし、吊り穴を開ける。切り口は引いた線そのもので、
-// 本体と封は同じ形をシェーダーで線の下・上に切り分けて描く（cutY：左端〜右端を32等分した線の高さ）。
+// 本体と封は同じ形をシェーダーで線の両側に切り分けて描く（cutTex：線の片側を塗った絵）。
 (() => {
   // index.html の preload と同じ URL にする
   const loadThree = () =>
@@ -70,7 +70,7 @@
   const CRIMP = 0.4 / 5.1; // 上下の圧着の幅（高さに対する割合）
   const RIDGES = 15; // 圧着の凹凸（トタン屋根のような、縦に走る山）の数
   const TEETH = 20, TOOTH = 0.025; // 上下の縁のギザギザの山の数と深さ（シェーダーで縁を歯の形に切り抜く）
-  const CUT_MIN = 0.55, CUT_MAX = 0.92; // 切れる高さ（下から）
+  const CUT_LEN = 0.25; // 切るのに要る、パックの上で線が広がる大きさ（パックの幅に対する割合）
   const GUIDE_V = 0.88; // 切る線の目安（中のカードの上端 0.80 と胴体の上の端 0.92 の間）
   const HEAD = 0.7 * MS; // 上の吊り下げ部（ヘッダー。上の圧着の続き）の高さ
   const HT = H + HEAD; // ヘッダーまで入れた高さ（パックの中心は袋の部分 H の真ん中のまま）
@@ -412,16 +412,13 @@
           .replace("#include <common>", "#include <common>\nvarying vec2 vPackP;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPackP = position.xy;");
         sh.fragmentShader = sh.fragmentShader
-          .replace("#include <common>", "#include <common>\nvarying vec2 vPackP;\nuniform float cutY[33];\nuniform float cutSide;\nuniform float cutGlow;\nuniform vec2 packSize;")
+          .replace("#include <common>", "#include <common>\nvarying vec2 vPackP;\nuniform sampler2D cutMap;\nuniform float cutSide;\nuniform float cutGlow;\nuniform vec2 packSize;")
           .replace(
             "#include <clipping_planes_fragment>",
             `#include <clipping_planes_fragment>
             float packPy = vPackP.y / packSize.y + 0.5;
-            float packFu = clamp(vPackP.x / packSize.x + 0.5, 0.0, 1.0) * 32.0;
-            int packI0 = int(floor(packFu));
-            int packI1 = min(packI0 + 1, 32);
-            float packCy = mix(cutY[packI0], cutY[packI1], fract(packFu));
-            if (cutSide != 0.0 && (packPy - packCy) * cutSide > 0.0) discard;
+            vec4 packCut = texture2D(cutMap, vec2(vPackP.x / packSize.x + 0.5, packPy * ${(H / HT).toFixed(4)}));
+            if (cutSide != 0.0 && (packCut.r - 0.5) * cutSide > 0.0) discard;
             float packTooth = ${(TOOTH / H).toFixed(4)} * abs(fract((vPackP.x / packSize.x + 0.5) * ${TEETH}.0) * 2.0 - 1.0);
             if (packPy < packTooth || packPy > ${(HT / H).toFixed(4)} - packTooth) discard;
             vec2 packHq = vPackP - vec2(0.0, ${HOLE_Y.toFixed(4)});
@@ -429,20 +426,27 @@
           )
           .replace(
             "#include <emissivemap_fragment>",
-            "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.85, 1.0) * cutGlow * 1.8 * smoothstep(0.025, 0.0, abs(packPy - packCy));"
+            "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.85, 1.0) * cutGlow * 1.8 * smoothstep(0.0, 1.0, packCut.g);"
           );
       };
       m.customProgramCacheKey = () => "sm27-pack";
       return m;
     };
 
+    // 切り口の絵（切るたびに描き直す。書き方は drawCut）
+    const cutTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 384;
+      c.height = Math.round((384 * HT) / W);
+      return Object.assign(new THREE.CanvasTexture(c), { generateMipmaps: false, minFilter: 1006 }); // 1006：LinearFilter
+    })();
+
     // ---------- パック ----------
     let packs = [];
     const makePack = (geo, kind, name, sub) => {
-      const cutY = { value: new Float32Array(33).fill(2) };
       const packSize = { value: new THREE.Vector2(W, H) };
       const cutGlow = { value: 0 };
-      const Ub = { cutY, packSize, cutGlow, cutSide: { value: 0 } };
+      const Ub = { cutMap: { value: cutTex }, packSize, cutGlow, cutSide: { value: 0 } };
       const front = art(kind, name, false, sub), back = art(kind, name, true);
       const mats = [packMat(front, Ub), packMat(back, Ub)];
       const group = new THREE.Group();
@@ -540,10 +544,10 @@
     const shelfLayout = () => {
       const hs = shelf.hooks, n = hs.length;
       const rows = portrait() && n > 3 ? [hs.slice(0, Math.floor(n / 2)), hs.slice(Math.floor(n / 2))] : [hs];
-      const GX = W + 0.3, GY = HT + 0.45;
+      const GX = W + 0.3, GY = HT + 0.2; // パックの間隔（横・縦）
       // 上の見出しと、下の「閉じる」・注意書き（HTML）の分をあける。下のほうが広いので、その差の半分だけ上へずらす
       const TOP = 64, BOTTOM = 140, ch = canvas.clientHeight || innerHeight;
-      const natural = rows.length * GY + 0.1;
+      const natural = (rows.length - 1) * GY + HT + 0.55;
       const h0 = natural / Math.max(0.5, 1 - (TOP + BOTTOM) / ch);
       const up = ((BOTTOM - TOP) / 2 / ch) * h0;
       rows.forEach((row, r) => row.forEach((h, k) => {
@@ -719,7 +723,7 @@
         return;
       }
       if (e.key !== "Enter" && e.key !== " ") return;
-      if (phase === "cut" && waitCut) { e.preventDefault(); doCut(Array.from({ length: 33 }, (_, k) => GUIDE_V + 0.012 * Math.sin(k * 0.7))); }
+      if (phase === "cut" && waitCut) { e.preventDefault(); doCut(cutLine(Array.from({ length: 33 }, (_, k) => [k / 26 - 0.6, (GUIDE_V - 0.5) * H + 0.02 * Math.sin(k * 0.7)]))); }
     });
 
     let camFix = null; // 切る場面ではカメラを動かさない（中の束を画面の決まった位置に合わせるため）
@@ -752,25 +756,58 @@
       r(h.id);
     };
 
-    // 引いた線を確かめて切る：パックの真ん中のあたり（左右35〜65%）を横切り、切れる高さの中にあること。残りは線の端の高さで端まで切る。
-    // 端から引かなくてよいのは、スマホの画面の端から始まる「戻る」のジェスチャーと重なるため
+    // 引いた線（パックの面の上の点 [x, y]）から切り口を作る。向きも曲がり方も問わない（折り返しても、その形のまま切る）。
+    // path：切り口の点の並び、dir：線の始めと終わりを結ぶ向き（足りない先はこの向きにまっすぐ延ばす）、side：封の側の向き（dir に垂直で、上側）。
+    // パックの上を通った範囲が CUT_LEN より小さければ null
+    const cutLine = (raw) => {
+      const over = ([x, y], m) => Math.abs(x) <= W / 2 + m && y >= -H / 2 - m && y <= H / 2 + HEAD + m;
+      // 指の速さで点の間隔が変わるので、等間隔に置き直す
+      let pts = [];
+      for (let i = 1; i < raw.length; i++) {
+        const [a, b] = [raw[i - 1], raw[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.01);
+        for (let k = 1; k <= n; k++) pts.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+      }
+      const size = (q, i) => Math.max(...q.map((p) => p[i])) - Math.min(...q.map((p) => p[i]));
+      const inside = pts.filter((q) => over(q, 0));
+      if (!inside.length || Math.hypot(size(inside, 0), size(inside, 1)) < CUT_LEN) return null;
+      // パックの外の余分を落とし、手の細かい震えだけをならす
+      const on = pts.map((q) => over(q, 0.1));
+      pts = pts.slice(on.indexOf(true), on.lastIndexOf(true) + 1);
+      for (let pass = 0; pass < 3; pass++) pts = pts.map((q, k) => (k && k < pts.length - 1 ? [0, 1].map((e) => (pts[k - 1][e] + q[e] * 2 + pts[k + 1][e]) / 4) : q));
+      const end = pts[pts.length - 1];
+      let d = [end[0] - pts[0][0], end[1] - pts[0][1]];
+      if (Math.hypot(...d) < 0.1) d = size(pts, 0) >= size(pts, 1) ? [1, 0] : [0, 1]; // 輪のように始めへ戻ってきた線
+      const l = Math.hypot(...d);
+      d = [d[0] / l, d[1] / l];
+      if (d[0] < 0) { d = [-d[0], -d[1]]; pts.reverse(); } // どちらから引いても、上側を封にする
+      return { path: pts, dir: d, side: [-d[1], d[0]], mid: pts.filter((q) => over(q, 0))[inside.length >> 1] ?? inside[inside.length >> 1] };
+    };
+    // 切り口の絵：赤は封の側、緑は線の近く（切り口の光）。シェーダーがこれを見て、本体と封に分ける
+    const drawCut = ({ path, dir, side }) => {
+      const c = cutTex.image, x = c.getContext("2d"), K = c.width / W;
+      const far = (p, a, b) => [p[0] + dir[0] * a + side[0] * b, p[1] + dir[1] * a + side[1] * b];
+      const a = far(path[0], -5, 0), b = far(path[path.length - 1], 5, 0);
+      const trace = (q) => { x.beginPath(); q.forEach(([u, v]) => x.lineTo((u + W / 2) * K, (H / 2 + HEAD - v) * K)); };
+      x.globalCompositeOperation = "source-over";
+      x.fillStyle = "#000";
+      x.fillRect(0, 0, c.width, c.height);
+      x.fillStyle = "#f00";
+      trace([a, ...path, b, far(b, 0, 10), far(a, 0, 10)]);
+      x.fill();
+      x.globalCompositeOperation = "lighter";
+      x.lineJoin = "round";
+      x.strokeStyle = "rgb(0 32 0)";
+      trace([a, ...path, b]);
+      for (let w = 1; w <= 8; w++) { x.lineWidth = w * 0.0105 * K; x.stroke(); }
+      cutTex.needsUpdate = true;
+    };
     const tryCut = (s) => {
       if (!waitCut || !chosen) return;
       const len = s.reduce((a, p, i) => (i ? a + Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1]) : 0), 0);
       if (len < 25) return; // 触っただけ
-      const pts = s.map(([x, y]) => toUv(chosen, x, y)).filter((q) => q && q[1] > 0.35 && q[1] < 1.1);
-      const us = pts.map((q) => q[0]);
-      if (!pts.length || Math.min(...us) > 0.35 || Math.max(...us) < 0.65) return wiggle();
-      // 左から右へ並べて、32等分した位置の高さを線から取る（端より外は端の高さ）
-      pts.sort((a, b) => a[0] - b[0]);
-      let ys = Array.from({ length: 33 }, (_, k) => {
-        const u = k / 32;
-        const j = pts.findIndex((q) => q[0] >= u);
-        const v = j < 0 ? pts[pts.length - 1][1] : j === 0 ? pts[0][1] : pts[j - 1][1] + ((pts[j][1] - pts[j - 1][1]) * (u - pts[j - 1][0])) / (pts[j][0] - pts[j - 1][0] || 1);
-        return Math.min(CUT_MAX, Math.max(CUT_MIN, v));
-      });
-      for (let pass = 0; pass < 2; pass++) ys = ys.map((v, k) => (ys[Math.max(0, k - 1)] + v * 2 + ys[Math.min(32, k + 1)]) / 4);
-      doCut(ys);
+      const line = cutLine(s.map(([x, y]) => toUv(chosen, x, y)).filter(Boolean).map(([u, v]) => [(u - 0.5) * W, (v - 0.5) * H]));
+      if (line) doCut(line);
+      else wiggle();
     };
     const wiggle = () => {
       if (!chosen) return;
@@ -779,19 +816,19 @@
     };
 
     let cutOpts = null;
-    const doCut = async (ys) => {
+    const doCut = async (line) => {
       const r = waitCut;
       if (!r || !chosen) return;
       waitCut = null;
       const p = chosen;
       const o = cutOpts;
-      p.Ub.cutY.value.set(ys);
+      const { path, dir, side, mid } = line; // 封は side へ、本体はその逆へ飛ぶ
+      drawCut(line);
       p.Ub.cutSide.value = 1;
       p.top.visible = true;
       p.Ub.cutGlow.value = 1;
       o.onCut?.();
       phase = "out";
-      const mid = ys[16];
       // 中のカードは、いまの位置（HTML の束と同じ位置）に残す
       const f = fitDeck();
       p.cards?.forEach((c, i) => {
@@ -808,9 +845,10 @@
       aura.color.copy(color);
       aura.position.copy(p.group.position).z -= 0.6;
       beam.material.color.copy(color);
-      beam.position.copy(p.group.localToWorld(new THREE.Vector3(0, (mid - 0.5) * H + 0.15, 0.02)));
+      beam.position.copy(p.group.localToWorld(new THREE.Vector3(mid[0] + side[0] * 0.15, mid[1] + side[1] * 0.15, 0.02)));
+      beam.material.rotation = Math.atan2(dir[1], dir[0]);
       beam.visible = true;
-      // 切り口からにじむ程度の、横に細長い光（強くしすぎない）
+      // 切り口からにじむ程度の、線に沿って細長い光（強くしすぎない）
       const glow0 = aura.intensity;
       tween(350, (k) => {
         aura.intensity = glow0 + ((o.high ? 4.5 : 2) - glow0) * k;
@@ -818,7 +856,7 @@
         beam.material.opacity = 0.4 * k;
       });
       await wait(350); // 切ってから一拍おいて、袋が飛ぶ
-      // 封は上へ、袋の本体は下へ同時に飛び（同じ時間・同じ緩急で、同時に画面の外へ出る）、それに合わせて束は中央（deck() の新しい位置）へ動く
+      // 封と袋の本体は線の両側（横の線なら上と下）へ同時に飛び（同じ時間・同じ緩急で、同時に画面の外へ出る）、それに合わせて束は中央（deck() の新しい位置）へ動く
       o.onFly?.();
       const to = fitDeck()?.center;
       if (to) p.cards?.forEach((c, i) => {
@@ -827,13 +865,16 @@
       });
       // 切り口が画面の端を越えるまでの距離（傾く分の余裕を足す）
       const halfV = Math.tan((camera.fov * Math.PI) / 360) * (camera.position.z - p.group.position.z);
-      const up = halfV - (p.group.position.y + (Math.min(...ys) - 0.5) * H) + 0.25;
-      const down = halfV + (p.group.position.y + (Math.max(...ys) - 0.5) * H) + 0.25;
+      const edge = (s) => Math.abs(side[0]) * halfV * camera.aspect + Math.abs(side[1]) * halfV - s * (side[0] * p.group.position.x + side[1] * p.group.position.y);
+      const pad = 0.25 + 0.3 * Math.abs(side[0]);
+      const off = path.map(([x, y]) => x * side[0] + y * side[1]);
+      const up = edge(1) - Math.min(...off) + pad;
+      const down = edge(-1) + Math.max(...off) + pad;
       await tween(650, (k) => {
-        p.top.position.set(0.12 * k, up * k, 0.15 * k);
-        p.top.rotation.set(-0.35 * k, 0.15 * k, -0.25 * k);
-        p.body.position.y = -down * k;
-        p.body.rotation.x = 0.3 * k;
+        p.top.position.set((dir[0] * 0.12 + side[0] * up) * k, (dir[1] * 0.12 + side[1] * up) * k, 0.15 * k);
+        p.top.rotation.set((dir[0] * -0.35 + side[0] * 0.15) * k, (dir[1] * -0.35 + side[1] * 0.15) * k, -0.25 * k);
+        p.body.position.set(-side[0] * down * k, -side[1] * down * k, 0);
+        p.body.rotation.set(dir[0] * 0.3 * k, dir[1] * 0.3 * k, 0);
         beam.material.opacity = 0.4 * (1 - k);
         aura.intensity *= 0.95;
       }, (k) => k * k);
@@ -920,8 +961,8 @@
       inked = ink;
       if (!ink) return;
       if (guide) {
-        const inset = coarse.matches ? 0.2 : -0.04; // タッチの端末では、画面の端（戻るのジェスチャー）から離して内側に出す
-        const [x0, y0] = toScreen(chosen, inset, GUIDE_V), x1 = canvas.clientWidth + 20, y1 = y0; // 右は画面の外まで
+        const inset = coarse.matches ? 0.2 : -0.1; // タッチの端末では、画面の端（戻るのジェスチャー）から離して内側に出す
+        const [x0, y0] = toScreen(chosen, inset, GUIDE_V), [x1, y1] = toScreen(chosen, 1.1, GUIDE_V);
         tctx.save();
         tctx.setLineDash([8, 8]);
         tctx.lineDashOffset = -now / 40;
@@ -1004,6 +1045,7 @@
       if (warmed) return;
       warmed = true;
       packs.forEach((p) => renderer.initTexture(p.back));
+      renderer.initTexture(cutTex);
       const dots = [new THREE.Mesh(cardGeo, cardMat()), new THREE.Mesh(packGeo, [cardMat()[0], cardMat()[0]])];
       dots.forEach((m) => { m.scale.setScalar(1e-5); scene.add(m); });
       beam.material.opacity = 0;

@@ -98,6 +98,7 @@ body.has-shelf .gacha {
   inset: 0;
   z-index: 11;
   max-width: none;
+  padding-top: calc(var(--safe-t) + 10px);
   display: flex;
   flex-direction: column;
   pointer-events: none; /* 重ねた入口の空いている所は、下の棚が受ける */
