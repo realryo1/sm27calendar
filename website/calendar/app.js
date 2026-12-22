@@ -196,6 +196,8 @@
       )
       .join("")}</div>`;
 
+    // 列はすき間なく並べ、両端の列だけ外側の角を丸める（style.css の --rl・--rr）
+    const ends = (v) => (shown[0] === v ? " is-first" : "") + (shown.at(-1) === v ? " is-last" : "");
     const heads = `<div class="tt-corner"></div>${shown
       .map(
         (v) => `<div class="tt-head-cell${off(v) ? " is-off" : ""}" data-l="${v.letter}"><div class="tt-head theme-${v.theme}">
@@ -215,7 +217,7 @@
               .filter((e) => e.letter === v.letter)
               .map((e) => renderEvent(e, d.id))
               .join("");
-            return `<div class="tt-col theme-${v.theme}${v.official ? "" : " tt-fan"}${i > 0 ? " tt-col--round" : ""}${off(v) ? " is-off" : ""}" data-l="${v.letter}" data-day="${i}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
+            return `<div class="tt-col theme-${v.theme}${v.official ? "" : " tt-fan"}${i > 0 ? " tt-col--round" : ""}${ends(v)}${off(v) ? " is-off" : ""}" data-l="${v.letter}" data-day="${i}" style="grid-row:${bodyRow(i)}">${blocks}</div>`;
           })
           .join("");
         // 日付帯は日ごとに上へ貼り付く。次の日の帯が下から来て、前の日の帯を押し上げて入れ替わる（updateActiveChip）
@@ -228,7 +230,7 @@
     const n = days.length;
     const ghostDay = dayOf(new Date(Date.parse(days[n - 1].id) + 864e5).toISOString().slice(0, 10));
     const ghostCols = shown
-      .map((v) => `<div class="tt-col tt-ghost theme-${v.theme}${v.official ? "" : " tt-fan"} tt-col--round${off(v) ? " is-off" : ""}" data-l="${v.letter}" style="grid-row:${bodyRow(n)}"></div>`)
+      .map((v) => `<div class="tt-col tt-ghost theme-${v.theme}${v.official ? "" : " tt-fan"} tt-col--round${ends(v)}${off(v) ? " is-off" : ""}" data-l="${v.letter}" style="grid-row:${bodyRow(n)}"></div>`)
       .join("");
     const ghost = `<div class="tt-day tt-ghost" style="grid-row:${dayRow(n)}">${dayBand(ghostDay)}</div>${axis(bodyRow(n), " tt-ghost")}${ghostCols}`;
 
@@ -1001,7 +1003,7 @@
       for (const el of layers) el.style.willChange = "transform";
       const cols = $tt.querySelectorAll(".tt-head-cell").length || 1;
       // 1fr で画面幅いっぱいに広がっている列はそれ以上縮まないため、下限を実幅に合わせて離したときの跳ね返りを防ぐ
-      const minCol = Math.max(ZOOM.col[0], Math.min(base.col, (base.rect.width - base.colLeft - 5 * cols) / cols));
+      const minCol = Math.max(ZOOM.col[0], Math.min(base.col, (base.rect.width - base.colLeft) / cols));
       pinch = { prev: s, from: s, last: s, base, minCol, lx: 0, ly: 0, kx: 1, ky: 1, raf: 0, fixed, otherDays, heads, headTexts, axesList, axisNums, unscale, layers, lastSxHead: "", lastSyAxis: "" };
       $tt.classList.add("is-pinching");
     },

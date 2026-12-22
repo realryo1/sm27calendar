@@ -7,8 +7,7 @@
   --hour: 72px;
   --head: 56px;
   --divider: 39px;
-  --axis: 26px; /* 時刻軸は画面の幅に関係なく、時の数字だけの細い軸（.tt-axis__h） */
-  --axis-bleed: 4px; /* 時刻軸・左上の角が右の列の間隔へはみ出す量（両者の右端をそろえる）。.tt の column-gap を超えると列に重なる */
+  --axis: 31px; /* 時刻軸は画面の幅に関係なく、時の数字だけの細い軸（.tt-axis__h） */
   --colmin: 96px;
   --tt-top: 0px; /* 時間割の sticky 上端位置（1カラム時のみ --safe-t にしてノッチ・パンチホールを避ける） */
 }
@@ -259,7 +258,6 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   position: relative;
   display: grid;
   grid-template-columns: var(--axis) repeat(var(--cols), minmax(var(--colmin), 1fr));
-  column-gap: 5px;
   padding-bottom: 12px;
   min-width: min-content;
   background: var(--col-paper);
@@ -280,8 +278,12 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   top: calc(var(--divider) + var(--tt-top));
   left: 0;
   z-index: 5;
-  margin-right: calc(-1 * var(--axis-bleed));
 }
+
+/* 列はすき間なく並べ、両端の列（app.js の ends）だけ外側の角を丸める。--rl・--rr は左・右の角の丸み */
+.tt-col { --rl: 0px; --rr: 0px; }
+.tt-col.is-first { --rl: 10px; }
+.tt-col.is-last { --rr: 10px; }
 
 .tt-head-cell {
   grid-row: 2; /* 日付帯（1行目）の下 */
@@ -299,7 +301,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   grid-template-areas: ". letter kind ." "name name name name";
   align-items: center;
   height: 100%;
-  border-radius: 10px 10px 0 0;
+  border-radius: 10px 10px 0 0; /* 見出しは、くっついた列でも1つずつ丸める */
   overflow: hidden;
   --head-bg: color-mix(in srgb, var(--c-light) 75%, var(--c-tint)); /* 文字（--c-dark）が読めるよう、--c-light をほんの少し薄める */
   color: var(--c-dark);
@@ -327,7 +329,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
 /* 「非公式」は上段いっぱいの斜線の地＋赤系の文字で、公式と違うことが一目で分かるように。文字は改行させず、幅に応じて小さくする */
 .tt-head__kind {
   grid-area: kind;
-  margin-left: 5px; /* 頭文字との間（公式の会場では頭文字が真ん中に来るよう、column-gap は使わない） */
+  margin-left: 5px; /* 頭文字との間（公式の会場では頭文字が真ん中に来るよう、見出しの中に column-gap は使わない） */
   font-weight: 900;
   font-size: round(down, clamp(12px, 17cqw, 15px), 1px);
   white-space: nowrap;
@@ -544,19 +546,17 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   position: sticky;
   left: 0;
   z-index: 2;
-  margin-right: calc(-1 * var(--axis-bleed));
-  padding-right: var(--axis-bleed);
   /* 塗りつぶしはなし：横にスクロールすると列が下をくぐり、時刻だけが白い丸で浮かぶ */
 }
 /* 時刻軸は画面の幅に関係なく細く：時の数字だけを小さく出す。
-   時刻は「画面端〜予定の列」の間の中央に置き、左右の余白を均等にする（5px は .tt の column-gap） */
+   時刻は「画面端〜予定の列」の間の中央に置き、左右の余白を均等にする */
 .tt-axis__hour {
   position: absolute;
   left: 0;
   display: flex;
   align-items: baseline;
   justify-content: center;
-  width: calc(var(--axis) + 5px);
+  width: var(--axis);
   transform: translateY(-50%);
   line-height: 1;
 }
@@ -580,14 +580,18 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   /* 30分ごとの白線＋1時間ごとの濃い線。1時間分の模様を小さなタイルにして敷き詰める
      （タイルの幅を列幅に合わせたり repeating-linear-gradient を使ったりすると、持ち手のドラッグ中に毎フレーム模様を作り直して重い。幅 8px は模様に関係しない） */
   background:
-    linear-gradient(to bottom, var(--c-light) 0 1px, transparent 1px calc(50% - 1px), var(--col-paper) 0 50%, transparent 0) 0 0 / 8px var(--hour),
+    linear-gradient(to bottom, var(--hour-line, var(--c-light)) 0 1px, transparent 1px calc(50% - 1px), var(--col-paper) 0 50%, transparent 0) 0 0 / 8px var(--hour),
     var(--c-tint);
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--rr) var(--rl);
+}
+/* スマホは1時間の高さが低く線が詰まって濃く見えるので、正時の線を薄くする */
+@media (max-width: 640px) {
+  .tt-col { --hour-line: color-mix(in srgb, var(--c-light) 45%, var(--c-tint)); }
 }
 /* 2日目以降は上に会場見出しがないので、上の角も丸める（1日目は見出しとつながる） */
-.tt-col--round { border-radius: 10px; }
+.tt-col--round { border-radius: var(--rl) var(--rr) var(--rr) var(--rl); }
 /* 会場見出しの真下まで上がった日は、上の角を四角にして見出しとつなげる（app.js の updateActiveChip） */
-.tt-col--round.is-stuck { border-radius: 0 0 10px 10px; }
+.tt-col--round.is-stuck { border-radius: 0 0 var(--rr) var(--rl); }
 
 /* ---------- Event block ---------- */
 .ev {
