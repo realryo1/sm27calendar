@@ -356,12 +356,18 @@
     }
     const start = toHour(e.start);
     const end = toHour(e.end);
-    const top = e.open ? toHour(e.open) : start;
-    const openPart = e.open
-      ? `<span class="ev__open" style="height:${span(top, start)}"><span class="ev__open-text">OPEN ${fmtTime(e, "open")}</span></span>`
+    const open = e.open ? toHour(e.open) : start;
+    // 開場〜開演：公式は予定の外（上）に点線の枠（ev-open）で置き、予定の本体は開演から。非公式は予定の中の帯（ev__open）で、本体は開場から
+    const top = e.official ? start : open;
+    const openText = e.open ? `OPEN ${fmtTime(e, "open")}` : "";
+    const openBox = e.open && e.official
+      ? `<div class="ev-open${e.blockTheme ? ` theme-${e.blockTheme}` : ""}" data-ev="${e.id}" style="top:${pos(open)};height:calc(${span(open, start)} + 10px)"><span class="ev-open__label">${openText}</span></div>`
+      : "";
+    const openPart = e.open && !e.official
+      ? `<span class="ev__open" style="height:${span(open, start)}"><span class="ev__open-text">${openText}</span></span>`
       : "";
     const waitPart = e.wait
-      ? `<div class="ev-wait" data-wait="${e.id}" role="button" tabindex="0" style="top:${pos(toHour(e.wait.start))};height:calc(${span(toHour(e.wait.start), top)} + 10px)">
+      ? `<div class="ev-wait" data-wait="${e.id}" role="button" tabindex="0" style="top:${pos(toHour(e.wait.start))};height:calc(${span(toHour(e.wait.start), open)} + 10px)">
           <span class="ev-wait__label">${e.wait.label}</span>
         </div>`
       : "";
@@ -375,7 +381,7 @@
         </div>`
       )
       .join("");
-    return `${waitPart}${marks}<button class="ev${e.official ? "" : " ev--fan"}${e.tentative === "end" ? " ev--tentative-end" : e.tentative ? " ev--tentative" : ""}${e.front ? " ev--front" : ""}${e.blockTheme ? ` theme-${e.blockTheme}` : ""}" data-ev="${e.id}"
+    return `${waitPart}${marks}${openBox}<button class="ev${e.official ? "" : " ev--fan"}${e.tentative === "end" ? " ev--tentative-end" : e.tentative ? " ev--tentative" : ""}${e.front ? " ev--front" : ""}${e.blockTheme ? ` theme-${e.blockTheme}` : ""}" data-ev="${e.id}"
         style="top:${pos(top)};height:${span(top, end)}">
       ${openPart}
       <span class="ev__inner">
@@ -879,6 +885,14 @@
       apply(it, HIDE.length, it.tiny);
       it.level = HIDE.length;
     });
+    // 公式の開場〜開演の枠（予定の外の .ev-open）の文字は、予定の時刻まで隠れたとき・枠に入りきらないときに隠す（先にまとめて測ってから書く）
+    const opens = items.filter((it) => it.ev.previousElementSibling?.classList.contains("ev-open")).map((it) => {
+      const $box = it.ev.previousElementSibling;
+      const $label = $box.firstElementChild;
+      const tight = $box.clientHeight - 10 < $label.offsetHeight * 1.6 || $label.offsetWidth > $box.clientWidth - 6; // 10 は予定の裏に入る分
+      return { $box, hide: it.level >= 3 || tight };
+    });
+    opens.forEach(({ $box, hide }) => $box.classList.toggle("ev-open--notext", hide));
     items.forEach((it) => (it.ev.dataset.fit = it.level));
   };
 
@@ -965,8 +979,11 @@
       pinch.lastSyAxis = syAxis;
       for (const el of axisNums) el.style.transform = syAxis;
     }
-    const invAll = `scale(${invX}, ${invY})`;
-    for (const el of unscale) el.style.transform = invAll;
+    // 予定の文字は、指を離したあとの sticky と同じ位置に置く：予定の先頭。ただし見出しの下（stick）より上には行かず、予定の下端（bottom）からも出ない
+    for (const u of unscale) {
+      const y = Math.max(u.natural * ky + ty, Math.min(u.stick, u.bottom * ky + ty - u.h));
+      u.el.style.transform = `translate3d(0, ${(y - ty) * invY - u.y}px, 0) scale(${invX}, ${invY})`;
+    }
   };
   $scroll.addEventListener(
     "touchstart",
@@ -997,9 +1014,26 @@
       const headTexts = heads.flatMap((h) => [...h.el.querySelectorAll(".tt-head__letter, .tt-head__name, .tt-head__kind-text")]);
       const axesList = [...$tt.querySelectorAll(".tt-axis")].map(localOf).filter(inViewY);
       const axisNums = axesList.flatMap((a) => [...a.el.querySelectorAll(".tt-axis__h")]).filter((el) => inViewY(el.getBoundingClientRect()));
-      const unscale = [...$tt.querySelectorAll(".ev__inner")].filter((el) => inView(el.getBoundingClientRect()));
+      // 予定の文字。natural＝貼り付いていないときの上端（OPEN の帯の下。帯が背景に回っているときは予定の上端）、stick＝見出しの下に貼り付く位置（どれも表の中の座標）
+      const unscale = [...$tt.querySelectorAll(".ev__inner")]
+        .map(localOf)
+        .filter(inView)
+        .map((u) => {
+          const $ev = u.el.parentElement;
+          const r = $ev.getBoundingClientRect();
+          const $open = $ev.querySelector(".ev__open");
+          const openH = $open && !$ev.classList.contains("ev--noopentext") ? $open.offsetHeight : 0;
+          return {
+            el: u.el,
+            y: u.y,
+            h: u.bottom - u.top,
+            natural: r.top - ttRect.top + $ev.clientTop + openH,
+            bottom: r.bottom - ttRect.top - $ev.clientTop,
+            stick: base.rect.top - ttRect.top + parseFloat(getComputedStyle(u.el).top),
+          };
+        });
       // 毎フレーム transform を書く要素すべてに will-change: transform を付け、親 .tt の Paint を起こさない
-      const layers = [...fixed.map((f) => f.el), ...otherDays.map((d) => d.el), ...heads.map((h) => h.el), ...headTexts, ...axesList.map((a) => a.el), ...axisNums, ...unscale];
+      const layers = [...fixed.map((f) => f.el), ...otherDays.map((d) => d.el), ...heads.map((h) => h.el), ...headTexts, ...axesList.map((a) => a.el), ...axisNums, ...unscale.map((u) => u.el)];
       for (const el of layers) el.style.willChange = "transform";
       const cols = $tt.querySelectorAll(".tt-head-cell").length || 1;
       // 1fr で画面幅いっぱいに広がっている列はそれ以上縮まないため、下限を実幅に合わせて離したときの跳ね返りを防ぐ
