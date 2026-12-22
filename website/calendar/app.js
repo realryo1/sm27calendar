@@ -876,7 +876,8 @@
       pending.forEach((it) => apply(it, level, it.tiny));
       pending = pending.filter((it) => {
         const openH = it.ev.classList.contains("ev--noopentext") ? 0 : it.open?.offsetHeight ?? 0;
-        if (openH + it.inner.offsetHeight > it.ev.clientHeight - (level < it.prev ? SLACK : 0)) return true;
+        const lift = parseFloat(getComputedStyle(it.inner).marginTop); // 「映画館でも」を上の枠へ出しているときは負の値
+        if (openH + lift + it.inner.offsetHeight > it.ev.clientHeight - (level < it.prev ? SLACK : 0)) return true;
         it.level = level;
         return false;
       });
@@ -1023,13 +1024,14 @@
           const r = $ev.getBoundingClientRect();
           const $open = $ev.querySelector(".ev__open");
           const openH = $open && !$ev.classList.contains("ev--noopentext") ? $open.offsetHeight : 0;
+          const css = getComputedStyle(u.el);
           return {
             el: u.el,
             y: u.y,
             h: u.bottom - u.top,
-            natural: r.top - ttRect.top + $ev.clientTop + openH,
+            natural: r.top - ttRect.top + $ev.clientTop + openH + parseFloat(css.marginTop),
             bottom: r.bottom - ttRect.top - $ev.clientTop,
-            stick: base.rect.top - ttRect.top + parseFloat(getComputedStyle(u.el).top),
+            stick: base.rect.top - ttRect.top + parseFloat(css.top),
           };
         });
       // 毎フレーム transform を書く要素すべてに will-change: transform を付け、親 .tt の Paint を起こさない

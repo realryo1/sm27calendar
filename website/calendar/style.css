@@ -651,6 +651,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   border-bottom: 1px dashed var(--c);
 }
 .ev__inner {
+  --edge-font: round(clamp(.68rem, 7cqw, 1.1rem), 1px); /* 初日・最終日・映画館のバッジの文字 */
   position: sticky;
   z-index: 1; /* 終演側のグラデーション（::after）より前に出す */
   top: calc(var(--head) + var(--divider) + var(--tt-top) + 4px); /* 会場見出し・日付帯の直下に貼り付き、長い予定でもタイトルが隠れない */
@@ -695,14 +696,14 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   margin: 0 0 4px; /* 横の中央寄せは .ev__inner の align-items に任せる（auto だと、枠より広いときに右へはみ出す） */
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: round(clamp(.68rem, 7cqw, 1.1rem), 1px);
+  font-size: var(--edge-font);
   font-weight: 900;
   line-height: 1.4;
   white-space: nowrap;
 }
 .ev__edge--first { color: #4a2a00; background: #ffe45c; box-shadow: 0 0 0 2px #fff; }
 .ev__edge--last { color: #b3142e; background: #fff; border: 2px solid #b3142e; }
-.ev__edge--cinema { color: var(--c-dark); background: #fff; border: 2px solid var(--c-dark); }
+.ev__edge--cinema { color: var(--c-base-dark); background: #fff; border: 2px solid var(--c-base-dark); } /* 地が白なので、ダークでもライトの色のまま */
 /* 予定の高さに収まらないときは app.js の fitEvents が付けるクラスで、バッジ→サブタイトル→時刻の順に隠す（最後はタイトルのみ） */
 .ev--nobadge .ev__badges,
 .ev--nosub .ev__sub,
@@ -717,6 +718,9 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 /* OPEN の帯が低い／収まらないときは文字を消し（font-size: 0）、帯を背景にして、タイトルを上に詰める */
 .ev--noopentext .ev__open { font-size: 0; position: absolute; top: 0; left: 0; right: 0; } /* 斜線の帯は背景として残す */
 .tt .ev.ev--noopentext .ev__open + .ev__inner { padding-top: 2px; }
+/* 非公式で時刻も OPEN の文字も隠れたら、空になった時刻の行を消し、上下の余白も詰めて「非公式」とタイトルを枠に収める */
+.ev--fan.ev--notime.ev--noopentext .ev__meta { display: none; }
+.tt .ev--fan.ev--notime.ev--noopentext .ev__open + .ev__inner { padding-block: 4px; }
 
 /* 非公式（ファン主催）：エアメール風の斜めストライプの枠で囲み、大きな「非公式」ラベルを出す（公式は実線・グラデーション塗り） */
 .ev.ev--fan {
@@ -840,6 +844,10 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .ev-open:hover { filter: brightness(1.04) saturate(1.2); }
 /* 時刻もバッジも隠れたら、本体のタイトルを上に詰める（空になった行の分の隙間が残るので、上の余白を減らす。非公式の .ev--noopentext と同じ） */
 .ev-open + .ev--notime.ev--nobadge .ev__inner { padding-top: 2px; }
+/* そのとき「映画館でも」のバッジがあれば、上の点線の枠（文字は隠れて空いている）の中へ出し、本体はタイトルだけにする。
+   引き上げる量＝バッジの高さ（文字1.4行＋余白と枠6px）＋本体との間 6px。app.js の fitEvents とピンチは、この margin-top を読んで計算する */
+.ev-open + .ev--notime.ev--nobadge .ev__inner:has(> .ev__edge--cinema:first-child) { margin-top: calc(-1.4 * var(--edge-font) - 12px); }
+.tt.is-pinching .ev-open + .ev--notime.ev--nobadge:has(.ev__edge--cinema) { overflow: visible; clip-path: inset(-60px 0 0); } /* 上に出したバッジは切らない */
 .ev-open--notext .ev-open__label { visibility: hidden; } /* app.js の fitEvents が付ける。隠している間も大きさを測るので display: none にしない */
 .ev-open__label {
   font-family: var(--font-display);
@@ -1436,7 +1444,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   --pad: 12px;
   padding: var(--pad);
   border-radius: 16px;
-  border-top: 6px solid var(--c);
+  border: 2px solid var(--c);
   background: var(--col-paper);
   box-shadow: 0 4px 16px var(--col-shadow);
   scroll-margin-top: var(--gap);
@@ -1505,7 +1513,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .venue-card--live .train-live {
   margin: 16px calc(-1 * var(--pad)) calc(-1 * var(--pad));
   padding: 14px var(--pad) var(--pad);
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 14px 14px; /* カードの角丸16px − 枠線2px */
   background: var(--col-paper);
 }
 .vc-live__period { margin: 0; font-size: .88rem; font-weight: 700; color: var(--c-dark); }
