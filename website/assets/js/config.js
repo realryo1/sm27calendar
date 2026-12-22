@@ -10,7 +10,7 @@ window.TT_DATA = {
   // 画面に出る固定の文言。サイト名（name）・免責（disclaimer）・凡例（legend）は年ごとなので assets/2027/data.js にある。
   // <head> のメタタグ（title / description / OGP）は index.html に静的に置く必要があるので、サイト名や説明を変えるときは index.html のそちらも合わせて直す
   site: {
-    subtitle: "非公式アプリ",
+    subtitle: "非公式<wbr>アプリ",
     boardHint: "二本指で拡大縮小、予定タップで詳細表示",
     venuesTitle: "公式イベント",
     // 非公式の会場カードの前に置く表題
@@ -18,7 +18,7 @@ window.TT_DATA = {
     // フッター（免責の下）に出すリポジトリへのリンク
     repo: { label: "GitHub リポジトリ", url: "https://github.com/realryo1/sm27calendar" },
     // 予定のバッジ名
-    badges: { official: "公式", fan: "非公式", tentative: "時間仮", cinema: "映画館でも", firstDay: "初日", lastDay: "最終日" },
+    badges: { fan: "非公式", tentative: "時間仮", cinema: "映画館でも", firstDay: "初日", lastDay: "最終日" },
     // 予定カード・会場カードの見出しやラベル
     labels: {
       place: "場所",

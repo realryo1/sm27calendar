@@ -82,7 +82,7 @@
   // 画面の高さが変わったときに時間割と持ち手の高さを合わせる処理（下の持ち手の中で入れる。resize のまとめ処理が呼ぶ。持ち手の幅の下限は splitter がかけ直す）
   let syncSplit = null;
 
-  // 2カラム表示の持ち手：ドラッグ（ダブルクリックで半々、← → キーでも動く）で時間割の幅を変え、この端末に覚える（処理は util.js の splitter。グッズ一覧と共通）。
+  // 2カラム表示の持ち手：ドラッグ（ダブルクリックで初期の幅、← → キーでも動く）で時間割の幅を変え、この端末に覚える（処理は util.js の splitter。グッズ一覧と共通）。
   // 幅の下限は px で決める（2カラムは幅641px〜。横向きのスマホやiPad miniでも、時間割・会場一覧とも読める幅を残す）。
   // ドラッグ中は会場カードの中身を組み直さず、時間割だけを毎フレーム組み直す（style.css の .is-frozen）
   const $split = document.getElementById("split");
@@ -92,7 +92,7 @@
       $main,
       cssVar: "--board-w",
       key: "sm27-board-w",
-      def: 50,
+      def: matchMedia("(max-width: 1023px)").matches ? 60 : 50, // 狭い2カラムでは、時間割に会場が4列入るよう広めにする
       minA: 300,
       minB: 260,
       $frozen: $side,
@@ -201,7 +201,7 @@
         (v) => `<div class="tt-head-cell${off(v) ? " is-off" : ""}" data-l="${v.letter}"><div class="tt-head theme-${v.theme}">
           <span class="tt-head__letter">${v.letter}</span>
           <span class="tt-head__name" style="--nl:${nameWidth(v)}" title="${esc(v.place)}">${esc(colName(v))}</span>
-          <span class="tt-head__kind tt-head__kind--${v.official ? "official" : "fan"}"><span class="tt-head__kind-text">${v.official ? B.official : B.fan}</span></span>
+          ${v.official ? "" : `<span class="tt-head__kind"><span class="tt-head__kind-text">${B.fan}</span></span>`}
         </div>${sorting ? visBtn(v) : ""}</div>`
       )
       .join("")}`;
@@ -235,7 +235,8 @@
     $tt.style.setProperty("--cols", shown.length);
     const body = `calc(${range.end - range.start} * var(--hour))`;
     $tt.style.gridTemplateRows = `var(--divider) var(--head) ${body} repeat(${n - 1}, var(--divider) ${body}) var(--ghost-band, 0px) var(--ghost, 0px)`;
-    $tt.innerHTML = `${heads}${sections}${ghost}<div class="tt-day-tools"><div class="tt-tools">${sortBtnHtml()}${refreshBtn}</div></div><div class="tt-now" hidden></div>`;
+    $tt.innerHTML = `${heads}${sections}${ghost}<div class="tt-day-tools"><div class="tt-tools"><span class="tt-unofficial">${br(site.subtitle)}</span>${sortBtnHtml()}${refreshBtn}</div></div>
+      <div class="tt-rail" hidden><button type="button" class="tt-more" data-more></button></div><div class="tt-now" hidden></div>`;
 
     renderVenues();
     updateNow();
@@ -593,9 +594,11 @@
   // （スクロールのたびに測ると、そのたびにレイアウトを確かめることになる）
   let measured = null;
   let stuckDay = -1; // 会場見出しの真下まで上がった日（updateActiveChip）。描き直しで列が作り直されるので、測り直すときに忘れる
+  let restCols = -1; // 右に隠れた会場の数（updateCols）。同じく測り直すときに忘れる
   const invalidate = () => {
     measured = null;
     stuckDay = -1;
+    restCols = -1;
   };
   const measure = () => {
     if (measured) return measured;
@@ -603,8 +606,32 @@
     const bandH = $tt.querySelector(".tt-day").offsetHeight;
     const headH = $tt.querySelector(".tt-head-cell").offsetHeight;
     const safeT = parseFloat(getComputedStyle($tt).paddingTop) || 0;
-    return (measured = { bands: $tt.querySelectorAll(".tt-day"), tops: list.map((a) => a.offsetTop), bandH, headH, safeT, sticky: headH + bandH + safeT });
+    const cols = [...$tt.querySelectorAll(".tt-head-cell")].map((c) => ({ left: c.offsetLeft, right: c.offsetLeft + c.offsetWidth }));
+    return (measured = { bands: $tt.querySelectorAll(".tt-day"), tops: list.map((a) => a.offsetTop), bandH, headH, safeT, sticky: headH + bandH + safeT, cols, view: $scroll.clientWidth });
   };
+
+  // 右に隠れた会場の数をボタン（.tt-more）に出す。列の半分が見えていれば「見えている」とする
+  function updateCols() {
+    const { cols, view } = measure();
+    const to = $scroll.scrollLeft + view;
+    const rest = cols.filter(({ left, right }) => (left + right) / 2 > to).length;
+    if (rest === restCols) return; // 変わらないときは書かない
+    restCols = rest;
+    const $rail = $tt.querySelector(".tt-rail");
+    $rail.hidden = !rest;
+    $rail.style.setProperty("--view", `${view}px`);
+    const $more = $rail.querySelector(".tt-more");
+    $more.textContent = rest;
+    $more.setAttribute("aria-label", `右の会場を見る（あと${rest}）`);
+  }
+  // 右端で切れている列が左端に来るまで送る（1列が画面より広いときも進むよう、いま左端にある列は選ばない）
+  function showMore() {
+    const { cols, view } = measure();
+    const now = $scroll.scrollLeft;
+    const next = cols.find((c) => c.right > now + view + 1 && c.left - cols[0].left > now + 1) ?? cols.at(-1);
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    $scroll.scrollTo({ left: next.left - cols[0].left, behavior });
+  }
   const stickyOffset = () => measure().sticky;
 
   function scrollToDay(id, hour, behavior = "smooth") {
@@ -698,6 +725,7 @@
       tell({ type: "day", index: active }); // 2カラムのサイドバーの日付のバー（枠の nav.js）も合わせる
     }
     paintLabels();
+    updateCols();
   }
 
   // 日付ボタン（このページの日付のバー・枠のサイドバー）で、その日へ移る
@@ -734,6 +762,7 @@
   $tt.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-refresh]")) return tell({ type: "refresh" }); // 更新は枠（../assets/js/refresh.js）が行う
     if (ev.target.closest("[data-sort]")) return toggleSort();
+    if (ev.target.closest("[data-more]")) return showMore();
     const mv = ev.target.closest("[data-move]");
     if (mv) return moveVenue(...mv.dataset.move.split(":").map((x, i) => (i ? Number(x) : x)).slice(0, 2));
     const vis = ev.target.closest("[data-vis]");
@@ -815,6 +844,7 @@
   const updateDensity = (live = false, skipTail = false) => {
     if (!skipTail) fitTail();
     if (!live) fitEvents();
+    updateCols();
   };
 
   // 予定カードの内容（OPEN 帯＋文字）が高さに収まらないとき、バッジ→サブタイトル→時刻→OPEN の文字の順に隠し、最後はタイトルだけにする。
@@ -956,7 +986,7 @@
       const inView = (r) => inViewY(r) && r.right >= vLeft && r.left <= vRight;
       const dayEls = [...$tt.querySelectorAll(".tt-day")];
       const fixedSet = new Set([
-        ...$tt.querySelectorAll(".tt-day-tools, .tt-day--top"),
+        ...$tt.querySelectorAll(".tt-day-tools, .tt-day--top, .tt-rail:not([hidden])"),
         ...(dayEls[shownChip] ? [dayEls[shownChip]] : []),
       ]);
       const fixed = [...fixedSet].map(localOf);
@@ -1074,9 +1104,14 @@
         fitW = innerWidth;
         fitEvents();
       }
+      updateCols();
     });
   });
-  document.getElementById("split")?.addEventListener("resized", fitEvents);
+  document.getElementById("split")?.addEventListener("resized", () => {
+    invalidate(); // 列の幅が変わったので測り直す
+    fitEvents();
+    updateActiveChip();
+  });
   // Webフォント読み込みで文字の大きさが変わるため（フォントの CSS は後から非同期で読み込むので、読み込み完了のたびに測り直す）
   const refit = () => {
     invalidate();

@@ -26,7 +26,7 @@
 .day-chip[data-day],
 .day-chip--train { flex: 1 1 0; min-width: 0; padding: 4px 2px; }
 .day-chip__date { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.2; scale: var(--font-display-scale); }
-.day-chip__week { display: block; font-family: var(--font-display); font-size: .58rem; color: var(--col-ink-primary); scale: var(--font-display-scale); }
+.day-chip__week { display: block; font-family: var(--font-display); font-size: .68rem; color: var(--col-ink-primary); scale: var(--font-display-scale); }
 /* ブラウザの翻訳などで極端に長い文字列になっても、枠からはみ出さず … で省略する */
 .day-chip--train {
   overflow: hidden;
@@ -102,7 +102,7 @@
 /* 縦・横に余裕のあるスマホ（base.css と同じ条件）：高くなったバーに合わせて日付文字を大きくする */
 @media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
   .has-nav .day-chip__date { font-size: 1.15rem; }
-  .has-nav .day-chip__week { font-size: .62rem; }
+  .has-nav .day-chip__week { font-size: .74rem; }
 }
 /* 2カラムの下の帯（Fold系・横向きスマホ・縦タブレット）は、上下の隙間を等幅（--glass-gap）にする（--safe-b を足すと下が開きすぎる） */
 @media (min-width: 641px) and (max-width: 1023px) {
@@ -119,7 +119,7 @@
     --glass-radius: 22px;
   }
   .has-nav .day-chip__date { font-size: 1.15rem; }
-  .has-nav .day-chip__week { font-size: .62rem; }
+  .has-nav .day-chip__week { font-size: .74rem; }
 }
 
 /* ---------- ガラスのバーの中の日付ボタンと「市電いまどこ」（ガラスのバーの共通部分は base.css） ---------- */

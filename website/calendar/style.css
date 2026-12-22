@@ -16,7 +16,7 @@
 /* スマホ表示の切り替え幅は 640px に統一（ボトムバー・操作ヒント・会場列の横スクロール）。
    640px 超は6会場がすべて収まる列幅、640px 以下は列幅を広げて横スワイプで見る */
 
-/* 列が狭くなる幅では見出しを2段（会場名＋公式/非公式の帯）にするので、高さを確保 */
+/* 列が狭くなる幅では、会場見出しの2段にゆとりを取る */
 @media (max-width: 900px) {
   :root { --head: 66px; }
 }
@@ -45,6 +45,7 @@
   padding: 0;
   background: var(--col-paper);
   contain: layout style;
+  container: board / inline-size; /* 日付帯の中身を、画面ではなく時間割の幅で決める */
 }
 @media (max-width: 640px) {
   /* 1カラムは .tt-scroll の1本だけで縦横スクロールする（ページ全体はスクロールさせない） */
@@ -270,9 +271,8 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
 }
 .tt.is-pinching .ev { overflow: hidden; }
 .tt.is-pinching .ev__inner { transform-origin: center top; }
-.tt.is-pinching :is(.ev__open-text, .ev-wait__label, .ev-mark__label, .ev__last-label, .tt-axis__h, .tt-head__kind-text) { transform-origin: center center; }
-.tt.is-pinching :is(.tt-day, .tt-day-tools, .tt-corner, .tt-head-cell, .tt-axis) { transform-origin: 0 0; }
-.tt.is-pinching :is(.tt-head__letter, .tt-head__name) { transform-origin: left center; }
+.tt.is-pinching :is(.ev__open-text, .ev-wait__label, .ev-mark__label, .ev__last-label, .tt-axis__h, .tt-head__letter, .tt-head__name, .tt-head__kind-text) { transform-origin: center center; }
+.tt.is-pinching :is(.tt-day, .tt-day-tools, .tt-rail, .tt-corner, .tt-head-cell, .tt-axis) { transform-origin: 0 0; }
 
 .tt-corner {
   grid-row: 2;
@@ -290,106 +290,53 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   z-index: 4;
   background: var(--col-paper);
 }
-/* 会場見出しは列の背景色に溶け込ませ、主張を控えめに */
+/* 会場見出し：全体を会場の濃いめの色（--head-bg）で塗り、上段に頭文字（非公式の会場だけ「非公式」を添える）、下段に会場名を中央揃えで置く（列の幅に関係なく同じ並び） */
+.tt-head-cell { container-type: inline-size; }
 .tt-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(max-content, calc(100% / 3)); /* 公式／非公式の帯は幅の1/3（文字が収まらない狭さでは文字幅） */
-  grid-template-areas: "letter name kind";
+  grid-template-columns: 1fr auto auto 1fr;
+  grid-template-rows: 1fr 1fr;
+  grid-template-areas: ". letter kind ." "name name name name";
   align-items: center;
-  column-gap: 8px;
   height: 100%;
-  padding: 4px 10px;
   border-radius: 10px 10px 0 0;
-  border-bottom: 2px solid var(--c-light);
+  overflow: hidden;
+  --head-bg: color-mix(in srgb, var(--c-light) 75%, var(--c-tint)); /* 文字（--c-dark）が読めるよう、--c-light をほんの少し薄める */
   color: var(--c-dark);
-  background: var(--c-tint);
-  line-height: 1.25;
+  background: var(--head-bg);
+  line-height: 1.3;
 }
 .tt-head__letter {
   grid-area: letter;
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1rem;
   line-height: 1;
-  color: var(--c-base);
   scale: var(--font-display-scale);
-  opacity: .7;
 }
+/* 会場名は改行せず1行で、見出しの幅に収まる大きさに自動で縮める（--nl は app.js が出す名前の幅の目安） */
 .tt-head__name {
   grid-area: name;
   overflow: hidden;
+  padding: 0 4px;
   font-weight: 900;
-  font-size: .82rem;
+  font-size: round(down, clamp(.57rem, calc((100cqw - 14px) / var(--nl)), .9rem), 1px);
+  text-align: center;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.tt-head__name small { font-size: .78em; font-weight: 700; letter-spacing: 0; }
-/* 見出し右端の公式／非公式の帯。左の会場色との境目はグラデーション */
+/* 「非公式」は上段いっぱいの斜線の地＋赤系の文字で、公式と違うことが一目で分かるように。文字は改行させず、幅に応じて小さくする */
 .tt-head__kind {
   grid-area: kind;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  margin: -4px -10px -4px 0;
-  justify-content: center;
-  padding: 0 10px 0 18px;
-  border-radius: 0 10px 0 0;
+  margin-left: 5px; /* 頭文字との間（公式の会場では頭文字が真ん中に来るよう、column-gap は使わない） */
   font-weight: 900;
-  font-size: .9rem;
+  font-size: round(down, clamp(12px, 17cqw, 15px), 1px);
   white-space: nowrap;
-}
-/* 公式は会場色の薄い帯でさりげなく */
-.tt-head__kind--official {
-  color: var(--c-dark);
-  font-weight: 700;
-  background: linear-gradient(to right, transparent, var(--c-light) 70%);
-}
-/* 非公式は斜線の地＋赤系の文字で、公式と違うことが一目で分かるように */
-.tt-head__kind--fan {
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  line-height: 1.15;
   color: var(--col-fan);
-  background:
-    linear-gradient(to right, var(--c-tint), transparent 40%),
-    repeating-linear-gradient(-45deg, rgb(194 53 79 / .16) 0 5px, rgb(255 255 255 / .6) 5px 10px);
 }
-.tt-head__kind small { font-size: .6em; font-weight: 700; }
-/* 見出しの幅が狭いとき（スマホ・縮小表示）は、上段（頭文字＋会場名）と下段（公式／非公式の帯）の2エリアに分ける */
-.tt-head-cell { container-type: inline-size; }
-@container (max-width: 230px) {
-  .tt-head {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: 1fr 1fr; /* 会場名と公式/非公式の帯を 1:1 の高さで上下に分ける */
-    grid-template-areas: "letter name" "kind kind";
-    column-gap: 5px;
-    padding: 0 6px;
-    overflow: hidden;
-  }
-  .tt-head__letter { font-size: 1rem; }
-  /* 会場名は改行せず1行で、見出しの幅に収まる大きさに自動で縮める（--nl は app.js が出す名前の幅の目安） */
-  .tt-head__name {
-    font-size: round(down, clamp(.5rem, calc((100cqw - 44px) / var(--nl)), .85rem), 1px);
-    line-height: 1.3;
-  }
-  /* 下段は見出しの左右いっぱいに広げた帯。グラデーションは使わない */
-  .tt-head .tt-head__kind {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: center;
-    gap: 4px;
-    align-self: stretch;
-    align-items: center;
-    margin: 0 -6px;
-    padding: 0 6px;
-    border-radius: 0;
-    /* 帯の文字は改行させず、幅に応じて小さくする */
-    white-space: nowrap;
-    font-size: 15px;
-    line-height: 1.3;
-  }
-  .tt-head .tt-head__kind--official { font-weight: 700; background: var(--c-light); }
-  .tt-head .tt-head__kind--fan { background: repeating-linear-gradient(-45deg, rgb(194 53 79 / .16) 0 5px, rgb(255 255 255 / .6) 5px 10px); }
+.tt-head:has(.tt-head__kind) {
+  background:
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--col-fan) 16%, var(--col-paper)) 0 5px, var(--col-paper) 5px 10px) top / 100% 50% no-repeat,
+    var(--head-bg);
 }
 
 /* 日付の帯。1日目の帯（--top）は会場見出しの上に常に貼り付き、今見ている日を表す。2日目以降は日の境目に置く普通の帯 */
@@ -433,6 +380,7 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   z-index: 1;
   flex: none;
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-left: auto;
   margin-right: 6px;
@@ -458,6 +406,69 @@ html:not(.has-nav) .day-nav { display: none; } /* github.io（サイドバーな
   background: var(--brand-gradient) border-box; /* 縁（透明の枠線）の下まで塗る。省くと枠線の部分にグラデーションが繰り返されて縁が見える */
 }
 .is-refreshing .tt-refresh { pointer-events: none; }
+/* 「非公式アプリ」の表示。ボタンの左に、いつも2行（<wbr> の位置で折る）で出す */
+.tt-unofficial {
+  width: min-content;
+  margin-right: 4px;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  word-break: keep-all;
+}
+/* 時間割が狭いとき：日付と重ならないよう、英字と同じ意味の「（木）」を省く */
+@container board (max-width: 350px) {
+  .tt-day__ja { display: none; }
+}
+/* 右に隠れた会場の数と、右へ送るボタン（.tt-more）。見えている幅（--view。app.js の updateCols）の右端に貼り付け、右に隠れた会場がないときは出さない。
+   .tt-rail はボタンを貼り付けるための見えない枠 */
+.tt-rail {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: start;
+  position: sticky;
+  top: var(--tt-top);
+  left: 0;
+  z-index: 7;
+  width: var(--view, 100%);
+  height: var(--divider);
+  pointer-events: none;
+}
+.tt-rail[hidden] { display: none; }
+.tt-more {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 28px;
+  height: var(--head);
+  padding: 0;
+  border: 0;
+  border-radius: 10px 0 0 10px;
+  font-family: var(--font-display);
+  font-size: .85rem;
+  line-height: 1;
+  color: var(--col-ink);
+  background: var(--glass-bg);
+  box-shadow: -2px 0 8px var(--col-shadow-strong);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.tt-more::after { /* 右向きの矢印 */
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: -4px;
+  border: solid currentColor;
+  border-width: 2.5px 2.5px 0 0;
+  rotate: 45deg;
+}
+.tt-more:focus-visible { outline: 2px solid var(--col-ink-primary); outline-offset: -2px; }
 html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み終えるまで、空の枠（紫の四角など）を見せない */
 .toast {
   position: fixed;
@@ -559,7 +570,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   border-radius: 999px;
   background: var(--col-paper);
   font-family: var(--font-display);
-  font-size: .88rem;
+  font-size: 1rem; /* 軸の幅（31px）に2桁が収まる最大 */
   letter-spacing: -.04em;
   text-align: center;
 }
@@ -1680,14 +1691,6 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 html[data-theme="dark"] {
   --col-logo-dark: #d9a5ce;
   --col-logo: #c492b5;
-}
-:where(html[data-theme="dark"]) .tt-head__kind--fan {
-  background:
-    linear-gradient(to right, var(--c-tint), transparent 40%),
-    repeating-linear-gradient(-45deg, rgb(242 107 131 / .22) 0 5px, rgb(28 24 48 / .65) 5px 10px);
-}
-@container (max-width: 230px) {
-  :where(html[data-theme="dark"]) .tt-head .tt-head__kind--fan { background: repeating-linear-gradient(-45deg, rgb(242 107 131 / .22) 0 5px, rgb(28 24 48 / .65) 5px 10px); }
 }
 :where(html[data-theme="dark"]) .ev--tentative {
   --c: #6f6d82;
