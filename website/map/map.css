@@ -163,6 +163,24 @@ body { height: 100%; overflow: hidden; }
   box-shadow: 0 2px 6px var(--col-shadow-strong);
 }
 .pin b { font-weight: 400; line-height: 1; rotate: 45deg; } /* しずく形を回した分を戻して、文字は立てる */
+/* 横長のピン（map.osm.pins の wide）：文字が2字以上。角丸の下に、しずく形と同じ高さの先を付ける。幅の半分は map.js の offset と合わせる */
+.pin--wide, .pin--wide span { width: 46px; }
+.pin--wide span { position: relative; border-radius: 999px; rotate: none; background: linear-gradient(var(--c-base-light), var(--c-base)); }
+.pin--wide span::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border: solid var(--col-on-accent);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  background: var(--c-base);
+}
+.pin--wide b { position: relative; z-index: 1; rotate: none; white-space: nowrap; }
 .osm .pin__label {
   position: absolute;
   left: 100%;
