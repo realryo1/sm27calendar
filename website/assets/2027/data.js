@@ -211,6 +211,7 @@ window.TT_YEAR = {
             title: "雪ミク<wbr>雪像",
             shortTitle: "雪像",
             sub: "ライトアップ",
+            keepSub: true, // 縮小しても sub を隠さない
             front: true,
             blockTheme: "blush",
             start: "18:00",

@@ -393,7 +393,7 @@
         <span class="ev__title">${e.official ? "" : `<span class="ev__fan-label">${B.fan}</span>`}${
           `<span class="ev__title-full">${br(e.title)}</span><span class="ev__title-min">${br(e.shortTitle)}</span>`
         }</span>
-        ${e.sub ? `<span class="ev__sub">${br(e.sub)}</span>` : ""}
+        ${e.sub ? `<span class="ev__sub${e.keepSub ? " ev__sub--keep" : ""}">${br(e.sub)}</span>` : ""}
       </span>
       ${lastEntry}
     </button>`;
