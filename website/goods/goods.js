@@ -176,6 +176,8 @@
     const ev = C.eventOf(V);
     return foldCard({
       theme: "violet",
+      id: "booth-live",
+      no: "live",
       open: !!V.open,
       n: liveGoods.length,
       title: V.title ?? C.TEXT.at.live,
@@ -191,6 +193,8 @@
     if (!V) return "";
     return foldCard({
       theme: "rose",
+      id: "booth-popup",
+      no: "popup",
       open: !!V.open,
       n: popupGoods.length,
       title: V.title,

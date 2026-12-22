@@ -319,6 +319,10 @@
         case "booth": // マップ → グッズ：切り替えて、そのカードへ
           go("goods", { type: "card", id: m.id });
           break;
+        case "calendar": // マップ（周辺の地図のピン） → カレンダー：切り替えて、その会場カードへ
+          show(home.id, true);
+          SM27_HOME.send({ type: "venue", letter: m.letter });
+          break;
         case "select": // グッズでカードを開いた：切り替えず、マップでそのブースを選んでおく
           send("map", { type: "pick", id: m.id, show: false });
           break;

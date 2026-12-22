@@ -12,7 +12,7 @@
 
   // ---------- ページどうしのやりとり ----------
   // カレンダーの中（iframe）では、親（nav.js）にメッセージを送ってグッズのページに切り替えてもらい、取り次いでもらう（やりとりの中身は ../goods/goods.js の「ページどうしのやりとり」）。
-  //   送る：{ type: "booth", id }（グッズに切り替えてそのカードへ）／{ type: "ready" }（読み込み終わり）
+  //   送る：{ type: "booth", id }（グッズに切り替えてそのカードへ）／{ type: "calendar", letter }（カレンダーに切り替えてその会場カードへ）／{ type: "ready" }（読み込み終わり）
   //   受ける：{ type: "pick", id, show }（showならそのブースを枠のまん中へ）／{ type: "hits", hits, active }（しぼり込みの結果）
   // 親が無いとき（このページを直接開いたとき）は、グッズのページを、ブースの番号つきのハッシュ（#booth-○○）で開く
   const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../assets/js/embed.js が付ける
@@ -24,6 +24,13 @@
     const url = TT_UTIL.pageUrl("../goods/");
     url.search = location.search;
     url.hash = id ? `#booth-${id}` : "";
+    location.assign(url);
+  };
+  // カレンダーに切り替えて、その会場記号の会場カードへ（地図のピンのカードから）
+  const toCalendar = (letter) => {
+    if (embedded) return tell({ type: "calendar", letter });
+    const url = TT_UTIL.pageUrl("../");
+    url.hash = `#venue-${letter}`;
     location.assign(url);
   };
 
@@ -48,6 +55,7 @@
     osmOffline: "オフラインのため、地図は表示できません。",
     geo: ["現在地", "現在地を表示"],
     geoFar: "距離が離れています。それでも移動しますか？",
+    pin: { open: "開場", start: "開演", lastEntry: "最終入場", noTime: "時間未発表", fan: "非公式", mikunavi: "ミクナビチェックイン", calendar: "カレンダーへ", goods: "グッズへ" },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1316,11 +1324,37 @@
       addRail(lmap);
     });
     // ピン：calendar.events の mapDisp（{ 名前: [緯度, 経度] }）から、カレンダーの会場の記号（A・B…）と列の色で立てる。地図だけのピン（map.osm.pins）は先に置いて後ろにする。
-    // しずく形の先（まん中から下へ約20px）が場所。近いピンどうしで文字が重なるときは3つ目の数（px）で文字だけ上下にずらす
+    // しずく形の先（まん中から下へ約20px）が場所。ピンを押すと情報カード（pinCard）を上に出す（開くのは1つだけ。もう一度押すか、地図を押すと閉じる）
+    let openPin = null;
+    const showPin = (el) => {
+      openPin?.classList.remove("is-open");
+      openPin?.firstElementChild.setAttribute("aria-expanded", "false");
+      openPin = el;
+      if (!el) return;
+      el.classList.add("is-open");
+      el.firstElementChild.setAttribute("aria-expanded", "true");
+      // カードが地図の端で切れるときは、収まるまで地図を動かす（左上は、安全な余白を避けた出典の置き場所を端とみなす）
+      const r = el.querySelector(".pin__card").getBoundingClientRect();
+      const { left, top } = $osm.querySelector(".maplibregl-ctrl-top-left").getBoundingClientRect();
+      const { right } = $osm.getBoundingClientRect();
+      const dx = Math.min(0, r.left - left - 8) || Math.max(0, r.right - right + 8);
+      const dy = Math.min(0, r.top - top - 8);
+      if (dx || dy) lmap.panBy([dx, dy]);
+    };
+    lmap.on("click", () => showPin(null));
     for (const ev of [...(M.osm.pins ?? []), ...(Y.calendar?.events ?? [])]) {
-      for (const [name, [lat, lng, labelY]] of Object.entries(ev.mapDisp ?? {})) {
-        const dy = labelY ? ` style="--dy:${labelY}px"` : "";
-        const el = Object.assign(document.createElement("div"), { className: ev.wide ? "pin pin--wide" : "pin", title: name, innerHTML: `<span class="theme-${esc(ev.theme ?? "pink")}"><b>${esc(ev.letter)}</b></span><em class="pin__label"${dy}>${esc(name)}</em>` });
+      for (const [name, [lat, lng, own]] of Object.entries(ev.mapDisp ?? {})) {
+        const el = Object.assign(document.createElement("div"), {
+          className: ev.wide ? "pin pin--wide" : "pin",
+          innerHTML: `<button type="button" class="pin__btn" title="${esc(name)}" aria-label="${esc(name)}" aria-expanded="false"><span class="theme-${esc(ev.theme ?? "pink")}"><b>${esc(ev.letter)}</b></span></button>${pinCard(name, ev, own)}`,
+        });
+        el.addEventListener("click", (e) => {
+          e.stopPropagation(); // 地図の click（閉じる）に渡さない
+          if (e.target.closest(".pin__btn")) showPin(el === openPin ? null : el);
+          else if (e.target.closest("[data-cal]")) toCalendar(ev.letter);
+          else if (e.target.closest("[data-goods]")) toGoods(ev.goods);
+        });
+        el.addEventListener("dblclick", (e) => e.stopPropagation()); // カードの上では拡大しない
         new ML.Marker({ element: el, anchor: "top-left", offset: [ev.wide ? -23 : -14, -34] }).setLngLat([lng, lat]).addTo(lmap);
       }
     }
@@ -1331,6 +1365,38 @@
     }).observe($osm);
     trainTick = trainMarker(ML, lmap);
     trainTick();
+  }
+  // ピンの情報カード：予定の名前・場所・日付・時間と、カレンダー（予定のピンだけ）・グッズ（予定に goods があるときだけ）へのボタン。
+  // own は地点ごとの上書き（mapDisp の3つ目）。session があれば、その公演だけを出す
+  function pinCard(name, ev, own = {}) {
+    const e = { ...ev, ...own };
+    const hm = (t) => t.replace(/^0/, "");
+    const days = e.from ? `${C.daysText([e.from])}〜${C.daysText([e.to])}` : e.period ?? C.daysText(e.days);
+    const time = (s) => {
+      if (s.allDay) return TEXT.pin.noTime;
+      if (!s.start) return "";
+      const label = s.startLabel ?? (s.open ? TEXT.pin.start : "");
+      const span = `${hm(s.start)}${s.end && s.tentative !== "end" ? `〜${hm(s.end)}` : ""}`;
+      return [
+        s.startLabel && !s.open ? "" : s.sub,
+        s.open && `${TEXT.pin.open} ${hm(s.open)}`,
+        `${label} ${span}`.trim(),
+        s.lastEntry && `${TEXT.pin.lastEntry} ${hm(s.lastEntry)}`,
+      ].filter(Boolean).join("　");
+    };
+    const sessions = e.sessions?.filter((s) => !own.session || s.id === own.session).map((s) => ({ ...e, ...s })) ?? [e];
+    const times = sessions.map(time).filter(Boolean);
+    const fan = ev.official === false;
+    // 見出しは予定の名前（<wbr> は折り返してよい位置）、その下に場所。名前の無い地図だけのピンは、場所を見出しにする
+    const title = (own.session ? sessions[0] : e).title;
+    // 「」の副題は別の行にし、長い題も語の間で折れるよう、改行しない空白はふつうの空白にする
+    const names = title?.replace(/[\n\u00A0]/g, " ").split(/<wbr>(?=「)/);
+    const head = names ? `${names.map((t) => `<p class="pin__name">${esc(t).replace(/&lt;wbr&gt;/g, "<wbr>")}</p>`).join("")}<p class="pin__place">${esc(name)}</p>` : `<p class="pin__name">${esc(name)}</p>`;
+    const go = [
+      (Y.calendar?.events ?? []).includes(ev) && `<button type="button" data-cal>${esc(TEXT.pin.calendar)}</button>`,
+      e.goods && `<button type="button" data-goods>${esc(TEXT.pin.goods)}</button>`,
+    ].filter(Boolean);
+    return `<div class="pin__card${fan ? " pin__card--fan" : ""} theme-${esc(ev.theme ?? "pink")}">${fan ? `<p class="pin__chip">${esc(TEXT.pin.fan)}</p>` : ""}${e.mikunavi ? `<p class="pin__chip pin__chip--navi">${esc(TEXT.pin.mikunavi)}</p>` : ""}${head}${days ? `<p>${esc(days)}</p>` : ""}${times.map((t) => `<p>${esc(t)}</p>`).join("")}${e.pinNote ? `<p class="pin__note">${esc(e.pinNote)}</p>` : ""}${go.length ? `<div class="pin__go">${go.join("")}</div>` : ""}</div>`;
   }
   // 雪ミク電車の現在位置ピン（時刻表からの予測は ../assets/js/train.js の共通計算を使用）。運行中は走行位置を、運行外は車庫に「お休み中」を置き、地図が見えているあいだ15秒ごとに更新する
   let trainTick = null;

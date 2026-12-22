@@ -568,9 +568,20 @@
     if (!el) return;
     window.TT_TRAIN_ENSURE?.();
     el.closest(".venue-card").scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+    flash(el);
+  }
+  const flash = (el) => {
     el.classList.remove("is-flash");
     void el.offsetWidth;
     el.classList.add("is-flash");
+  };
+  // 会場記号の会場カードへ移って強調する（周辺の地図のピンから。画面の切り替えと同時なので、すぐ移る）
+  function showVenue(letter) {
+    const el = document.getElementById(`venue-${letter}`);
+    if (!el) return;
+    window.TT_TRAIN_ENSURE?.();
+    el.scrollIntoView({ block: "start", inline: "nearest" });
+    flash(el);
   }
 
   function showWait(id) {
@@ -1168,12 +1179,13 @@
   updateActiveChip();
   setDayIndex(shownChip);
   document.documentElement.classList.add("is-ready");
+  if (hashId.startsWith("venue-")) showVenue(hashId.slice(6)); // マップのページを直接開いていたとき（map.js の toCalendar）
 
   setInterval(updateNow, 60 * 1000);
 
   // ---------- 枠とのやりとり（sm27: "calendar"。相手は ../assets/js/nav.js と refresh.js） ----------
   // こちら → 枠：{ type: "ready", day }（読み込み終わりと、枠の hello への返事。day は今の日）・{ type: "day", index }（今の日が変わった）・{ type: "refresh" }（更新ボタン）
-  // 枠 → こちら：{ type: "day", id }（サイドバーの日付ボタン）・{ type: "train" }（サイドバーの「市電いまどこ」）・
+  // 枠 → こちら：{ type: "day", id }（サイドバーの日付ボタン）・{ type: "train" }（サイドバーの「市電いまどこ」）・{ type: "venue", letter }（周辺の地図のピンの「カレンダーへ」）・
   //              { type: "toast", msg, ms, sub }（更新の吹き出し）・{ type: "refreshing", on }（更新中の見た目）
   window.addEventListener("message", (ev) => {
     const m = ev.data;
@@ -1184,6 +1196,9 @@
         break;
       case "day":
         goDay(m.id);
+        break;
+      case "venue":
+        showVenue(m.letter);
         break;
       case "train": {
         // このページの「市電いまどこ」（#train-live へのリンク）と同じ所へ移る
