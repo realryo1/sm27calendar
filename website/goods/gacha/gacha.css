@@ -128,7 +128,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 
 /* ---------- 開封の舞台 ---------- */
 .stage {
-  --dw: min(62vw, 300px, max(150px, calc((100dvh - 330px) * 5 / 7))); /* 束のカードの幅 */
+  --dw: min(68vw, 300px, max(180px, calc((100dvh - 240px) * 5 / 7))); /* 束のカードの幅 */
   --keep: calc(var(--safe-b) + 48px); /* 画面の下の端にあける余白（ボタンを置かない） */
   --under: calc(50% + (var(--safe-t) - var(--safe-b)) / 2 + var(--dw) * .7 - 24px); /* 束の下の端（.cards.is-deck は margin-bottom の半分だけ中央より上） */
   position: fixed;

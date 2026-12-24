@@ -27,6 +27,8 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <script src="../../assets/js/theme.js"></script>
+  <!-- X の内蔵ブラウザ（iPhone）は、ステータスバーの下から表示するのに上の安全な余白も報告し、上が二重に空く（base.css の .is-x-ios） -->
+  <script>if (/Twitter for iPhone/.test(navigator.userAgent)) document.documentElement.classList.add("is-x-ios");</script>
   <!-- アプリの前面に重ねて開いたとき（?embed=1。nav.js）は、安全な余白を枠からもらい、html に .is-embed を付ける -->
   <script src="../../assets/js/embed.js"></script>
   <link rel="icon" href="../../favicon.ico" sizes="48x48">

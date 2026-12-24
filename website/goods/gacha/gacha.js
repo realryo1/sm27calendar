@@ -158,13 +158,14 @@
       .catch(() => null);
     return buffers[name];
   };
+  const MASTER_VOL = 0.8; // 全体の音量係数
   const playSound = async (name, vol = 0.9) => {
     const a = audio();
     const b = a && (await loadSound(name));
     if (!b) return;
     const src = a.createBufferSource(), g = a.createGain();
     src.buffer = b;
-    g.gain.value = vol;
+    g.gain.value = vol * MASTER_VOL;
     src.connect(g).connect(a.destination);
     src.start();
   };
@@ -187,7 +188,7 @@
     if (!tearGain || !ctx) return;
     const t = ctx.currentTime;
     tearGain.gain.cancelScheduledValues(t);
-    tearGain.gain.setTargetAtTime(Math.min(speed * 1.2, 0.9), t, 0.03);
+    tearGain.gain.setTargetAtTime(Math.min(speed * 1.2, 0.9) * MASTER_VOL, t, 0.03);
     tearSrc.playbackRate.setTargetAtTime(0.9 + Math.min(speed, 1.5) * 0.35, t, 0.03);
   };
   const tearStop = () => {
