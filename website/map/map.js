@@ -1372,20 +1372,23 @@
     const e = { ...ev, ...own };
     const hm = (t) => t.replace(/^0/, "");
     const days = e.from ? `${C.daysText([e.from])}〜${C.daysText([e.to])}` : e.period ?? C.daysText(e.days);
+    const sessions = e.sessions?.filter((s) => !own.session || s.id === own.session).map((s) => ({ ...e, ...s })) ?? [e];
+    // 日付ごとに時間が違う予定（sub が無い複数セッション）は、時間の行にその日の日付を添える
+    const perDay = !own.session && sessions.length > 1 && sessions.every((s) => !s.sub && Array.isArray(s.days) && s.days.length);
     const time = (s) => {
       if (s.allDay) return TEXT.pin.noTime;
       if (!s.start) return "";
       const label = s.startLabel ?? (s.open ? TEXT.pin.start : "");
       const span = `${hm(s.start)}${s.end && s.tentative !== "end" ? `〜${hm(s.end)}` : ""}`;
       return [
-        s.startLabel && !s.open ? "" : s.sub,
+        perDay ? C.daysText(s.days) : s.startLabel && !s.open ? "" : s.sub,
         s.open && `${TEXT.pin.open} ${hm(s.open)}`,
         `${label} ${span}`.trim(),
         s.lastEntry && `${TEXT.pin.lastEntry} ${hm(s.lastEntry)}`,
       ].filter(Boolean).join("　");
     };
-    const sessions = e.sessions?.filter((s) => !own.session || s.id === own.session).map((s) => ({ ...e, ...s })) ?? [e];
     const times = sessions.map(time).filter(Boolean);
+    const showDays = perDay ? "" : days;
     const fan = ev.official === false;
     // 見出しは予定の名前（<wbr> は折り返してよい位置）、その下に場所。名前の無い地図だけのピンは、場所を見出しにする
     const title = (own.session ? sessions[0] : e).title;
@@ -1396,7 +1399,7 @@
       (Y.calendar?.events ?? []).includes(ev) && `<button type="button" data-cal>${esc(TEXT.pin.calendar)}</button>`,
       e.goods && `<button type="button" data-goods>${esc(TEXT.pin.goods)}</button>`,
     ].filter(Boolean);
-    return `<div class="pin__card${fan ? " pin__card--fan" : ""} theme-${esc(ev.theme ?? "pink")}">${fan ? `<p class="pin__chip">${esc(TEXT.pin.fan)}</p>` : ""}${e.mikunavi ? `<p class="pin__chip pin__chip--navi">${esc(TEXT.pin.mikunavi)}</p>` : ""}${head}${days ? `<p>${esc(days)}</p>` : ""}${times.map((t) => `<p>${esc(t)}</p>`).join("")}${e.pinNote ? `<p class="pin__note">${esc(e.pinNote)}</p>` : ""}${go.length ? `<div class="pin__go">${go.join("")}</div>` : ""}</div>`;
+    return `<div class="pin__card${fan ? " pin__card--fan" : ""} theme-${esc(ev.theme ?? "pink")}">${fan ? `<p class="pin__chip">${esc(TEXT.pin.fan)}</p>` : ""}${e.mikunavi ? `<p class="pin__chip pin__chip--navi">${esc(TEXT.pin.mikunavi)}</p>` : ""}${head}${showDays ? `<p>${esc(showDays)}</p>` : ""}${times.map((t) => `<p>${esc(t)}</p>`).join("")}${e.pinNote ? `<p class="pin__note">${esc(e.pinNote)}</p>` : ""}${go.length ? `<div class="pin__go">${go.join("")}</div>` : ""}</div>`;
   }
   // 雪ミク電車の現在位置ピン（時刻表からの予測は ../assets/js/train.js の共通計算を使用）。運行中は走行位置を、運行外は車庫に「お休み中」を置き、地図が見えているあいだ15秒ごとに更新する
   let trainTick = null;
