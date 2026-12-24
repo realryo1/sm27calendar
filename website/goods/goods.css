@@ -136,7 +136,7 @@
 .search input::placeholder { color: var(--col-secondary); opacity: 1; }
 .search input:focus { outline: none; border-color: var(--col-ink-primary); box-shadow: 0 0 0 4px rgb(221 103 226 / .15); }
 /* 売り場のボタン（すべて・公式物販・企業ブース・ライブ物販・HMVポップ）。色は売り場の .theme-○○、すべてはカレンダーの日付ボタンと同じグラデーション */
-.ats { display: grid; grid-template-columns: repeat(5,minmax(0, 1fr)); gap: 6px; }
+.ats { display: grid; grid-template-columns: repeat(3,minmax(0, 1fr)); gap: 6px; }
 /* すべてだけは売り場の色が無いので、紫にする（売り場のボタンは .theme-○○ の色。ここに書くと .theme-○○ を上書きするので、すべてに限る） */
 .at[data-at="all"] { --c: var(--col-secondary); --c-dark: var(--col-ink); --c-light: var(--col-secondary-light); --c-tint: var(--col-secondary-lighter); }
 .at {

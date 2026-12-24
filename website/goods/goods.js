@@ -13,7 +13,7 @@
 
   const C = window.TT_CATALOG(Y);
   const { esc } = window.TT_UTIL; // 共通の ../assets/js/util.js
-  const { norm, onSale, officialGoods, liveGoods, popupGoods, looseGoods, boothsOf, goodsAt,noticeBy, KIND_THEME, boothInfo, boothText, byTags, tag, tagsOf } = C;
+  const { norm, onSale, officialGoods, liveGoods, popupGoods, foodGoods, looseGoods, boothsOf, goodsAt,noticeBy, KIND_THEME, boothInfo, boothText, byTags, tag, tagsOf } = C;
 
   const TEXT = {
     all: "すべて",
@@ -75,8 +75,8 @@
   const booths = G.booths;
   // 売り場のボタンの点数は売り場ごとに数える。「すべて」は、複数の売り場に出る品も1点
   const boothSale = G.items.filter((g) => boothsOf(g).length && onSale(g));
-  const COUNT = { official: officialGoods.length, booth: boothSale.length, live: liveGoods.length, popup: popupGoods.length, loose: looseGoods.length };
-  const TOTAL = new Set([...officialGoods, ...boothSale, ...liveGoods, ...popupGoods, ...looseGoods]).size;
+  const COUNT = { official: officialGoods.length, booth: boothSale.length, live: liveGoods.length, popup: popupGoods.length, food: foodGoods.length, loose: looseGoods.length };
+  const TOTAL = new Set([...officialGoods, ...boothSale, ...liveGoods, ...popupGoods, ...foodGoods, ...looseGoods]).size;
 
   // ---------- 品の行 ----------
   // 品の1行：左に品名とタグ（折り返す）、右に値段。グッズの行（wish にグッズの id）は、左端の箇条書きの印をほしいものの♡にする（wishlist.js が押したときと見た目を受け持つ）。data-text は検索用（品名・会社名・ブース名）
@@ -204,6 +204,30 @@
     });
   }
 
+  // コラボメニュー（飲食）：施設・企画ごとのカード（データの food.groups）。中は店舗名（maker）ごとにまとめる
+  function foodCards() {
+    const groups = G.food?.groups ?? [];
+    if (!groups.length && !foodGoods.length) return "";
+    return groups
+      .map((fg) => {
+        const gs = foodGoods.filter((g) => g.foodGroup === fg.id);
+        if (!gs.length && !fg.lines?.length) return "";
+        const body = `${(fg.lines ?? []).map((t) => `<p class="note">${esc(t)}</p>`).join("")}
+          ${linkList([...(fg.notices ?? []).map((id) => noticeBy.get(id)).filter(Boolean), ...(fg.links ?? [])])}
+          ${[...C.groupBy(gs, (g) => g.maker)].map(([m, list]) => `<h4 class="official__maker">${esc(m)}</h4><ul class="items">${list.map((g) => goodsRow(g)).join("")}</ul>`).join("")}`;
+        return foldCard({
+          theme: fg.theme ?? "teal",
+          id: `booth-food-${fg.id}`,
+          no: `food-${fg.id}`,
+          open: !!fg.open,
+          n: gs.length,
+          title: fg.title,
+          body,
+        });
+      })
+      .join("");
+  }
+
   // 会場の売り場・設備（ブースの無いもの：主催展示・ワークショップ・クロークなど）の説明。マップで押すと、ここへ移る。
   // event があれば、日時・場所の行とリンクを予定から足す（catalog.js の spotOf）
   const infoSpots = Object.entries(M.spots).filter(([, s]) => !s.booths && !s.official).map(([id, s]) => [id, C.spotOf(s)]);
@@ -238,14 +262,14 @@
   };
 
   // ---------- 売り場のしぼり込みのボタンと節 ----------
-  const THEME = { official: "gold", booth: "pink", live: "violet", popup: "rose", loose: "indigo", spot: "violet" };
+  const THEME = { official: "gold", booth: "pink", live: "violet", popup: "rose", food: "teal", loose: "indigo", spot: "violet" };
   // ボタンの名前。幅が足りないときは <wbr> の位置で2行に折り返す（goods.css の .at__label）
-  const BUTTON = { all: TEXT.all, official: "公式<wbr>物販", booth: "企業<wbr>ブース", live: "ライブ<wbr>物販", popup: "HMV<wbr>ポップ" };
+  const BUTTON = { all: TEXT.all, official: "公式<wbr>物販", booth: "企業<wbr>ブース", live: "ライブ<wbr>物販", popup: "HMV<wbr>ポップ", food: "コラボ<wbr>メニュー" };
   function guideHtml() {
     const btn = (at, n) =>
       `<button type="button" class="at${at === "all" ? "" : ` theme-${THEME[at]}`}" data-at="${at}" aria-pressed="false">` +
       `<span class="at__label">${BUTTON[at]}</span><span class="at__n"><b>${n}</b>点</span></button>`;
-    return `<div class="ats">${btn("all", TOTAL)}${["official", "booth", "live", "popup"]
+    return `<div class="ats">${btn("all", TOTAL)}${["official", "booth", "live", "popup", "food"]
       .map((at) => btn(at, COUNT[at]))
       .join("")}</div>`;
   }
@@ -307,6 +331,7 @@
     section("booth", booths.length ? `<div class="booth-list">${booths.map(boothCard).join("")}</div>` : "") +
     section("live", liveCard()) +
     section("popup", popupCard()) +
+    section("food", foodCards()) +
     section("loose", looseCard()) +
     section("spot", spotsHtml());
   window.TT_WISH(Y, C); // ほしいものリスト（wishlist.js。品の行の♡と、浮かぶボタン・左の列）

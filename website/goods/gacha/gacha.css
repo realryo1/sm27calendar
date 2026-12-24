@@ -5,6 +5,7 @@
 .r2, .top2 { --rc: #9185DE; --rc-light: #BFB5FF; --rc-dark: #4F458F; }
 .r3, .top3 { --rc: #DD67E2; --rc-light: #F7BFFF; --rc-dark: #873890; }
 .r4, .top4 { --rc: #D9CA5E; --rc-light: #fff6c2; --rc-dark: #736B32; }
+.r-food, .top-food { --rc: #D08100; --rc-light: #ffc567; --rc-dark: #8f5900; }
 
 /* ---------- 入口 ----------
    3Dの棚（舞台の canvas。pack3d.js の shelf）の上に、タイトル・注意書きを重ねる（body.has-shelf）。
@@ -519,26 +520,123 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
   gap: 10px;
   animation: deal .3s;
 }
-/* 10連・予算：上の端・一覧・ボタン・下の端の間をどれも同じだけあける（ボタンは一覧の下の空きの真ん中になる）。入り切らないときは一覧だけが縮んでスクロールする */
-.stage.n10.is-final:not([hidden]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, auto) auto;
-  align-content: space-evenly;
-  gap: 0;
-  padding-bottom: var(--keep);
+/* 単発の結果：カードを上へ上げ、ステッカー・ボタンとの間にゆとりを作る */
+.stage.n1.is-final .cards.is-deck {
+  transform: translateY(-88px);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1);
 }
-.stage.n10.is-final .cards { align-self: stretch; }
-.stage.n10.is-final .result { position: relative; inset: auto; padding-top: 8px; }
+.stage.n1.is-final .result {
+  top: calc(var(--under) - 56px);
+  gap: 10px;
+}
+/* 10連・予算：一覧を画面いっぱいに広げ、結果（合計・ステッカー・ボタン）は下端に黒ぼかしで重ねて、カードが裏へ滑らかに透けるようにする */
+.stage.n10.is-final:not([hidden]) {
+  display: block;
+  overflow: hidden;
+  padding: 0;
+}
+.stage.n10.is-final .cards.is-grid {
+  height: 100%;
+  align-content: start;
+  padding: calc(var(--safe-t) + 16px) 10px calc(var(--keep) + 270px);
+}
+@media (min-width: 720px) {
+  .stage.n10.is-final .cards.is-grid { padding-bottom: calc(var(--keep) + 230px); }
+}
+.stage.n10.is-final .result {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  z-index: 5;
+  padding: 36px 16px var(--keep);
+  justify-content: flex-end;
+}
+.stage.n10.is-final .result::before {
+  content: "";
+  position: absolute;
+  inset: -28px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(14, 10, 24, 0) 0%, rgba(14, 10, 24, .68) 38%, rgba(14, 10, 24, .92) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
+}
 /* 折りたたみ端末を開いた画面（正方形に近いタッチの画面）：結果の全体を少し下げる */
 @media (pointer: coarse) and (min-width: 600px) and (min-aspect-ratio: 2/3) and (max-aspect-ratio: 3/2) {
   .stage { --keep: calc(var(--safe-b) + 28px); }
-  .stage.n10.is-final:not([hidden]) { padding-top: calc(var(--safe-t) + 32px); }
 }
 .result[hidden] { display: none; }
 .result__sum { margin: 0; font-weight: 700; font-size: 1.1rem; }
+.result__bonus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  max-width: min(94vw, 620px);
+}
+.result__bonus[hidden] { display: none; }
+.bonus__stack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 4px 6px;
+}
+.bonus__card {
+  position: relative;
+  flex: none;
+  width: 78px;
+  aspect-ratio: 545 / 337;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .45);
+  transform: rotate(var(--rot, 0deg));
+  animation: bonusPop .42s cubic-bezier(.2, 1.4, .4, 1) calc(var(--i, 0) * 60ms) both;
+}
+.bonus__card + .bonus__card { margin-left: -38px; }
+@media (max-width: 719px) {
+  .result__bonus { flex-direction: column; gap: 6px; width: 100%; }
+  .bonus__card { width: 66px; }
+  .bonus__card + .bonus__card { margin-left: -40px; }
+}
+.bonus__card img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+.bonus__text {
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: .95rem;
+  letter-spacing: .04em;
+  color: #3d2400;
+  background: var(--gold-gradient);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  white-space: nowrap;
+  animation: bonusPop .42s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes bonusPop {
+  from { opacity: 0; transform: scale(.65) translateY(8px) rotate(var(--rot, 0deg)); }
+  to { opacity: 1; transform: scale(1) translateY(0) rotate(var(--rot, 0deg)); }
+}
 .result__btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 @media (min-width: 720px) { .result__btns { grid-template-columns: repeat(4, 1fr); } }
+.result__note {
+  margin: 2px 0 0;
+  font-size: .7rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, .72);
+  text-align: center;
+}
+.result__note[hidden] { display: none; }
 .btn {
   min-width: 120px;
   padding: 10px 18px;

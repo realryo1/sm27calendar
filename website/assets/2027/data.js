@@ -725,7 +725,36 @@ window.TT_YEAR = {
       { id: "official", kind: "official", label: "公式のグッズ一覧", url: "https://snowmiku.com/2027/goods.html" },
       { id: "hmv-news", kind: "maker", booth: "n1", label: "HMVの販売ページ（ねんどろいど）", url: "https://www.hmv.co.jp/news/article/261028138/#figure" },
       { id: "hmv-popup", kind: "maker", label: "HMVのポップアップショップ告知", event: "hmv-popup", date: "2026-12-10" },
+      { id: "wingbay-collabo", kind: "maker", label: "ウイングベイ小樽コラボフェア", url: "https://snowmiku.com/2027/collaboration-detail_wingbay.html", date: "2026-12-24" },
+      { id: "aoao-collabo", kind: "maker", label: "SNOW MIKU×AOAO SAPPORO 2027", url: "https://aoao-sapporo.blue/all/41779/", date: "2026-12-24" },
     ],
+    // コラボメニュー（飲食）。品は items に floor: "food"・foodGroup で入れる。ほしいもの登録とグッズガチャの両方に出る
+    food: {
+      tabLabel: "コラボメニュー",
+      groups: [
+        {
+          id: "wingbay",
+          theme: "pink",
+          title: "WINGBAY OTARU COLLABO FAIR",
+          lines: [
+            "期間：2027/1/29（金）〜2/7（日）",
+            "特典：対象メニュー1品の注文につき、非売品ステッカー全7種からランダムで1枚（なくなり次第終了、種類は選べない）",
+            "雑貨・お土産店（1番街2F ヴィレッジヴァンガード／5番街1F パシオズ／グランドパーク小樽1F 小樽マルシェ）：ピアプロキャラクターズ関連商品を税別1,000円以上購入で1会計1枚",
+          ],
+          notices: ["wingbay-collabo"],
+        },
+        {
+          id: "aoao",
+          theme: "sky",
+          title: "AOAO SAPPORO 6F シロクマベーカリー＆",
+          lines: [
+            "期間：2027/1/9（土）〜3/15（月）",
+            "時間：10:00〜22:00（LO 21:30）。最終日（3/15）は15:00まで",
+          ],
+          notices: ["aoao-collabo"],
+        },
+      ],
+    },
     // 会場の外のポップアップショップ。グッズは items に floor: "popup" で入れる。tabLabel は絞り込みボタン・節の見出し名。event の予定のリンクを先に出す
     popup: {
       event: "hmv-popup",
@@ -796,6 +825,31 @@ window.TT_YEAR = {
       { id: "hmv-shikishi", maker: "HMV", name: "クリア色紙（ランダム全11種）", price: 800, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"], img: { src: "hmv-popup-goods", uv: [0.057, 0.366, 0.277, 0.758] } },
       { id: "hmv-carabiner", maker: "HMV", name: "アクリルカラビナ（全6種）", price: 1500, unit: "各", places: ["hmvonly"], floor: "popup", src: ["hmv-popup"], img: { src: "hmv-popup-goods", uv: [0.369, 0.378, 0.64, 0.728] } },
       { id: "hmv-strap", maker: "HMV", name: "チャーム付きストラップ", price: 1200, places: ["hmvonly"], floor: "popup", src: ["hmv-popup"], img: { src: "hmv-popup-goods", uv: [0.741, 0.368, 0.92, 0.721] } },
+      // コラボメニュー：WINGBAY OTARU SNOW MIKU 2027 COLLABO FAIR（2027/1/29〜2/7）
+      { id: "food-momo-parfait", maker: "CREPE MOMO（1番街2F）", name: "ひみつの☆白桃パフェ", price: 750, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-01-momo.webp" } },
+      { id: "food-momo-lemon", maker: "CREPE MOMO（1番街2F）", name: "シャンティリーレモン", price: 700, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-01-momo.webp" } },
+      { id: "food-narutoya-curry", maker: "小樽なると屋（1番街2F）", name: "ユキミクカレー", price: 1000, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-02-otaru-narutoya.webp" } },
+      { id: "food-isshin1-roll", maker: "持帰り寿司 魚一心（1番街2F）", name: "雪ミク海鮮巻", price: 980, note: "テイクアウト", places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-03-mochikaeri-sushi-sakana-isshin.webp" } },
+      { id: "food-isshin1-ramen", maker: "持帰り寿司 魚一心（1番街2F）", name: "雪ミクラーメン（醤油味）", price: 1100, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-03-mochikaeri-sushi-sakana-isshin.webp" } },
+      { id: "food-mos-burger", maker: "モスバーガー（1番街2F）", name: "白いモスバーガー ドリンクSセット", price: 1000, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-05-white-mos-burger-2026.webp" } },
+      { id: "food-lloyds-milk", maker: "LLOYD'S COFFEE（3番街1F）", name: "雪ミクふわふわいちごみるく（テイクアウト810円）", price: 825, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-06-royce-coffee.webp" } },
+      { id: "food-lloyds-gelato", maker: "LLOYD'S COFFEE（3番街1F）", name: "クロワッサンジェラート〜雪ミクショコラベリー〜", price: 880, note: "イートイン", places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-06-royce-coffee.webp" } },
+      { id: "food-diyo-curry", maker: "スパイスダイニングDIYO（5番街1F）", name: "ユキミクカレー", price: 1580, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-07-spice-dining-diyo.webp" } },
+      { id: "food-diyo-lassi", maker: "スパイスダイニングDIYO（5番街1F）", name: "ユキミクラッシー", price: 780, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-07-spice-dining-diyo.webp" } },
+      { id: "food-naruto-set", maker: "若鶏時代なると（5番街1F）", name: "ひみつの☆めたもるセット", price: 1500, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-08-wakadori-jidai-naruto.webp" } },
+      { id: "food-kahisakan-toast", maker: "カフェ可否茶館（5番街1F）", name: "ふわふわフレンチトーストセット", price: 1500, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-10-kahisakan.webp" } },
+      { id: "food-capricciosa-panna", maker: "カプリチョーザ小樽店（5番街1F）", name: "ぷるっとめたもる！ひみつのブルーパンナコッタ", price: 880, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-11-capricciosa.webp" } },
+      { id: "food-isshin5-roll", maker: "鮨処 魚一心（5番街1F）", name: "雪ミク海鮮巻", price: 980, note: "テイクアウト", places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-12-sushidokoro-sakana-isshin.webp" } },
+      { id: "food-isshin5-ramen", maker: "鮨処 魚一心（5番街1F）", name: "雪ミクラーメン（塩味）", price: 1100, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-12-sushidokoro-sakana-isshin.webp" } },
+      { id: "food-thirtyone-sundae", maker: "サーティワン（5番街1F）", name: "ダブルサンデー", price: 790, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-13-thirtyone.webp" } },
+      { id: "food-ura-coffee", maker: "ウラキッチン（5番街2F）", name: "マシュマロコーヒー", price: 800, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-14-ura-kitchen.webp" } },
+      { id: "food-ura-cocoa", maker: "ウラキッチン（5番街2F）", name: "マシュマロココア", price: 800, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-14-ura-kitchen.webp" } },
+      { id: "food-grandpark-cocktail", maker: "グランドパーク小樽 マリーナバー＆レストラン（2F）", name: "オリジナルノンアルコールカクテル", price: 900, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-16-grand-park-otaru.webp" } },
+      { id: "food-grandpark-tea", maker: "グランドパーク小樽 マリーナバー＆レストラン（2F）", name: "バタフライピーティー", price: 900, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-16-grand-park-otaru.webp" } },
+      { id: "food-grandpark-cake", maker: "グランドパーク小樽 マリーナバー＆レストラン（2F）", name: "ケーキセット（ホワイトチョコレートムース＋上記どちらか）", price: 1300, places: [], floor: "food", foodGroup: "wingbay", src: ["wingbay-collabo"], img: { url: "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-16-grand-park-otaru.webp" } },
+      // コラボメニュー：SNOW MIKU×AOAO SAPPORO 2027（2027/1/9〜3/15）
+      { id: "food-aoao-float", maker: "シロクマベーカリー＆（6F）", name: "雪ミクAOAOフロート", price: 750, places: [], floor: "food", foodGroup: "aoao", src: ["aoao-collabo"], img: { url: "https://aoao-sapporo.blue/wp-content/uploads/2026/12/7966bae78213db11914ad7af893f8431-1024x707.jpg" } },
+      { id: "food-aoao-croissant", maker: "シロクマベーカリー＆（6F）", name: "あおあおクロワッサン〜雪ミクver〜", price: 550, places: [], floor: "food", foodGroup: "aoao", src: ["aoao-collabo"], img: { url: "https://aoao-sapporo.blue/wp-content/uploads/2026/12/7966bae78213db11914ad7af893f8431-1024x707.jpg" } },
     ],
   },
 };

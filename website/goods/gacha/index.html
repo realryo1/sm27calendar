@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- 見出しの書体は、このページで使う字だけ（text=）を取る。書体で出す字を増やしたら足す（無い字は端末の書体になる） -->
-  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%20%2C0123456789ACDGHIKMNORSUW%C2%A5%E3%81%8D%E3%81%AA%E3%82%92%E3%82%AF%E3%82%BF%E3%83%83%E3%83%91%E3%83%97%E4%BA%88%E5%8D%98%E5%90%84%E5%A5%BD%E7%99%BA%E7%AE%97%E9%80%A3%EF%BC%81" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%20%2C0123456789ACDGHIKMNORSUW%C2%A5%E3%81%8D%E3%81%AA%E3%82%92%E3%82%AF%E3%82%BF%E3%83%83%E3%83%91%E3%83%97%E4%BA%88%E5%8D%98%E5%90%84%E5%A5%BD%E7%99%BA%E7%AE%97%E9%80%A3%EF%BC%81"></noscript>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%20%2C0123456789ACDGHIKMNORSUW%C2%A5%E3%81%8D%E3%81%AA%E3%82%92%E3%82%AF%E3%82%BF%E3%83%83%E3%83%91%E3%83%97%E4%BA%88%E5%8D%98%E5%90%84%E5%A5%BD%E7%99%BA%E7%AE%97%E9%80%A3%E9%A3%AF%EF%BC%81" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%20%2C0123456789ACDGHIKMNORSUW%C2%A5%E3%81%8D%E3%81%AA%E3%82%92%E3%82%AF%E3%82%BF%E3%83%83%E3%83%91%E3%83%97%E4%BA%88%E5%8D%98%E5%90%84%E5%A5%BD%E7%99%BA%E7%AE%97%E9%80%A3%E9%A3%AF%EF%BC%81"></noscript>
   <link rel="stylesheet" href="../../assets/2027/theme.css">
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="gacha.css">
@@ -76,12 +76,17 @@
     <button type="button" class="btn stage__skip" id="skipAll" hidden>スキップ</button>
     <div class="result" id="result" hidden>
       <p class="result__sum" id="sum"></p>
+      <div class="result__bonus" id="bonus" hidden>
+        <div class="bonus__stack" id="bonusStack" aria-hidden="true"></div>
+        <p class="bonus__text" id="bonusText"></p>
+      </div>
       <div class="result__btns">
         <button type="button" id="packs" class="btn">パック選択</button>
         <button type="button" id="again" class="btn btn--primary">もう1回</button>
         <button type="button" id="close" class="btn">閉じる</button>
         <a id="post" class="btn" target="_blank" rel="noopener noreferrer">Xにポスト</a>
       </div>
+      <p class="result__note" id="bonusNote" hidden>※ステッカーは対象メニュー1品につきランダム1枚</p>
     </div>
   </div>
 </body>

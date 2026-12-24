@@ -16,6 +16,8 @@
     { k: "UR", below: Infinity },
   ];
   const rankOf = (it) => RARITY.findIndex((r) => it.price < r.below);
+  const isFood = (it) => it.floor === "food";
+  const labelOf = (it) => (isFood(it) ? "飯" : RARITY[rankOf(it)].k);
   const HIGH = 3; // SSR 以上を「高レア」とする
 
   // ---------- シード付きの乱数（mulberry32）。同じシードとパックから同じ結果になる ----------
@@ -200,7 +202,7 @@
   const cardEl = (it, i) => {
     const rank = rankOf(it);
     const el = document.createElement("div");
-    el.className = `card r${rank}`;
+    el.className = `card ${isFood(it) ? "r-food" : `r${rank}`}`;
     el.style.setProperty("--i", i);
     const credit = creditOf(it);
     el.innerHTML = `
@@ -208,7 +210,7 @@
         <div class="card__back"></div>
         <div class="card__front">
           <div class="card__art">${credit ? `<a class="card__credit" target="_blank" rel="noopener noreferrer"></a>` : ""}</div>
-          <span class="card__rar">${RARITY[rank].k}</span>
+          <span class="card__rar">${labelOf(it)}</span>
           <div class="card__plate">
             <p class="card__name${nameWidth(it.name) > 18 ? " is-long" : ""}"></p>
             <div class="card__foot">
@@ -461,11 +463,58 @@
     if (p.amount) sum.textContent = `合計 ${yen(total)}　お釣り ${yen(p.amount - total)}`;
     else if (n > 1) sum.textContent = `合計 ${yen(total)}　最高 ${RARITY[top].k}`;
     else sum.hidden = true;
+    // ウイングベイ小樽コラボフェアのメニューが出た数だけ、ノベルティのステッカー全7種をUV切り抜きで重ね表示（シード再現）
+    const STICKER_URL = "https://snowmiku.com/2027/images/subpage/collaboration/wingbay/img-sticker.webp";
+    const STICKER_UVS = [
+      [0.0188, 0.0210, 0.3193, 0.3050], // 初音ミク
+      [0.3497, 0.0210, 0.6508, 0.3050], // 鏡音リン
+      [0.6818, 0.0210, 0.9823, 0.3050], // 鏡音レン
+      [0.0182, 0.3571, 0.3193, 0.6403], // 巡音ルカ
+      [0.3497, 0.3571, 0.6508, 0.6403], // MEIKO
+      [0.6812, 0.3571, 0.9823, 0.6403], // KAITO
+      [0.3503, 0.6941, 0.6508, 0.9765], // ラビット・ユキネ
+    ];
+    const stickers = items.filter((it) => it.floor === "food" && it.foodGroup === "wingbay").length;
+    const bonus = $("bonus");
+    const bonusNote = $("bonusNote");
+    const bonusStack = $("bonusStack");
+    bonus.hidden = !stickers;
+    bonusNote.hidden = !stickers;
+    bonusStack.innerHTML = "";
+    if (stickers) {
+      $("bonusText").textContent = `ステッカー ×${stickers}枚ゲット！`;
+      const sr = rng(p.seed ^ 0x571c8e2);
+      const show = Math.min(stickers, 10);
+      const mid = (show - 1) / 2;
+      for (let i = 0; i < show; i++) {
+        const [u0, v0, u1, v1] = STICKER_UVS[Math.floor(sr() * STICKER_UVS.length)];
+        const du = u1 - u0, dv = v1 - v0;
+        const card = document.createElement("div");
+        card.className = "bonus__card";
+        card.style.setProperty("--i", i);
+        card.style.setProperty("--rot", `${(i - mid) * (show > 1 ? 4 : 0)}deg`);
+        const img = document.createElement("img");
+        img.src = STICKER_URL;
+        img.alt = "";
+        img.loading = "eager";
+        img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+        Object.assign(img.style, {
+          width: `${(1 / du) * 100}%`,
+          height: `${(1 / dv) * 100}%`,
+          left: `${(-u0 / du) * 100}%`,
+          top: `${(-v0 / dv) * 100}%`,
+        });
+        card.appendChild(img);
+        bonusStack.appendChild(card);
+      }
+    }
     // 共有（X の投稿リンク。本文に最高レア度の品名と合計金額）
+    const bonusText = stickers ? ` ステッカー×${stickers}` : "";
     const text =
-      p.amount ? `グッズガチャ 予算${yen(p.amount)}：${n}品 ${yen(total)}（消化率${Math.floor((total / p.amount) * 100)}%）最高${RARITY[top].k}「${best.name}」`
+      (p.amount ? `グッズガチャ 予算${yen(p.amount)}：${n}品 ${yen(total)}（消化率${Math.floor((total / p.amount) * 100)}%）最高${RARITY[top].k}「${best.name}」`
       : n > 1 ? `グッズガチャ ${p.name}：最高${RARITY[top].k}「${best.name}」 合計${yen(total)}`
-      : `グッズガチャ ${p.name}：${RARITY[top].k}「${best.name}」`;
+      : `グッズガチャ ${p.name}：${labelOf(best)}「${best.name}」`) + bonusText;
     $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text, url: urlOf(p) })}`;
     result.hidden = false;
   }
