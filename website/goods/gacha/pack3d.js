@@ -3,7 +3,8 @@
 //   shelf([{ id, kind, name, sub }]) … フックに、種類ごとにパックを何枚か掛けて並べ（入口）、選んだフックの id を返す。
 //     選んだパックはフックから抜けてそのまま切る場面へ移り、フックとほかのパックは消える。壁は描かない（後ろが透ける）
 //   single(kind, name, sub) … 棚を出さずに、そのパックを切る場面に置く（もう1回・共有 URL）
-//   cut({ color, n, high, deck, onCut, onFly }) … 指・マウスで線を引いて切らせ、袋が線の両側へ飛んで、中のカードの束が残るまで待つ。
+//   cut({ color, n, high, deck, onDrawStart, onDraw, onDrawEnd, onCut, onFly }) … 指・マウスで線を引いて切らせ、袋が線の両側へ飛んで、中のカードの束が残るまで待つ。
+//     線を引き始めたとき onDrawStart、引いているあいだ onDraw（速さ px/ms）、離したとき onDrawEnd、切れたとき onCut を呼ぶ（切る音のため）
 //     パックは、中の束が deck()（{ rect：束の一番上のカードの画面の位置 }）に
 //     重なる位置に置く。袋の本体が飛ぶ直前に onFly を呼び、そのときの deck() の位置へ束を動かす。そこから先は gacha.js が同じ位置に置いたカード（HTML）を使う
 //   stop() … 片付ける（待っている shelf・cut は null で終わる）
@@ -684,6 +685,7 @@
       if (phase === "cut" && waitCut) {
         stroke = [[e.clientX, e.clientY, performance.now()]];
         canvas.setPointerCapture(e.pointerId);
+        cutOpts?.onDrawStart?.();
       }
     });
     canvas.addEventListener("pointermove", (e) => {
@@ -696,7 +698,12 @@
         if (h || e.pointerType === "mouse") setFocus(h ? shelf.hooks.indexOf(h) : -1);
         canvas.style.cursor = h ? "pointer" : "";
       }
-      if (stroke) stroke.push([e.clientX, e.clientY, performance.now()]);
+      if (stroke) {
+        const prev = stroke[stroke.length - 1], now = performance.now();
+        stroke.push([e.clientX, e.clientY, now]);
+        // 切る音のため、引く速さ（px/ms）を渡す
+        cutOpts?.onDraw?.(Math.hypot(e.clientX - prev[0], e.clientY - prev[1]) / Math.max(now - prev[2], 1));
+      }
     });
     canvas.addEventListener("pointerleave", () => { pointer.in = false; if (shelf) setFocus(-1); });
     canvas.addEventListener("pointerup", (e) => {
@@ -708,11 +715,12 @@
         const s = stroke;
         stroke = null;
         fading.push(s);
+        cutOpts?.onDrawEnd?.();
         tryCut(s);
       }
       down = null;
     });
-    canvas.addEventListener("pointercancel", () => { stroke = null; down = null; });
+    canvas.addEventListener("pointercancel", () => { stroke = null; down = null; cutOpts?.onDrawEnd?.(); });
     addEventListener("keydown", (e) => {
       if (!active || e.target.closest?.("a, button, input, select")) return;
       if (phase === "shelf" && waitPick && shelf) {

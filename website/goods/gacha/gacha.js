@@ -12,12 +12,12 @@
     { k: "N", below: 1500 },
     { k: "R", below: 3000 },
     { k: "SR", below: 5000 },
-    { k: "SSR", below: 7000 },
-    { k: "UR", below: Infinity },
+    { k: "SSR", below: Infinity },
   ];
   const rankOf = (it) => RARITY.findIndex((r) => it.price < r.below);
   const isFood = (it) => it.floor === "food";
   const labelOf = (it) => (isFood(it) ? "飯" : RARITY[rankOf(it)].k);
+  const soundOf = (it, r = rankOf(it)) => (isFood(it) ? "kira1" : r >= 3 ? "cute1" : r === 2 ? "cute2" : null);
   const HIGH = 3; // SSR 以上を「高レア」とする
 
   // ---------- シード付きの乱数（mulberry32）。同じシードとパックから同じ結果になる ----------
@@ -27,25 +27,36 @@
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  // 品は同じ確率で引く。10連は重複あり（計画書の未決事項。いまは11品しかないため）
+  // 品は同じ確率で引く。10連は重複あり。飯（コラボメニュー）は1回の開封で最大3枚まで
+  const FOOD_MAX = 3;
   const draw = (seed, n) => {
     const r = rng(seed);
-    return Array.from({ length: n }, () => ITEMS[Math.floor(r() * ITEMS.length)]);
+    const goodsOnly = ITEMS.filter((it) => !isFood(it));
+    const out = [];
+    let food = 0;
+    for (let i = 0; i < n; i++) {
+      const pool = food >= FOOD_MAX && goodsOnly.length ? goodsOnly : ITEMS;
+      const it = pool[Math.floor(r() * pool.length)];
+      if (isFood(it)) food++;
+      out.push(it);
+    }
+    return out;
   };
-  // 予算パック：残りの額で買える品から選び続ける（重複なし）。消化率が低すぎる（90%未満）ときだけ組み直し、いちばん良い組を使う
+  // 予算パック：残りの額で買える品から選び続ける（重複なし・飯は最大3枚）。消化率が低すぎる（90%未満）ときだけ組み直し、いちばん良い組を使う
   const BUDGETS = [10000, 30000];
   const budgetDraw = (seed, amount) => {
     const r = rng(seed);
     let best = [], bestSum = -1;
     for (let tries = 0; tries < 30 && bestSum < amount * 0.9; tries++) {
       const pool = [...ITEMS], picked = [];
-      let left = amount;
+      let left = amount, food = 0;
       for (;;) {
-        const can = pool.filter((it) => it.price <= left);
+        const can = pool.filter((it) => it.price <= left && (food < FOOD_MAX || !isFood(it)));
         if (!can.length) break;
         const it = can[Math.floor(r() * can.length)];
         pool.splice(pool.indexOf(it), 1);
         picked.push(it);
+        if (isFood(it)) food++;
         left -= it.price;
       }
       const sum = amount - left;
@@ -120,15 +131,63 @@
     });
   };
 
-  // ---------- 音（WebAudio。資産を持たない）・振動 ----------
+  // ---------- 音（切る音は効果音ラボの素材、ほかはWebAudioの合成音）・振動 ----------
   let ctx = null;
   const audio = () => {
-    if (!SOUND) return null;
     try { ctx ||= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); } catch { return null; }
     return ctx;
   };
-  const tone = (freq, at, dur = 0.18, type = "sine", vol = 0.12) => {
+  // 切る音（sound/tear.mp3「ラップをちぎる」）と割れた音（sound/shine.mp3「きらーん1」）。
+  // 読めないとき（file:// など）は無音で先へ進む
+  const buffers = {};
+  const loadSound = (name) => {
+    if (buffers[name]) return buffers[name];
     const a = audio();
+    if (!a) return Promise.resolve(null);
+    buffers[name] = fetch(`sound/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => a.decodeAudioData(b))
+      .catch(() => null);
+    return buffers[name];
+  };
+  const playSound = async (name, vol = 0.9) => {
+    const a = audio();
+    const b = a && (await loadSound(name));
+    if (!b) return;
+    const src = a.createBufferSource(), g = a.createGain();
+    src.buffer = b;
+    g.gain.value = vol;
+    src.connect(g).connect(a.destination);
+    src.start();
+  };
+  // 線を引いているあいだ、切る音を繰り返す。速さ（px/ms）で音量と高さを変え、止まれば消える
+  let tearSrc = null, tearGain = null;
+  const tearStart = async () => {
+    const a = audio();
+    const b = a && (await loadSound("tear"));
+    if (!b || tearSrc) return;
+    tearSrc = a.createBufferSource();
+    tearSrc.buffer = b;
+    tearSrc.loop = true;
+    tearGain = a.createGain();
+    tearGain.gain.value = 0;
+    tearSrc.connect(tearGain).connect(a.destination);
+    tearSrc.start();
+  };
+  const tearMove = (speed) => {
+    if (!tearGain) return;
+    const t = ctx.currentTime;
+    tearGain.gain.cancelScheduledValues(t);
+    tearGain.gain.setTargetAtTime(Math.min(speed * 1.2, 0.9), t, 0.03);
+    tearSrc.playbackRate.setTargetAtTime(0.9 + Math.min(speed, 1.5) * 0.35, t, 0.03);
+  };
+  const tearStop = () => {
+    if (!tearSrc) return;
+    try { tearSrc.stop(); } catch {}
+    tearSrc = tearGain = null;
+  };
+  const tone = (freq, at, dur = 0.18, type = "sine", vol = 0.12) => {
+    const a = SOUND && audio();
     if (!a) return;
     const o = a.createOscillator(), g = a.createGain();
     o.type = type;
@@ -264,7 +323,7 @@
       c.style.zIndex = list.length - k;
       c.style.visibility = k > 6 ? "hidden" : ""; // 7枚目より下は同じ位置に隠れて見えないので描かない
     });
-  const setTop = (rank) => { stage.classList.remove("top0", "top1", "top2", "top3", "top4"); stage.classList.add(`top${rank}`); drawGlow(rank); };
+  const setTop = (rank) => { stage.classList.remove("top0", "top1", "top2", "top3"); stage.classList.add(`top${rank}`); drawGlow(rank); };
   // 舞台の放射の光の絵（gacha.css の .stage__glow）。レア度が変わったときだけ描く。rank が無ければ消す
   let glowRank = null;
   const drawGlow = (rank) => {
@@ -366,6 +425,7 @@
   const tap = () => new Promise((r) => (waitTap = r));
   const next = (dir = TAP) => { const r = waitTap; waitTap = null; r?.(dir); };
   const throwCard = (card, dir) => {
+    playSound("slide", 0.7);
     card.style.setProperty("--tx", dir.x.toFixed(3));
     card.style.setProperty("--ty", dir.y.toFixed(3));
     card.classList.add("is-thrown");
@@ -373,6 +433,7 @@
   // 束ごと裏返す（縦の軸で回し、真横を向いたところで表にして、並びを逆にする）
   // （束の傾きは transform、裏返しは rotate。奥行きは舞台の perspective）
   const turnOver = async (cards) => {
+    playSound("slide", 0.7);
     await cardsEl.animate([{ rotate: "y 0deg" }, { rotate: "y 90deg" }], { duration: 170, easing: "ease-in" }).finished;
     cardsEl.classList.add("no-anim");
     cards.forEach((c) => c.classList.add("is-flipped"));
@@ -388,13 +449,13 @@
     if (s.n > 1) cardsEl.dataset.count = `${i + 1} / ${s.n}`;
     setTop(r);
     stage.classList.add("is-open");
+    // レア度の音：飯はkira1、SRは可愛く輝く2、SSRは可愛く輝く1（N・Rはめくり音のみ）
+    const snd = soundOf(s.items[i], r);
+    if (snd) playSound(snd, 0.8);
     if (r >= HIGH) {
       restart("is-flash");
       confetti(r);
-      sfx.fanfare(r);
       buzz([30, 40, 60]);
-    } else {
-      sfx.flip(r);
     }
   };
 
@@ -444,6 +505,8 @@
     setTop(top);
     stage.classList.add("is-open", "is-final");
     if (n > 1) {
+      // カード出現アニメーション（40ms間隔）に合わせてスライド音を枚数分鳴らす
+      for (let i = 0; i < n; i++) setTimeout(() => { if (s.alive()) playSound("slide", 0.5); }, i * 40);
       cardsEl.className = `cards is-grid${n <= 3 ? " is-few" : ""}`;
       cardsEl.style.setProperty("--n", n);
       cardsEl.style.setProperty("--rows3", Math.ceil(n / 3)); // 3列・5列のときの段の数（カードの大きさを決める）
@@ -454,7 +517,10 @@
       cards[0].classList.add("is-flipped");
     }
     if (skipped) confetti(top);
-    if (skipped && s.mode !== "skip") sfx.fanfare(top);
+    if (skipped && s.mode !== "skip") {
+      const snd = n === 1 ? soundOf(items[0]) : top >= 3 ? "cute1" : top === 2 ? "cute2" : null;
+      if (snd) playSound(snd, 0.8);
+    }
     // 結果の1行（単発はカードに書いてあるので、合計は出さない）
     const total = items.reduce((a, it) => a + it.price, 0);
     const best = items.find((it) => rankOf(it) === top);
@@ -531,7 +597,7 @@
       await step(700);
       if (!s.alive()) return;
       stage.classList.add("is-tear");
-      if (!skipped) { sfx.tear(); buzz(20); }
+      if (!skipped) { playSound("tear"); buzz(20); }
       await step(450);
       stage.classList.add("is-flash");
       await step(500);
@@ -581,6 +647,7 @@
     const id = await g.shelf(SHELF.map(({ id, theme, name, sub }) => ({ id, kind: theme, name, sub })));
     if (id == null || my !== run) return;
     audio();
+    ["tear", "slide", "kira1", "cute2", "cute1"].forEach(loadSound);
     play(id, null, true);
   }
 
@@ -615,7 +682,10 @@
       n: s.n,
       high: s.top >= HIGH,
       deck: deckSpot,
-      onCut: () => { s.fill(); sfx.tear(); buzz(20); },
+      onDrawStart: tearStart,
+      onDraw: tearMove,
+      onDrawEnd: tearStop,
+      onCut: () => { s.fill(); tearStop(); buzz(20); },
       onFly: () => cardsEl.classList.remove("is-cut"), // 切る場面のために下げていた束の位置を戻す（3Dの束がここへ動く）
     });
     if (!ok || !s.alive()) return;

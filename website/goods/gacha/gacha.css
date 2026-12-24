@@ -1,10 +1,9 @@
 /* グッズガチャ（gacha.js）。配色は年の theme.css、土台は base.css。
-   レア度の色は --rc（.r0〜.r4 = N・R・SR・SSR・UR。舞台の光は .top0〜.top4） */
-.r0, .top0 { --rc: #9c99b3; --rc-light: #e4e2ee; --rc-dark: #5d5a73; }
-.r1, .top1 { --rc: #2F8FD8; --rc-light: #a8dcff; --rc-dark: #1a6f9a; }
-.r2, .top2 { --rc: #9185DE; --rc-light: #BFB5FF; --rc-dark: #4F458F; }
-.r3, .top3 { --rc: #DD67E2; --rc-light: #F7BFFF; --rc-dark: #873890; }
-.r4, .top4 { --rc: #D9CA5E; --rc-light: #fff6c2; --rc-dark: #736B32; }
+   レア度の色は --rc（.r0〜.r3 = N・R・SR・SSR。舞台の光は .top0〜.top3） */
+.r0, .top0 { --rc: #2F8FD8; --rc-light: #a8dcff; --rc-dark: #1a6f9a; }
+.r1, .top1 { --rc: #9185DE; --rc-light: #BFB5FF; --rc-dark: #4F458F; }
+.r2, .top2 { --rc: #DD67E2; --rc-light: #F7BFFF; --rc-dark: #873890; }
+.r3, .top3 { --rc: #D9CA5E; --rc-light: #fff6c2; --rc-dark: #736B32; }
 .r-food, .top-food { --rc: #D08100; --rc-light: #ffc567; --rc-dark: #8f5900; }
 
 /* ---------- 入口 ----------
@@ -498,8 +497,7 @@ body.is-opening .gacha { opacity: 0; visibility: hidden; transition: opacity .3s
 }
 .r1 .card__holo { opacity: .1; }
 .r2 .card__holo { opacity: .2; }
-.r3 .card__holo { opacity: .32; }
-.r4 .card__holo { opacity: .42; }
+.r3 .card__holo { opacity: .42; }
 
 /* 残りを一度にめくる */
 .stage__skip { position: absolute; top: calc(var(--under) + 52px); bottom: var(--keep); height: fit-content; margin-block: auto; } /* 束の下の枚数と画面の下の端の真ん中 */
