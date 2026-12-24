@@ -61,7 +61,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
 |`archive/`|公開しない保管場所（`website/`の外なのでデプロイに含まれない）。`goods/data-2026fix.js`：前年（2026年）のグッズ・マップのデータ。書き方の見本で、`tools/map-editor.html`からも開ける（古い書き方の`window.GM_DATA`・`floor: "公式物販"`のまま）|
 |`website/map/`|周辺の地図・会場マップのページ（`index.html`・`map.js`・`map.css`・`rail.js`・`chika.js`・`tiles.js`・`offline.js`）|
 |`document/`|文書。一覧はAGENTS.mdの「文書の引き方」|
-|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、グッズガチャの画像の切り抜きエディタ（`gacha-editor.html`）、グッズガチャの小さなthree.jsを作る道具（`build-three.mjs`）、簡易メッシュエディタ（`mesh-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
+|`tools/`|アイコン・OGP生成HTML（`icon-app.html`・`iconnew.html`・`icon.html`・`ogp.html`・`ogp-gacha.html`）、会場マップ配置エディタ（`map-editor.html`）、路線図エディタ（`rail-editor.html`）、地下街の形の変換（`plateau-chika.py`）・地下街エディタ（`chika-editor.html`）、保存タイルエディタ（`map-tiles-editor.html`）、グッズガチャの画像の切り抜きエディタ（`gacha-editor.html`）、グッズガチャの小さなthree.jsを作る道具（`build-three.mjs`）、簡易メッシュエディタ（`mesh-editor.html`）、デプロイ支援（`deploy-pages.mjs`・`split-sites.sh`・`sw-pages.js`）、パッケージ版（`build-package.mjs`。9.5）、新旧サイト自動テスト（`test-sites.mjs`）|
 |`.github/workflows/deploy-pages.yml`|GitHub Pages・Vercelへのビルド加工および同時デプロイワークフロー|
 |`.vscode/launch.json`|VSCodeのF5デプロイ設定（単体・一括・確認のみ）|
 
@@ -345,7 +345,7 @@ PWA（インストールとオフライン保存）は新しいドメイン（Ve
 - **`tools/chika-editor.html`**：周辺の地図の地下街（`website/map/chika.js`）をMapLibre上で編集・書き戻すエディタ。OSMの通路の線・モールの面と、PLATEAUの面の外周・穴の頂点を動かす・足す・消す、新しい通路・面を描く、通路を延ばす、線を閉じる（終点に始点を足した輪の通路。始点を動かす・消すと終点もついてくる）、線を閉じて面にする（通路を`areas`に移す）、選んだものを削除（Deleteキーは押した頂点、なければ選んだもの）、PLATEAU・OSMの表示の切り替え。面は中では輪を閉じずに持ち、保存で閉じる（何も直さずに保存すると元と同じ中身になる）。`plateau-chika.py`でPLATEAUの面を作り直すと、エディタで直した`plateau`は上書きされる。保存後は`sw.js`の`VERSION`を上げる。
 - **`tools/rail-editor.html`**：周辺の地図の路線図（`website/map/rail.js`）をMapLibre上で編集・書き戻すエディタ。保存後は`sw.js`の`VERSION`を上げる。
 - **`tools/map-tiles-editor.html`**：オフライン保存する拡大率14のタイル（`website/map/tiles.js`）を地図上で選択・書き戻すエディタ。範囲変更時は`offline.js`の`TEXT.range`と`sw.js`の`VERSION`も更新する。
-- **`tools/icon-app.html`・`iconnew.html`・`ogp.html`**：アイコン・favicon（`?favicon`）・OGP画像の元HTML。OGP・紹介動画・SNS用の画像の見た目は`document/promoDesign.md`にそろえる。
+- **`tools/icon-app.html`・`iconnew.html`・`ogp.html`・`ogp-gacha.html`**：アイコン・favicon（`?favicon`）・OGP画像（アプリ・グッズガチャ）の元HTML。OGP・紹介動画・SNS用の画像の見た目は`document/promoDesign.md`にそろえる。
 
 ### 9.3 画像形式（WebP・PNG-8減色）
 
@@ -370,7 +370,7 @@ im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save
 
 - **実行方法**：VSCodeでF5（「Deploy:カレンダー（sm27calendar）」または姉妹プロジェクト同時の「Deploy:一括（カレンダー＋運行情報）」）を実行すると、`tools/deploy-pages.mjs`が未コミット変更を確認したうえで`main`をpushし、GitHub Actionsの`.github/workflows/deploy-pages.yml`を起動して両公開先のCDN反映（`assets/js/config.js`の`updatedAt`・`Last-Modified`変化）まで待機する。`--dry-run`で確認のみ実行可能。アップロード直後の成果物がGitHub側でまだ見えず「Deploy to GitHub Pages」だけが失敗したとき（`No artifacts named "github-pages"`）は、失敗したジョブを最大2回まで自動で再実行する。
 - **ワークフロー処理**：`updatedAt`書き換え→`tools/split-sites.sh`で新ドメイン用（`website/`）とgithub.io用（`_pages/`）に分離→esbuildでJS/CSS圧縮→GitHub PagesとVercel CLI（Secrets：`VERCEL_TOKEN`・`VERCEL_ORG_ID`・`VERCEL_PROJECT_ID`、Vercel側はRoot Directoryを`website`・Git連携オフ）へ公開。
-- **新ドメインURLの管理**：サイトのJSでは`assets/js/util.js`の`TT_UTIL.appUrl`だけに書く（引っ越し案内の行き先・パッケージ版の共有リンク）。ほかに`website/index.html`（canonical・OGP。静的に置く必要がある）と、`deploy-pages.yml`の`APP_URL`（F5の反映待ちと自動テストが読む）にある。github.ioのURLは画面やドキュメントに出さない。
+- **新ドメインURLの管理**：サイトのJSでは`assets/js/util.js`の`TT_UTIL.appUrl`だけに書く（引っ越し案内の行き先・パッケージ版の共有リンク）。ほかに`website/index.html`（canonical・OGP。静的に置く必要がある）・`website/goods/gacha/index.html`（OGPの画像）と、`deploy-pages.yml`の`APP_URL`（F5の反映待ちと自動テストが読む）にある。github.ioのURLは画面やドキュメントに出さない。
 
 |項目|新しいドメイン（Vercel）|github.io（GitHub Pages）|手元（Live Server等）|パッケージ版（file://）|
 |---|---|---|---|---|

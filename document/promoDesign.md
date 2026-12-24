@@ -7,6 +7,7 @@
 |素材|元HTML|大きさ|書き出し先|
 |---|---|---|---|
 |OGP画像|`tools/ogp.html`|1200×630|`website/assets/img/ogp.png`|
+|グッズガチャのOGP画像|`tools/ogp-gacha.html`|1200×630|`website/assets/img/ogp-gacha.png`|
 |紹介動画（15秒）|`tools/teaser/index.html`（`render.mjs`で書き出す）|1920×1080・60fps|`dist/sm27app-teaser-15s.mp4`|
 |SNS用の画像|`dist/<名前>/index.html`（コミットしない）|1920×1080|同じフォルダの`.png`|
 
@@ -36,6 +37,7 @@ chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-s
 
 - **brand-grad**：`linear-gradient(135deg, #9185DE 0%, #DD67E2 100%)`。主役の数値・バー・ピル・番号の丸に使う。
 - **gold-grad**：`theme.css`の`--gold-grad`と同じ`linear-gradient(90deg, #736B32 0%, #D9CA5E 20%, #FFFFFF 30%, #D9CA5E 50%, #736B32 90%)`。画面の下端の帯だけに使う。
+- **ガチャのパックの色**：グッズガチャの素材でパックを描くときだけ、`pack3d.js`の`THEMES`・`OUTLINE`の色を使う。変えたら`tools/ogp-gacha.html`も直して書き出し直す。
 - **文字の薄さ**：ink（`#4F458F`）の不透明度で段階をつける。補足は.6〜.7、HUDは.45〜.55。
 
 ## 背景

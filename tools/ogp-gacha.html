@@ -1,0 +1,194 @@
+<!doctype html>
+<!-- グッズガチャの OGP 画像（website/assets/img/ogp-gacha.png）の元データ。1200x630 でスクリーンショットして書き出す（document/promoDesign.md） -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@500;700;900&display=block" rel="stylesheet">
+<style>
+  :root {
+    --ink: #4F458F; --ink-deep: #2C2459; --pink: #DD67E2; --pink-l: #F7BFFF;
+    --violet: #9185DE; --violet-l: #BFB5FF; --violet-ll: #F4F1FF;
+    --gold-grad: linear-gradient(90deg, #736B32 0%, #D9CA5E 20%, #FFFFFF 30%, #D9CA5E 50%, #736B32 90%);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: "Noto Sans JP", sans-serif;
+    color: var(--ink);
+    font-feature-settings: "palt";
+    background:
+      radial-gradient(circle at 8% 0%, var(--pink-l) 0, transparent 45%),
+      radial-gradient(circle at 100% 100%, var(--violet-l) 0, transparent 50%),
+      var(--violet-ll);
+  }
+  body::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--gold-grad);
+  }
+  .snow { position: absolute; color: #fff; opacity: .9; line-height: 1; text-shadow: 0 0 18px rgb(145 133 222 / .35); }
+
+  .text { position: absolute; left: 60px; top: 0; bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .kicker { position: absolute; left: 0; top: 52px; white-space: nowrap; font-family: "Dela Gothic One"; font-size: 34px; line-height: 1.2; letter-spacing: .08em; color: var(--pink); }
+  h1 { margin-top: 10px; font-size: 130px; font-weight: 900; line-height: 1.12; color: var(--ink-deep); white-space: nowrap; }
+  h1 span { display: block; }
+  h1 small { font-size: 52px; color: var(--ink); }
+  .foot { position: absolute; left: 0; top: 499px; white-space: nowrap; font-size: 18px; font-weight: 700; opacity: .7; }
+
+  /* 右側：ガチャの棚のパック（website/goods/gacha/pack3d.js の art と同じ絵） */
+  .glow { position: absolute; left: 560px; top: -20px; width: 640px; height: 640px; background: radial-gradient(circle, #fff 0, rgb(255 255 255 / .7) 30%, transparent 68%); }
+  canvas { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); filter: drop-shadow(0 16px 26px rgb(79 69 143 / .35)); }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <span class="snow" style="left:490px;top:128px;font-size:40px">❄</span>
+  <span class="snow" style="left:22px;top:500px;font-size:26px">❄</span>
+  <span class="snow" style="left:1130px;top:44px;font-size:34px">❄</span>
+  <span class="snow" style="left:640px;top:560px;font-size:30px">❄</span>
+  <span class="snow" style="left:1120px;top:556px;font-size:44px">❄</span>
+
+  <div class="text">
+    <p class="kicker">雪ミク2027非公式カレンダー</p>
+    <h1><span>雪ミク</span><span>ガチャ<small>（仮）</small></span></h1>
+    <p class="foot">非公式ファンメイド / @realryo1 作成</p>
+  </div>
+
+  <canvas data-kind="1" data-name="単発" style="left:676px;top:334px;width:184px;--r:-9deg"></canvas>
+  <canvas data-kind="budget" data-name="予算" data-sub="¥10,000" style="left:1004px;top:334px;width:184px;--r:9deg"></canvas>
+  <canvas data-kind="10" data-name="10連" style="left:840px;top:316px;width:234px;--r:0deg"></canvas>
+
+<script>
+  // 色・寸法・絵は pack3d.js の THEMES・OUTLINE・art と同じ。3Dの代わりに、縁のギザギザと穴を切り抜き、ふくらみの陰影を重ねる
+  const THEMES = {
+    1: [["#1a6f9a", 0], ["#2E9CAA", .5], ["#8edbe6", 1]],
+    10: [["#4F458F", 0], ["#9185DE", .5], ["#DD67E2", 1]],
+    budget: [["#736B32", 0], ["#D9CA5E", .2], ["#FFFFFF", .3], ["#D9CA5E", .5], ["#736B32", .9]],
+  };
+  const OUTLINE = { 1: "#135a7d", 10: "#3b3275", budget: "#736B32" };
+  const W = 512, H = 1.7 * W, HEAD = (.7 / 3) * W, HT = H + HEAD, PAD = (H - 768) / 2, BAND = (.4 / 5.1) * H;
+  const RIDGES = 15, TEETH = 20, TOOTH = .025 * W;
+  const HOLE_Y = (HEAD + BAND) / 2, HOLE_W = .065 * W, HOLE_R = .02 * W, HOLE_C = .034 * W; // 吊り穴：上のタブ（上の縁〜圧着の下端）の縦の真ん中
+  const SCALE = 2;
+
+  function flake(x, cx, cy, r) {
+    x.save();
+    x.translate(cx, cy);
+    for (let k = 0; k < 6; k++) {
+      x.rotate(Math.PI / 3);
+      x.beginPath();
+      x.moveTo(0, 0); x.lineTo(0, -r);
+      x.moveTo(0, -r * .55); x.lineTo(r * .22, -r * .75);
+      x.moveTo(0, -r * .55); x.lineTo(-r * .22, -r * .75);
+      x.stroke();
+    }
+    x.restore();
+  }
+
+  function draw(c) {
+    const { kind, name, sub } = c.dataset, outline = OUTLINE[kind];
+    c.width = W * SCALE;
+    c.height = Math.round(HT * SCALE);
+    const x = c.getContext("2d");
+    x.scale(SCALE, SCALE);
+
+    // 上下の縁のギザギザ
+    x.beginPath();
+    const p = W / TEETH;
+    x.moveTo(0, TOOTH);
+    for (let k = 0; k < TEETH; k++) { x.lineTo((k + .5) * p, 0); x.lineTo((k + 1) * p, TOOTH); }
+    x.lineTo(W, HT - TOOTH);
+    for (let k = TEETH; k > 0; k--) { x.lineTo((k - .5) * p, HT); x.lineTo((k - 1) * p, HT - TOOTH); }
+    x.closePath();
+    x.clip();
+
+    const g = x.createLinearGradient(0, 0, W, HT);
+    THEMES[kind].forEach(([color, at]) => g.addColorStop(at, color));
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, HT);
+
+    x.save();
+    x.translate(0, HEAD + PAD);
+    // 斜めの光の帯
+    x.save();
+    x.translate(256, 384);
+    x.rotate(-.55);
+    for (let i = 0; i < 6; i++) {
+      x.fillStyle = `rgb(255 255 255 / ${.06 + (i % 3) * .05})`;
+      x.fillRect(-700 + i * 230, -900, 30 + (i % 3) * 30, 1800);
+    }
+    x.restore();
+    // 雪の結晶
+    x.strokeStyle = "rgb(255 255 255 / .45)";
+    x.lineWidth = 3;
+    x.lineCap = "round";
+    [[80, 150, 34], [430, 120, 22], [440, 560, 40], [70, 600, 26], [300, 690, 18], [180, 300, 14], [400, 330, 16]].forEach(([cx, cy, r]) => flake(x, cx, cy, r));
+    // 上下の圧着
+    const pitch = W / RIDGES, top = -PAD, bottom = 768 + PAD;
+    x.fillStyle = "rgb(255 255 255 / .28)";
+    for (let k = 0; k <= RIDGES; k++) {
+      const l = (k - .25) * pitch;
+      x.fillRect(l, top - HEAD, pitch / 2, BAND + HEAD);
+      x.fillRect(l, bottom - BAND, pitch / 2, BAND);
+    }
+    x.fillStyle = "rgb(255 255 255 / .5)";
+    x.fillRect(0, top + BAND - 3, W, 3);
+    x.fillRect(0, bottom - BAND, W, 3);
+    x.restore();
+
+    // 胴体のふくらみ（左右の縁を暗く、少し内側を明るく）
+    const y0 = HEAD + BAND, y1 = HT - BAND;
+    const side = x.createLinearGradient(0, 0, W, 0);
+    [[0, "rgb(30 20 60 / .3)"], [.09, "rgb(30 20 60 / 0)"], [.13, "rgb(255 255 255 / .3)"], [.24, "rgb(255 255 255 / 0)"], [.88, "rgb(30 20 60 / 0)"], [1, "rgb(30 20 60 / .38)"]].forEach(([at, color]) => side.addColorStop(at, color));
+    x.fillStyle = side;
+    x.fillRect(0, y0, W, y1 - y0);
+    const fold = x.createLinearGradient(0, y0, 0, y1);
+    [[0, "rgb(30 20 60 / .28)"], [.07, "rgb(30 20 60 / 0)"], [.92, "rgb(30 20 60 / 0)"], [1, "rgb(30 20 60 / .32)"]].forEach(([at, color]) => fold.addColorStop(at, color));
+    x.fillStyle = fold;
+    x.fillRect(0, y0, W, y1 - y0);
+
+    // 文字と輪
+    x.save();
+    x.translate(0, HEAD + PAD);
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.shadowColor = `${outline}80`;
+    x.shadowBlur = 14 * SCALE;
+    const text = (t, maxW, size, y) => {
+      x.font = `${size}px "Dela Gothic One"`;
+      const w = x.measureText(t).width;
+      if (w > maxW) x.font = `${Math.floor((size * maxW) / w)}px "Dela Gothic One"`;
+      x.strokeStyle = outline;
+      x.lineJoin = "round";
+      x.lineWidth = 6 + size * .07;
+      x.strokeText(t, 256, y);
+      x.fillStyle = "#fff";
+      x.fillText(t, 256, y);
+    };
+    text("GOODS GACHA", 380, 44, 190);
+    x.save();
+    x.shadowBlur = 0;
+    x.strokeStyle = outline;
+    x.lineWidth = 5;
+    x.beginPath(); x.arc(256, 410, 150, 0, Math.PI * 2); x.stroke();
+    x.lineWidth = 2;
+    x.beginPath(); x.arc(256, 410, 136, 0, Math.PI * 2); x.stroke();
+    x.restore();
+    text(name, 250, 110, sub ? 380 : 415);
+    if (sub) text(sub, 240, 56, 470);
+    text("SNOW MIKU 2027", 400, 26, 625);
+    x.restore();
+
+    // 吊り穴（白い縁を敷いてから抜く）
+    const hy = HOLE_Y, hw = HOLE_W + HOLE_R + .03 * W, hh = HOLE_C + .025 * W;
+    x.fillStyle = "rgb(255 255 255 / .6)";
+    x.beginPath(); x.roundRect(256 - hw, hy - hh, hw * 2, hh * 2, hh); x.fill();
+    x.globalCompositeOperation = "destination-out";
+    x.fillStyle = "#000";
+    x.beginPath(); x.roundRect(256 - HOLE_W - HOLE_R, hy - HOLE_R, (HOLE_W + HOLE_R) * 2, HOLE_R * 2, HOLE_R); x.fill();
+    x.beginPath(); x.arc(256, hy, HOLE_C, 0, Math.PI * 2); x.fill();
+  }
+
+  document.fonts.load('100px "Dela Gothic One"', "単発連予算¥0123456789,GOODSACHNWMIKU").then(() => document.querySelectorAll("canvas").forEach(draw));
+</script>
+</body>
+</html>
