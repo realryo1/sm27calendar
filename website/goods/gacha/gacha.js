@@ -27,6 +27,14 @@
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  // シード付きシャッフル（Fisher-Yates）
+  const shuffle = (arr, r) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
   // 品は同じ確率で引く。10連は重複あり。飯（コラボメニュー）は1回の開封で最大3枚まで
   const FOOD_MAX = 3;
   const draw = (seed, n) => {
@@ -40,7 +48,7 @@
       if (isFood(it)) food++;
       out.push(it);
     }
-    return out;
+    return shuffle(out, r);
   };
   // 予算パック：残りの額で買える品から選び続ける（重複なし・飯は最大3枚）。消化率が低すぎる（90%未満）ときだけ組み直し、いちばん良い組を使う
   const BUDGETS = [10000, 30000];
@@ -62,7 +70,7 @@
       const sum = amount - left;
       if (sum > bestSum) [best, bestSum] = [picked, sum];
     }
-    return best;
+    return shuffle(best, r);
   };
 
   // ---------- パック（kind："1"・"10"・"b金額"） ----------
@@ -160,12 +168,13 @@
     src.connect(g).connect(a.destination);
     src.start();
   };
-  // 線を引いているあいだ、切る音を繰り返す。速さ（px/ms）で音量と高さを変え、止まれば消える
-  let tearSrc = null, tearGain = null;
+  // 線を引いているあいだ、切る音を繰り返す。速さ（px/ms）で音量と高さを変え、止まれば滑らかに消える
+  let tearSrc = null, tearGain = null, tearToken = 0;
   const tearStart = async () => {
+    const token = ++tearToken;
     const a = audio();
     const b = a && (await loadSound("tear"));
-    if (!b || tearSrc) return;
+    if (!b || tearSrc || token !== tearToken) return;
     tearSrc = a.createBufferSource();
     tearSrc.buffer = b;
     tearSrc.loop = true;
@@ -175,16 +184,25 @@
     tearSrc.start();
   };
   const tearMove = (speed) => {
-    if (!tearGain) return;
+    if (!tearGain || !ctx) return;
     const t = ctx.currentTime;
     tearGain.gain.cancelScheduledValues(t);
     tearGain.gain.setTargetAtTime(Math.min(speed * 1.2, 0.9), t, 0.03);
     tearSrc.playbackRate.setTargetAtTime(0.9 + Math.min(speed, 1.5) * 0.35, t, 0.03);
   };
   const tearStop = () => {
-    if (!tearSrc) return;
-    try { tearSrc.stop(); } catch {}
+    tearToken++;
+    if (!tearSrc || !tearGain || !ctx) return;
+    const src = tearSrc, gain = tearGain, t = ctx.currentTime;
     tearSrc = tearGain = null;
+    try {
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + 0.06);
+      src.stop(t + 0.08);
+    } catch {
+      try { src.stop(); } catch {}
+    }
   };
   const tone = (freq, at, dur = 0.18, type = "sine", vol = 0.12) => {
     const a = SOUND && audio();
@@ -307,12 +325,14 @@
     const box = $("confetti");
     box.replaceChildren();
     if (rank < HIGH || reduced.matches) return;
-    const colors = rank >= 4 ? ["#D9CA5E", "#fff6c2", "#e9a1eb", "#ffffff"] : ["#DD67E2", "#F7BFFF", "#9185DE", "#ffffff"];
-    for (let i = 0; i < (coarse.matches ? 24 : 60); i++) { // スマホは少なく
+    const colors = rank >= 3 ? ["#D9CA5E", "#fff6c2", "#e9a1eb", "#ffffff"] : ["#DD67E2", "#F7BFFF", "#9185DE", "#ffffff"];
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < (coarse.matches ? 12 : 20); i++) { // 軽量化（スマホはさらに少なめ）
       const s = document.createElement("span");
-      s.style.cssText = `--x:${Math.random() * 100}vw;--dx:${(Math.random() - 0.5) * 30}vw;--r:${Math.random() * 720 - 360}deg;--d:${1.6 + Math.random() * 1.4}s;--delay:${Math.random() * 0.4}s;background:${colors[i % colors.length]}`;
-      box.append(s);
+      s.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}vw;--dx:${((Math.random() - 0.5) * 28).toFixed(1)}vw;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;--d:${(1.5 + Math.random() * 1.2).toFixed(2)}s;--delay:${(Math.random() * 0.35).toFixed(2)}s;background:${colors[i % colors.length]}`;
+      frag.append(s);
     }
+    box.append(frag);
   };
 
   // 束の重なり：下のカードは奥へずらすだけ（上下左右にはずらさない・傾けない）。束を傾けると下のカードの枠が横からのぞく。
@@ -353,7 +373,7 @@
     fill([[0, "#000"], [1, "#0000"]]);
     x.globalCompositeOperation = "source-over";
   };
-  const restart = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
+  const restart = (cls) => { stage.classList.remove(cls); requestAnimationFrame(() => stage.classList.add(cls)); };
 
   // カードの裏の絵（3Dの束と同じ。文字の書体が読めてから作る。読めていなければ CSS のグラデーション）
   // 画像にするのも展開も裏で済ませてから、束に入れる（画面を止めない）
@@ -516,7 +536,7 @@
       cardsEl.classList.add("is-live");
       cards[0].classList.add("is-flipped");
     }
-    if (skipped) confetti(top);
+    if (skipped) setTimeout(() => { if (s.alive()) confetti(top); }, 260);
     if (skipped && s.mode !== "skip") {
       const snd = n === 1 ? soundOf(items[0]) : top >= 3 ? "cute1" : top === 2 ? "cute2" : null;
       if (snd) playSound(snd, 0.8);
