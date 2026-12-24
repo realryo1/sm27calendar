@@ -597,7 +597,7 @@
       await step(700);
       if (!s.alive()) return;
       stage.classList.add("is-tear");
-      if (!skipped) { playSound("tear"); buzz(20); }
+      if (!skipped) { playSound("cards-pack-open-2", 0.85); buzz(20); }
       await step(450);
       stage.classList.add("is-flash");
       await step(500);
@@ -647,7 +647,7 @@
     const id = await g.shelf(SHELF.map(({ id, theme, name, sub }) => ({ id, kind: theme, name, sub })));
     if (id == null || my !== run) return;
     audio();
-    ["tear", "slide", "kira1", "cute2", "cute1"].forEach(loadSound);
+    ["tear", "cards-pack-open-2", "slide", "kira1", "cute2", "cute1"].forEach(loadSound);
     play(id, null, true);
   }
 
@@ -685,7 +685,7 @@
       onDrawStart: tearStart,
       onDraw: tearMove,
       onDrawEnd: tearStop,
-      onCut: () => { s.fill(); tearStop(); buzz(20); },
+      onCut: () => { s.fill(); tearStop(); playSound("cards-pack-open-2", 0.85); buzz(20); },
       onFly: () => cardsEl.classList.remove("is-cut"), // 切る場面のために下げていた束の位置を戻す（3Dの束がここへ動く）
     });
     if (!ok || !s.alive()) return;

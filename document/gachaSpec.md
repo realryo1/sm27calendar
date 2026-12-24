@@ -176,7 +176,7 @@
 |`"high"`|束は自動で返し、SSR未満は自動で払う。SSR以上だけ押して払う|
 |`"skip"`|パックも束も出さずに結果を出す。`prefers-reduced-motion`のときもこれ|
 
-切る音は効果音ラボの素材を`website/goods/gacha/sound/`に置く。線を引いているあいだ`tear.mp3`（ラップをちぎる）を繰り返し、引く速さで音量と高さを変える（`pack3d.js`の`onDrawStart`・`onDraw`・`onDrawEnd`）。平面のパックは封がちぎれる所で鳴らす。素材が読めないときは無音で先へ進む。払うとき・束ごと裏返すときは`slide.mp3`（Kenney Casino Audioのcard-slide-5、CC0）、結果の一覧でカードが並べられるときも`slide.mp3`を出現間隔（40ms）で枚数分鳴らす。カードが出たときはレア度で、飯が`kira1.mp3`、SRが`cute2.mp3`（同「可愛く輝く2」）、SSRが`cute1.mp3`（同「可愛く輝く1」）。N・Rはめくり音のみ。合成音（`SOUND`）は今は切ってある。振動は`navigator.vibrate`。平面のパックの途中は、押す・Enter・Spaceでとばせる。
+切る音は効果音ラボの素材を`website/goods/gacha/sound/`に置く。線を引いているあいだ`tear.mp3`（ラップをちぎる）を繰り返し、引く速さで音量と高さを変える（`pack3d.js`の`onDrawStart`・`onDraw`・`onDrawEnd`）。パックが開く瞬間（`onCut`・平面のパックの開封）に`cards-pack-open-2.mp3`を鳴らす。素材が読めないときは無音で先へ進む。払うとき・束ごと裏返すときは`slide.mp3`（Kenney Casino Audioのcard-slide-5、CC0）、結果の一覧でカードが並べられるときも`slide.mp3`を出現間隔（40ms）で枚数分鳴らす。カードが出たときはレア度で、飯が`kira1.mp3`、SRが`cute2.mp3`（同「可愛く輝く2」）、SSRが`cute1.mp3`（同「可愛く輝く1」）。N・Rはめくり音のみ。合成音（`SOUND`）は今は切ってある。振動は`navigator.vibrate`。平面のパックの途中は、押す・Enter・Spaceでとばせる。
 
 ## 12. 壊しやすい所
 
