@@ -598,6 +598,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   position: absolute;
   container-type: size; /* 文字は予定の幅（cqw）に比例し、高さ（cqh）にも収まるよう min() で抑える。上限は各 clamp の第3引数。
                            cqw の文字サイズは round(…, 1px) で1px刻みにする（持ち手のドラッグ中、毎フレーム半端な大きさで文字を組み直すと重いため。駅名標・会場見出しも同じ） */
+  overflow: clip; /* 縮小した30分枠などで文字が枠外へはみ出さないように（hidden と違い sticky の基準は変わらない） */
   left: 6px;
   right: 6px;
   display: flex;
@@ -709,9 +710,15 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .ev--nobadge .ev__badges,
 .ev--nosub .ev__sub:not(.ev__sub--keep), /* data.js の keepSub の但し書きは残す */
 .ev--notime .ev__time { display: none; }
-/* 時刻もバッジも隠れたとき、上に初日・最終日・映画館のバッジがあれば、空になった行ごと消してバッジとタイトルの間を詰める
-   （バッジが無い予定では、空の行がタイトルを上端から離す役なので残す） */
-.ev--notime.ev--nobadge .ev__edge + .ev__meta { display: none; }
+/* 時刻もバッジも隠れたとき、空になった行ごと消して余白を詰め、30分枠などの短い予定でもタイトルを中央に収める */
+.ev--notime.ev--nobadge .ev__meta { display: none; }
+.ev--notime .ev__inner { flex: none; margin-block: auto; gap: 2px; padding: 2px 4px; }
+.ev--notime .ev__title { line-height: 1.1; }
+/* 極端に低い予定枠（30分枠など）だけ、他の予定に影響させずに文字を枠内へ収める */
+@container (max-height: 36px) {
+  .ev__title { font-size: round(clamp(.6rem, min(7.5cqw, 62cqh), .83rem), 1px); line-height: 1; }
+  .ev--notime .ev__inner { padding: 1px 3px; }
+}
 /* タイトルも収まらないときは短いタイトル（data.js の shortTitle）に差し替える。非公式のラベルは消さない */
 .ev__title-min,
 .ev--mintitle .ev__title-full { display: none; }

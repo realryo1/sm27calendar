@@ -567,7 +567,10 @@
     const el = $venueList.querySelector(`[data-ids~="${CSS.escape(id)}"]`);
     if (!el) return;
     window.TT_TRAIN_ENSURE?.();
-    el.closest(".venue-card").scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+    const card = el.closest(".venue-card");
+    const isSub = el.matches(".vc-ev") && el !== card?.querySelector(".vc-ev");
+    if (isSub) el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+    else card.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
     flash(el);
   }
   const flash = (el) => {
