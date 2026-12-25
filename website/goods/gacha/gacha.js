@@ -147,17 +147,26 @@
   };
   // 切る音（sound/tear.mp3「ラップをちぎる」）と割れた音（sound/shine.mp3「きらーん1」）。
   // 読めないとき（file:// など）は無音で先へ進む
+  const SOUND_NAMES = ["tear", "cards-pack-open-2", "slide", "kira1", "cute2", "cute1"];
+  const rawSounds = {};
+  const fetchSound = (name) =>
+    (rawSounds[name] ||= fetch(`sound/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .catch(() => null));
+  // ページを開いた直後に全音声のダウンロードだけ先に済ませておく（AudioContext不要）
+  SOUND_NAMES.forEach(fetchSound);
   const buffers = {};
   const loadSound = (name) => {
     if (buffers[name]) return buffers[name];
     const a = audio();
     if (!a) return Promise.resolve(null);
-    buffers[name] = fetch(`sound/${name}.mp3`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
-      .then((b) => a.decodeAudioData(b))
+    buffers[name] = fetchSound(name)
+      .then((ab) => (ab ? a.decodeAudioData(ab.slice(0)) : null))
       .catch(() => null);
     return buffers[name];
   };
+  const preloadSounds = () => SOUND_NAMES.forEach(loadSound);
+  addEventListener("pointerdown", () => { audio(); preloadSounds(); }, { once: true, capture: true });
   const MASTER_VOL = 0.8; // 全体の音量係数
   const playSound = async (name, vol = 0.9) => {
     const a = audio();
@@ -668,7 +677,7 @@
     const id = await g.shelf(SHELF.map(({ id, theme, name, sub }) => ({ id, kind: theme, name, sub })));
     if (id == null || my !== run) return;
     audio();
-    ["tear", "cards-pack-open-2", "slide", "kira1", "cute2", "cute1"].forEach(loadSound);
+    preloadSounds();
     play(id, null, true);
   }
 
