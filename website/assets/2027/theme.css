@@ -63,6 +63,7 @@
 .theme-rose   { --c-base: #E4568F; --c-base-light: #ffb3d0; --c-base-dark: #b02a63; --c-base-tint: #ffe2ee; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #b02a63; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
 .theme-navy   { --c-base: #1e5a9f; --c-base-light: #9bd8ef; --c-base-dark: #13254a; --c-base-tint: #eef3fa; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #13254a; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); }
 .theme-blush  { --c-base: #EE8CC4; --c-base-light: #FFD3EA; --c-base-dark: #B4447F; --c-base-tint: #FFF0F7; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #C9649D; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); } /* 薄めのピンク（雪ミク雪像のライトアップの枠） */
+.theme-red    { --c-base: #D70C19; --c-base-light: #F7848B; --c-base-dark: #960811; --c-base-tint: #FFECED; --c: var(--c-base); --c-dark: var(--c-base-dark); --c-deep: #960811; --c-light: var(--c-base-light); --c-tint: var(--c-base-tint); } /* ラウンドワンのfaviconの赤 */
 
 /* ダークモード（assets/js/theme.js が data-theme / data-theme-mode を設定。2027公式パレットに調和する深い紺紫基調） */
 :root[data-theme-mode="dark"] { color-scheme: dark; }
@@ -118,3 +119,4 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .theme-rose   { --c: #cc4a80; --c-dark: #ff99c2; --c-deep: #8c2650; --c-light: #74304f; --c-tint: #3d1e2e; }
 :where(html[data-theme="dark"]) .theme-navy   { --c: #1e5a9f; --c-dark: #9bd8ef; --c-deep: #13254a; --c-light: #2c4a74; --c-tint: #0f1a30; }
 :where(html[data-theme="dark"]) .theme-blush  { --c: #d9759f; --c-dark: #ffc2de; --c-deep: #a04a78; --c-light: #6e3a55; --c-tint: #33202b; }
+:where(html[data-theme="dark"]) .theme-red    { --c: #D70C19; --c-dark: #ffa3a8; --c-deep: #960811; --c-light: #7a2a30; --c-tint: #3a1a1e; }
