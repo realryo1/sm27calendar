@@ -1,5 +1,5 @@
 // グッズ（goods/index.html）
-// 年のデータ（全ページ共通の ../assets/2027/data.js の window.TT_YEAR）を、データの整理（../assets/js/catalog.js）で分け、売り場（公式物販・企業ブース・ライブ物販）ごとのカードにして並べる。最後に会場の売り場・設備の説明を置く。
+// 年のデータ（全ページ共通の ../assets/2027/data.js の window.TT_YEAR）を、データの整理（../assets/js/catalog.js）で分け、売り場（公式物販・企業ブース・ライブ物販）ごとのカードにして並べる。
 // 2カラム（641px〜）は左にほしいものリスト（wishlist.js）、右に一覧。
 // 会場マップは別のページ（../map/）。カレンダーのサイドバーでは、どちらも iframe で開く（nav.js）。
 // マップのブースを押すとグッズの一覧のそのカードへ、カードの番号を押すとマップでそのブースを示す（ページをまたぐので、親の nav.js が取り次ぐ。下の「ページどうしのやりとり」）
@@ -228,23 +228,6 @@
       .join("");
   }
 
-  // 会場の売り場・設備（ブースの無いもの：主催展示・ワークショップ・クロークなど）の説明。マップで押すと、ここへ移る。
-  // event があれば、日時・場所の行とリンクを予定から足す（catalog.js の spotOf）
-  const infoSpots = Object.entries(M.spots).filter(([, s]) => !s.booths && !s.official).map(([id, s]) => [id, C.spotOf(s)]);
-  const spotsHtml = () =>
-    infoSpots
-      .map(([id, s]) =>
-        foldCard({
-          theme: "violet",
-          id: `spot-${id}`,
-          no: id,
-          cls: " spot",
-          title: s.title,
-          body: `${s.lines?.length ? `<ul class="items">${s.lines.map((t) => textRow(t)).join("")}</ul>` : ""}${linkList(s.links)}`,
-        })
-      )
-      .join("");
-
   // しぼり込み・検索中は、見えているカードを開く。外したら、そうして開いたカードだけ閉じる（自分で開いた・選んで開いたものは残す）
   function fold($el, on, active) {
     if (on && active && !$el.open) {
@@ -262,7 +245,7 @@
   };
 
   // ---------- 売り場のしぼり込みのボタンと節 ----------
-  const THEME = { official: "gold", booth: "pink", live: "violet", popup: "rose", food: "teal", loose: "indigo", spot: "violet" };
+  const THEME = { official: "gold", booth: "pink", live: "violet", popup: "rose", food: "teal", loose: "indigo" };
   // ボタンの名前。幅が足りないときは <wbr> の位置で2行に折り返す（goods.css の .at__label）
   const BUTTON = { all: TEXT.all, official: "公式<wbr>物販", booth: "企業<wbr>ブース", live: "ライブ<wbr>物販", popup: "HMV<wbr>ポップ", food: "コラボ<wbr>メニュー" };
   function guideHtml() {
@@ -283,7 +266,7 @@
       : "";
 
   // ---------- しぼり込み ----------
-  // 売り場は節ごとに、検索は品の行ごとに隠す。検索中は、中に見える行が無いカード・節を隠す。会場の案内は「すべて」のときだけ。
+  // 売り場は節ごとに、検索は品の行ごとに隠す。検索中は、中に見える行が無いカード・節を隠す。
   // しぼり込み・検索中は見えているカードを開き、外したらそうして開いたものだけ閉じる（fold）。
   // 見えているカードは、マップのページにも送り、当たったところとして濃く出す（../map/map.js の setHits）
   const state = { at: "all", q: "" };
@@ -297,7 +280,7 @@
     const hits = new Set();
     $list.querySelectorAll(".sec").forEach((sec) => {
       const at = sec.dataset.sec;
-      const atOn = at === "spot" ? state.at === "all" : state.at === "all" || state.at === at;
+      const atOn = state.at === "all" || state.at === at;
       let secAny = false;
       sec.querySelectorAll(".card").forEach((card) => {
         const on = atOn && (!q || !!card.querySelector(".item:not([hidden])"));
@@ -332,8 +315,7 @@
     section("live", liveCard()) +
     section("popup", popupCard()) +
     section("food", foodCards()) +
-    section("loose", looseCard()) +
-    section("spot", spotsHtml());
+    section("loose", looseCard());
   window.TT_WISH(Y, C); // ほしいものリスト（wishlist.js。品の行の♡と、浮かぶボタン・左の列）
   $("empty").textContent = TEXT.empty;
   const [y, mo, d] = dateOf(Y.updated);
@@ -357,8 +339,8 @@
   const $wishPanel = $("wish");
 
   // ---------- 選択（一覧のカード） ----------
-  // ブース・売り場・設備の名前から、一覧のカードを探す（中にブースがある売り場は、その先頭のブース）
-  const cardOf = (id) => $(`booth-${M.spots[id]?.booths?.[0] ?? id}`) ?? $(`spot-${id}`);
+  // ブース・売り場の名前から、一覧のカードを探す（中にブースがある売り場は、その先頭のブース）
+  const cardOf = (id) => $(`booth-${M.spots[id]?.booths?.[0] ?? id}`);
   // 選んだカードを強調する（#booth-○○ も合わせる）
   function pickCard($card, id) {
     $list.querySelectorAll(".card.is-picked").forEach((el) => el.classList.remove("is-picked"));

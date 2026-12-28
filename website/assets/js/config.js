@@ -34,6 +34,7 @@ window.TT_DATA = {
       unannounced: "未発表",
       allDayUnannounced: "時間<wbr>未発表",
       toGoods: "グッズへ",
+      toMenu: "メニューへ", // コラボメニュー（goods が food-○○）
       toMap: "マップへ",
     },
     // 雪ミク電車いまどこ（市電マップ）の共通文言。年ごとの文言・運行ダイヤ画像・運行期間・時刻表は assets/2027/data.js の train

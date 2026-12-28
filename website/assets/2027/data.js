@@ -55,7 +55,7 @@ window.TT_YEAR = {
     // mapDisp：周辺の地図のピン。{ 場所の名前: [緯度, 経度] }（地点が複数なら並べる。書かなければピンを出さない）。
     //   ピンのカードの見出し（title）と日時は予定から取り、場所の名前は見出しの下に小さく出す。地点だけ違うときは3つ目に { title, from, to, start, end } などの上書きか、{ session: 公演の id }（その公演の名前と時間だけ出す）を書く
     // mikunavi: true：ミクナビがある場所。ピンのカードの一番上に「ミクナビチェックイン」のチップを出す（地図だけのピンでも同じ）
-    // goods：会場カードとピンのカードの「グッズへ」で開くグッズのページのカード（official：公式物販・live：ライブ物販・popup：ポップアップ・food-○○：コラボメニュー・ブースの番号・map.spots の名前）。書かなければボタンを出さない
+    // goods：会場カードとピンのカードの「グッズへ」で開くグッズのページのカード（official：公式物販・live：ライブ物販・popup：ポップアップ・food-○○：コラボメニュー（ボタンは「メニューへ」になる）・ブースの番号）。書かなければボタンを出さない
     // mapPin：会場カードの「マップへ」で開くピン（mapDisp の場所の名前。ほかの予定のピンでもよい。"train" は雪ミク電車の現在位置）。書かなければ mapDisp の先頭のピン。mapDisp も無ければボタンを出さない
     // id：マップの売り場（map.spots）・グッズ（goods）の event はこの id で予定を指し、日時・場所・リンク・色をここから取る。
     // cardOnly: true は会場カードだけに出し、カレンダーの列にしない。cinema: true は会場カードの見出しに「映画館」のバッジ（with に予定の id を書くと、カレンダーのその予定の枠にも、この予定の日だけ付ける）。startLabel は「開演」の代わりの言葉。end を書かなければ終演を出さない
@@ -318,7 +318,7 @@ window.TT_YEAR = {
         title: "展示＆<wbr>ライブ<wbr>グッズ<wbr>販売",
         shortTitle: "チカホ展示",
         letter: "E1",
-        goods: "chikaho-goods",
+        goods: "live",
         place: "チ・カ・ホ（札幌駅前通地下歩行空間）",
         mapDisp: {
           "チ・カ・ホ 北3条交差点広場（西）": [43.064278, 141.35084, { pinNote: "ライブグッズ販売・アンケートは2/5（金）〜7（日）のみ" }],
@@ -365,7 +365,6 @@ window.TT_YEAR = {
         title: "北海道<wbr>マルシェ<wbr>(Domingo)",
         shortTitle: "マルシェ",
         letter: "E2",
-        goods: "chikaho-marche",
         place: "チ・カ・ホ（札幌駅前通地下歩行空間）",
         mapDisp: {
           "チ・カ・ホ 憩いの空間（北1東）": [43.062695, 141.351727],
@@ -423,7 +422,6 @@ window.TT_YEAR = {
         shortTitle: "スカイタウン",
         letter: "G",
         place: "新千歳空港",
-        goods: "official",
         mikunavi: true,
         mapDisp: { "新千歳空港 国内線ターミナルビル4F": [42.787303, 141.680853] },
         floor: "国内線ターミナルビル4F（オアシス・パーク内）",
@@ -767,36 +765,14 @@ window.TT_YEAR = {
         booths: {},
       },
     ],
-    // 売り場・設備の説明（グッズのページの「会場案内」のカード）。event（予定の id）があれば、先頭に日時・料金と「場所は（floor、無ければ予定の floor）」の行を足し、予定のリンクを先に出す
+    // 会場マップで押せる売り場・設備。event（予定の id）があれば、押すとカレンダーのその予定の会場カードへ、無ければグッズのそのカードへ移る
     spots: {
-      wingbay: {
-        title: "ウイングベイ小樽",
-        event: "wingbay",
-        lines: [
-          "各種展示、ワークショップ、出展ブース、ステージ企画、グッズ販売コーナーなど",
-          "物販は5番街2F、展示は3番街2F。出展ブースの内容は未発表",
-        ],
-      },
-      exhibit: {
-        title: "主催展示",
-        lines: ["3番街2Fの展示エリア", "テーマ「ひみつの☆めたもる」の展示や、参加型の展示、関連作品の紹介"],
-        links: [{ label: "主催展示（公式）", url: "https://snowmiku.com/2027/event-wingbay.html#event-wingbay-exhibition" }],
-      },
+      exhibit: { title: "主催展示", event: "wingbay" },
       nendo: { title: "ねんどろいど引換所", booths: ["n1"] },
       // 公式物販（グッズは goods.items に floor: "official" で入れる）。lead はグッズのページのカードの説明
       official: { title: "公式物販", official: true, lead: "ウイングベイ小樽5番街2Fの公式物販で販売予定の商品です。" },
-      "chikaho-goods": {
-        title: "チ・カ・ホ：展示＆ライブグッズ販売",
-        event: "chikaho",
-        floor: "北3条交差点広場（西）",
-        lines: ["ライブグッズ販売とミニアンケートは2/5（金）〜2/7（日）のみ（5点のみ販売）", "アンケート回答でノベルティのショッパー（各日先着、なくなり次第終了）"],
-      },
-      "chikaho-marche": {
-        title: "チ・カ・ホ：北海道マルシェ（Domingo）",
-        event: "chikaho-marche",
-        floor: "憩いの空間（北1東）",
-        lines: ["初日（2/4）は13:00開始、最終日（2/7）は17:00終了", "北海道のこだわりグルメや雑貨。出店者は後日公開"],
-      },
+      "chikaho-goods": { title: "チ・カ・ホ：展示＆ライブグッズ販売", event: "chikaho" },
+      "chikaho-marche": { title: "チ・カ・ホ：北海道マルシェ（Domingo）", event: "chikaho-marche" },
     },
   },
 

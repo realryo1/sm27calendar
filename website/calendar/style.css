@@ -1527,7 +1527,9 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .vc-live__period { margin: 0; font-size: .88rem; font-weight: 700; color: var(--c-dark); }
 .vc-live__time { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; }
 .vc-single__info { margin-top: 8px; align-items: baseline; }
-.vc-single__info dd.vc-time { font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; line-height: 1.3; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; } /* 公演枠の時刻（.vc-ev__times dd）と同じ */
+.vc-single__info .vc-pair { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.vc-pair__label { margin-right: -4px; color: var(--c); } /* 開場と同じ行の「開演」 */
+.vc-single__info .vc-time { font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; line-height: 1.3; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; } /* 公演枠の時刻（.vc-ev__times dd）と同じ */
 @keyframes vc-flash {
   0%, 30% { box-shadow: 0 0 0 3px var(--col-ink-primary); }
   100% { box-shadow: 0 0 0 3px transparent; }
@@ -1535,6 +1537,35 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 .vc-ev__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .vc-days { margin: 10px 0 0; font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; }
 .vc-ev__days { font-family: var(--font-display); font-size: 1.3rem; color: var(--c-dark); scale: var(--font-display-scale); transform-origin: left center; }
+/* 日付ごとの折りたたみ（同じ日付の予定が複数あるカード） */
+.vc-day { margin-top: 12px; border-radius: 12px; background: var(--c-tint); }
+.vc-day summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  color: var(--c-dark);
+  cursor: pointer;
+  list-style: none;
+}
+.vc-day summary::-webkit-details-marker { display: none; }
+.vc-day summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 0;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+.vc-day[open] summary::after { margin-top: 4px; rotate: 225deg; }
+.vc-day summary .vc-ev__days { flex: none; }
+.vc-day__names { flex: 1; min-width: 0; font-size: .85rem; font-weight: 700; }
+.vc-day__names span { display: inline-block; } /* 名前の途中では折り返さない */
+/* 見出しと予定をひとつづきの面にし、予定の間は実線で区切る */
+.vc-day .vc-events { grid-template-columns: 1fr; gap: 0; margin: 0 12px; }
+.vc-day .vc-ev { padding: 12px 0; border-top: 1px solid var(--c); border-radius: 0; background: none; }
 .vc-ev__days small,
 .vc-days small { font-family: var(--font-base); font-weight: 700; font-size: .85rem; }
 /* 非公式の会場カードも予定ブロックと同じ赤の斜めストライプ枠で囲み、塗りは白にする（市松模様はやめた） */

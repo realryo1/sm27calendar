@@ -56,7 +56,7 @@
     osmOffline: "オフラインのため、地図は表示できません。",
     geo: ["現在地", "現在地を表示"],
     geoFar: "距離が離れています。それでも移動しますか？",
-    pin: { open: "開場", start: "開演", lastEntry: "最終入場", noTime: "時間未発表", fan: "非公式", mikunavi: "ミクナビチェックイン", calendar: "カレンダーへ", goods: "グッズへ" },
+    pin: { open: "開場", start: "開演", lastEntry: "最終入場", noTime: "時間未発表", fan: "非公式", mikunavi: "ミクナビチェックイン", calendar: "カレンダーへ", goods: "グッズへ", menu: "メニューへ" },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -901,10 +901,13 @@
   }
 
   // ---------- 操作 ----------
-  // マップのブース・売り場を押すと、一覧のそのカードへ移る（カレンダーの「予定タップで詳細」と同じ。移るのは goods.js）
+  // マップのブース・売り場を押すと、一覧のそのカードへ移る（カレンダーの「予定タップで詳細」と同じ。移るのは goods.js）。
+  // event のある売り場（主催展示・チ・カ・ホ。グッズにカードがない）は、カレンダーのその予定の会場カードへ移る
   const activate = (el) => {
     pick(el.dataset.pick);
-    toGoods(el.dataset.pick);
+    const ev = C.eventOf(M.spots[el.dataset.pick]);
+    if (ev) toCalendar(ev.letter);
+    else toGoods(el.dataset.pick);
   };
   $map.addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-pick]");
@@ -1419,7 +1422,7 @@
     const head = names ? `${names.map((t) => `<p class="pin__name">${esc(t).replace(/&lt;wbr&gt;/g, "<wbr>")}</p>`).join("")}<p class="pin__place">${esc(name)}</p>` : `<p class="pin__name">${esc(name)}</p>`;
     const go = [
       [...(Y.calendar?.events ?? []), ...collabs].includes(ev) && `<button type="button" data-cal>${esc(TEXT.pin.calendar)}</button>`,
-      e.goods && `<button type="button" data-goods>${esc(TEXT.pin.goods)}</button>`,
+      e.goods && `<button type="button" data-goods>${esc(e.goods.startsWith("food-") ? TEXT.pin.menu : TEXT.pin.goods)}</button>`,
     ].filter(Boolean);
     return `<div class="pin__card${fan ? " pin__card--fan" : ""} theme-${esc(ev.theme ?? "pink")}">${fan ? `<p class="pin__chip">${esc(TEXT.pin.fan)}</p>` : ""}${e.mikunavi ? `<p class="pin__chip pin__chip--navi">${esc(TEXT.pin.mikunavi)}</p>` : ""}${head}${showDays ? `<p>${esc(showDays)}</p>` : ""}${times.map((t) => `<p>${esc(t)}</p>`).join("")}${e.pinNote ? `<p class="pin__note">${esc(e.pinNote)}</p>` : ""}${go.length ? `<div class="pin__go">${go.join("")}</div>` : ""}</div>`;
   }

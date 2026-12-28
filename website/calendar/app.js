@@ -465,13 +465,18 @@
         const commonNote = multi && groups.every((g) => g.e.note === groups[0].e.note) ? groups[0].e.note : "";
         // リンクも全公演で同じならカードの末尾に1回だけ出す
         const commonLinks = multi && groups.every((g) => JSON.stringify(g.e.links) === JSON.stringify(groups[0].e.links)) ? groups[0].e.links ?? [] : [];
+        // 同じ日付の予定が続くときは、日付ごとの折りたたみ（初めは閉じる）に分けて日付と短い名前（shortTitle）を見出しに出し、各枠には日付を出さない（会期（period）のある予定が混じるカードは分けない）
+        const byDay = groups.reduce((m, g) => m.set(dayText(g), [...(m.get(dayText(g)) ?? []), g]), new Map());
+        const split = multi && !commonDays && byDay.size < groups.length && !groups.some((g) => g.e.period);
+        const evList = (gs) =>
+          `<ul class="vc-events">${gs.map(({ ids, days: ds, e }) => renderVenueEvent(e, ids, ds, { simple: true, commonTitle, commonDays: commonDays || split, commonPeriod, hideNote: !!commonNote, hideLinks: commonLinks.length > 0 })).join("")}</ul>`;
         const priceRows = priceRow(single ? single.e.price : commonPrice);
         const list = live
           ? renderLiveHead(groups, goButtons(v))
           : single
           ? renderVenueEventBody(single.e, single.days, place + priceRows, { simple: true, go: goButtons(v) })
           : `${commonPeriod ? `<p class="vc-live__period">${br(commonPeriod)}</p>` : commonDays ? `<p class="vc-days">${commonDays}</p>` : ""}<dl class="venue-card__info">${place}${priceRows}</dl>${noteBlocks(commonNote)}
-            <ul class="vc-events">${groups.map(({ ids, days: ds, e }) => renderVenueEvent(e, ids, ds, { simple: true, commonTitle, commonDays, commonPeriod, hideNote: !!commonNote, hideLinks: commonLinks.length > 0 })).join("")}</ul>${linkButtons(commonLinks, goButtons(v))}`;
+            ${split ? [...byDay].map(([d, gs]) => `<details class="vc-day"><summary><span class="vc-ev__days">${d}</span><span class="vc-day__names">${gs.map((g) => `<span>${esc(plain(g.e.shortTitle ?? g.e.title))}</span>`).join("・<wbr>")}</span></summary>${evList(gs)}</details>`).join("") : evList(groups)}${linkButtons(commonLinks, goButtons(v))}`;
         const flatIds = single ? single.ids : live ? groups.flatMap((g) => g.ids) : null;
         return `${fanTitle}<article class="venue-card theme-${v.theme}${v.official ? "" : " venue-card--fan"}${live ? " venue-card--wide venue-card--live" : ""}${single ? " venue-card--single" : ""}" id="venue-${v.letter}"${
           flatIds ? ` data-ids="${flatIds.join(" ")}"` : ""
@@ -508,7 +513,7 @@
   const goButtons = (v) => {
     const pin = v.mapPin ?? Object.keys(v.mapDisp ?? {})[0];
     if (!canGo || !(v.goods || pin)) return "";
-    return `${v.goods ? `<button type="button" data-goods="${esc(v.goods)}">${L.toGoods}</button>` : ""}${pin ? `<button type="button" data-pin="${esc(pin)}">${L.toMap}</button>` : ""}`;
+    return `${v.goods ? `<button type="button" data-goods="${esc(v.goods)}">${v.goods.startsWith("food-") ? L.toMenu : L.toGoods}</button>` : ""}${pin ? `<button type="button" data-pin="${esc(pin)}">${L.toMap}</button>` : ""}`;
   };
   $venueList.addEventListener("click", (ev) => {
     const b = ev.target.closest(".vc-ev__links button");
@@ -580,12 +585,18 @@
         <span class="vc-ev__days">${daysText(ds)}</span>
         <span class="ev__badges">${badges(e)}</span>
       </div>`;
+    // 会場カードに直接載せるときの時間の行。開場と開演は1行に横並びにする
+    const pair = e.open && times.length > 1;
+    const timeRows = place
+      ? (pair ? `<dt>${times[0][0]}</dt><dd class="vc-pair"><span class="vc-time">${times[0][1]}</span><span class="vc-pair__label">${times[1][0]}</span><span class="vc-time">${times[1][1]}</span></dd>` : "") +
+        times.slice(pair ? 2 : 0).map(([k, val]) => `<dt>${k}</dt><dd${val === L.unannounced ? "" : ' class="vc-time"'}>${val}</dd>`).join("")
+      : "";
     const title = opts.commonTitle ? br(e.sub ?? "") : `${br(e.title)}${e.sub ? ` <small>${br(e.sub)}</small>` : ""}`;
     return `
       ${head}
       ${
         place
-          ? `<dl class="venue-card__info vc-single__info">${times.map(([k, val]) => `<dt>${k}</dt><dd${val === L.unannounced ? "" : ' class="vc-time"'}>${val}</dd>`).join("")}${place}</dl>`
+          ? `<dl class="venue-card__info vc-single__info">${timeRows}${place}</dl>`
           : `<p class="vc-ev__title">${title}</p>
       <dl class="vc-ev__times">${times.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join("")}</dl>`
       }
@@ -601,6 +612,8 @@
     if (!el) return;
     window.TT_TRAIN_ENSURE?.();
     const card = el.closest(".venue-card");
+    const day = el.closest(".vc-day");
+    if (day) day.open = true; // 日付の折りたたみを閉じていたら開く
     const isSub = el.matches(".vc-ev") && el !== card?.querySelector(".vc-ev");
     if (isSub) el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
     else card.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });

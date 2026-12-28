@@ -14,11 +14,11 @@ window.TT_CATALOG = (Y) => {
   // 予定の日付。3日以上続くときは「初日〜最終日」、ほかは「・」で並べる
   const daysText = (ds = []) =>
     ds.length >= 3 && (Date.parse(ds.at(-1)) - Date.parse(ds[0])) / 864e5 === ds.length - 1 ? `${dayText(ds[0])}〜${dayText(ds.at(-1))}` : ds.map(dayText).join("・");
-  // 予定の日時の文（"2/6（土）・2/7（日）　10:00〜17:00（最終入場16:30）"。時間が未発表なら「時間未発表」）。price で料金も足す
-  const whenOf = (ev, { price = false } = {}) => {
+  // 予定の日時の文（"2/6（土）・2/7（日）　10:00〜17:00（最終入場16:30）"。時間が未発表なら「時間未発表」）
+  const whenOf = (ev) => {
     const hm = (t) => t.replace(/^0/, "");
     const time = ev.allDay ? "時間未発表" : ev.start && ev.end ? `${hm(ev.start)}〜${hm(ev.end)}${ev.lastEntry ? `（最終入場${hm(ev.lastEntry)}）` : ""}` : "";
-    return [daysText(ev.days), time].filter(Boolean).join("　") + (price && typeof ev.price === "string" ? `、${ev.price}` : "");
+    return [daysText(ev.days), time].filter(Boolean).join("　");
   };
   // 売り場の色：goods.placeEvents（売り場→予定の id）の予定の theme
   const placeThemes = Object.fromEntries(Object.entries(G.placeEvents ?? {}).map(([k, id]) => [k, eventBy.get(id)?.theme]));
@@ -26,18 +26,10 @@ window.TT_CATALOG = (Y) => {
   const notices = (G.notices ?? []).map((n) => (n.url ? n : { ...n, url: eventOf(n)?.links?.[0]?.url }));
   // 公式の会場マップ：予定のリンクのうち map（マップでの名前）を書いたもの。フロアは予定の id と同じ id のもの
   const officialMaps = (Y.calendar?.events ?? []).flatMap((ev) => (ev.links ?? []).filter((l) => l.map).map((l) => ({ floor: ev.id, label: l.map, url: l.url })));
-  // 会場の売り場・設備の説明（map.spots）：event があれば、日時・場所（spot の floor、無ければ予定の floor）の行とリンクを予定から足す
-  const spotOf = (s) => {
-    const ev = eventOf(s);
-    if (!ev) return s;
-    const at = s.floor ?? ev.floor;
-    return { ...s, lines: [whenOf(ev, { price: true }), ...(at ? [`場所は${at}`] : []), ...(s.lines ?? [])], links: [...(ev.links ?? []).map(({ label, url }) => ({ label, url })), ...(s.links ?? [])] };
-  };
-
   // 文言（年に関係しないもの。popup の表示名のみ年データから取得）
   const TEXT = {
-    // 売り場。グッズのページのしぼり込みのボタン・節の見出しと、ほしいものリストの売り場（spot は会場の売り場・設備の説明）
-    at: { official: "公式物販", booth: "企業ブース", live: "ライブ物販", popup: G.popup?.tabLabel ?? "ポップアップ", food: G.food?.tabLabel ?? "コラボメニュー", loose: "売り場の記載なし", spot: "会場案内" },
+    // 売り場。グッズのページのしぼり込みのボタン・節の見出しと、ほしいものリストの売り場
+    at: { official: "公式物販", booth: "企業ブース", live: "ライブ物販", popup: G.popup?.tabLabel ?? "ポップアップ", food: G.food?.tabLabel ?? "コラボメニュー", loose: "売り場の記載なし" },
     // 品名の前のタグ。情報元（ブースの品だけ。公式物販は公式の一覧に載るものだけなので付けない）
     tags: { official: "公式", maker: "企業" },
     count: (n) => `${n}点`,
@@ -181,7 +173,7 @@ window.TT_CATALOG = (Y) => {
 
   return {
     TEXT, yen, short, norm, groupBy,
-    eventOf, daysText, whenOf, notices, officialMaps, spotOf,
+    eventOf, daysText, whenOf, notices, officialMaps,
     boothBy, noticeBy, srcOf, onSale, boothsOf, goodsAt, officialGoods, liveGoods, popupGoods, foodGoods, looseGoods, saleOf,
     KIND_THEME, boothInfo, boothText, boothLabel, boothName,
     rank, tagKeys, byTags, tagCls, tag, tagsOf, whereOf,

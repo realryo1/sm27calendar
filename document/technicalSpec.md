@@ -47,7 +47,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
 |`website/assets/js/config.js`|年に関係ない設定（`window.TT_DATA`）：最終更新日時`updatedAt`（ここ1か所だけ。デプロイ時に自動で書き換える）・画面の決まった文言・サイドバー`nav`・引っ越しの案内`migrate`。枠とカレンダーが読む|
 |`website/assets/js/train.js`|雪ミク電車の年に関係ないデータ（停留場・SVG路線図座標・OSM停留場座標`GEO`・乗継指定駅）と、共通の位置計算（`dayType`・`keypoints`・`locate`・`parseAt`）。`window.TT_TRAIN`。`assets/2027/data.js`の`train`を取り込んで使う。カレンダーとマップで共用|
 |`website/assets/js/embed.js`|枠の中のiframe（カレンダー・グッズ・マップ）の下ごしらえ。枠から安全な余白（`--safe-*`）と下のバーの重なり（`--embed-nav-h`）をもらい、`.is-embed`を付ける|
-|`website/assets/js/catalog.js`|グッズのデータの整理（`window.TT_CATALOG`）。年データ（`window.TT_YEAR`）を売り場・ブースごとに分け、タグ（`placeEvents`の予定の色から共通の`.theme-*`を付与）・検索・データの書き写しの確認と、`event`で指した予定から日時・場所・リンクを引く部品（`eventOf`・`whenOf`・`spotOf`・`notices`・`officialMaps`）を持つ。グッズとマップが読む（5.1）|
+|`website/assets/js/catalog.js`|グッズのデータの整理（`window.TT_CATALOG`）。年データ（`window.TT_YEAR`）を売り場・ブースごとに分け、タグ（`placeEvents`の予定の色から共通の`.theme-*`を付与）・検索・データの書き写しの確認と、`event`で指した予定から日時・場所・リンクを引く部品（`eventOf`・`whenOf`・`notices`・`officialMaps`）を持つ。グッズとマップが読む（5.1）|
 |`website/assets/css/base.css`|共通のUI構造とレイアウト土台（背景・セーフエリア・ガラスバー・フッター・隙間`--gap`・2カラムの持ち手`.split`）と、グッズ・マップの共通部品（ページの枠`.shell`・左右の金の帯・選ぶボタン`.chip`・アイコンの変数）。枠・カレンダー・グッズ・マップで共用。年ごとの配色・フォント・テーマ色は`assets/2027/theme.css`に分離|
 |`website/assets/css/nav.css`|枠とカレンダーで共通：バーの大きさ（`--nav-w`・`--nav-h`など）・向き、日付バーのボタン、曜日の色（各ページのCSSの後に読み込み）|
 |`website/assets/css/app.css`|枠のスタイル（サイドバー・切り替え先iframe・インストール案内・引っ越し案内）|
@@ -78,6 +78,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
 - **連動企画**（`data.js`の`calendar.collabs`・`app.js`の`collabCards`）：会場一覧の公式と非公式の間に、表題（`config.js`の`site.collabTitle`）とカードを書いた順に並べる。カレンダーの列には出さず、会場記号も出さない。
   - 書き方は`events`と同じ。`id`は必須で、カードの`id`は`venue-（id）`になる。`start`が無ければ時間の行を出さない。
   - `mapDisp`・`letter`・`wide`を書いたものは、周辺の地図にもピンを出す（4.1）。`pinNote`はピンのカードの但し書きで、`note`が無ければ会場カードにも出す。
+- **会場カードの日付**：全部の予定で同じ日付ならカードの上に1回だけ出す。同じ日付の予定が複数あるカード（A'のステージなど）は、日付ごとの折りたたみ（`.vc-day`。初めは閉じる）に分け、見出しに日付と、各予定の`shortTitle`を「・」で区切って出す。見出しと中の予定はひとつづきの面にし、実線で区切る。時間割の予定を押すと開いてその予定へ移る。どちらも各予定の枠には日付を出さない。
 - **会場カードの「グッズへ」「マップへ」**（`goButtons`）：公式・連動企画・非公式のカードのリンクのボタンと同じ列の先頭に、同じ大きさで並べる（公演ごとにリンクが違うカードは、カードの一番下）。リンクは会場色、こちらは`--brand-gradient`で見分ける。行き先のないものは出さない。サイドバーのないgithub.ioでは出さない。
   - 「グッズへ」：`goods`のカードを開く（値は4.1の「グッズへ」と同じ）。
   - 「マップへ」：周辺の地図へ切り替え、`mapPin`のピン（無ければ`mapDisp`の先頭）をまん中に出してカードを開く。`mapPin`には、ほかの予定のピンの名前か、`"train"`（雪ミク電車の現在位置）も書ける。
@@ -158,7 +159,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
     - ミクナビがある場所（`mikunavi: true`）は、一番上に「ミクナビチェックイン」のチップを出す。2027年はLumiere・大倉山・雪まつり資料館・新千歳空港。
     - 名前と日時は予定から取る。地点だけ違うときは、`mapDisp`の3つ目に上書き（`{ title, from, end }`など）か`{ session: 公演のid }`（その公演の名前と時間だけ出す）を書く。仮の終演（`tentative: "end"`）は出さない。
     - 「カレンダーへ」：予定と連動企画のピンに出し、カレンダーの会場カード（`venue-○○`）へ移る。地図だけのピンには出さない。
-    - 「グッズへ」：予定に`goods`（`official`・`live`・`popup`・`food-○○`・ブースの番号・`map.spots`の名前）があるときだけ出し、グッズのページの`booth-○○`か`spot-○○`のカードへ移る。2027年はウイングベイ小樽・Zepp Sapporo・チ・カ・ホ・HMV・新千歳空港・AOAO SAPPORO。
+    - 「グッズへ」：予定に`goods`（`official`・`live`・`popup`・`food-○○`・ブースの番号）があるときだけ出し、グッズのページの`booth-○○`のカードへ移る。コラボメニュー（`food-○○`）は「メニューへ」と出す（会場カードも同じ）。2027年はウイングベイ小樽・Zepp Sapporo・チ・カ・ホ（E1）・HMV・AOAO SAPPORO。
   - **2027年のピン**：Aウイングベイ小樽・B Zepp Sapporo・B'ライブビューイングの7劇場（札幌・小樽・豊洲・お台場・名古屋・なんば・博多）・C SYNC north・Dさっぽろ雪まつり2か所（雪ミク雪像の大通会場11丁目・ゴールデンカムイ×雪ミクの7丁目 HBC広場）・Eチ・カ・ホ2か所（北3条交差点広場（西）・憩いの空間（北1東））・G雪ミク スカイタウン（新千歳空港。初期表示の範囲の外）・H HMV（札幌ステラプレイス・渋谷・西宮）・J北大クラーク会館・Kアイビー・プラザ（苫小牧。初期表示の範囲の外）。
   - **連動企画のピン**：`calendar.collabs`の`mapDisp`から、横長の「連動」のピンを出す。2027年はAOAO SAPPORO・TNOC THE CAFE SAPPORO T4（出さないもの：地下鉄謎解きスタンプラリーは場所が未発表、ウイングベイ小樽コラボフェアはAのピンと同じ場所、ショート動画投稿キャンペーンはオンライン）。
   - **地図だけのピン（`map.osm.pins`）**：カレンダーと会場カードに載せない場所。`letter`・`theme`・`mapDisp`・`start`・`end`の書き方は予定と同じで、`pinNote`はカードの時間の下に小さく出す但し書き。会場ピンの後ろに出る。`wide: true`で横長のピンになる。2027年は「ナビ」（横長）＝ミクナビ、大倉山ジャンプ競技場のミュージアムショップ・さっぽろ雪まつり資料館も「ナビ」（横長）のチェックイン（ポールタウンのLumiere）。
@@ -205,7 +206,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
 
 ## 5. グッズ・ほしいものリスト（`website/goods/`）
 
-グッズを売り場（公式物販・企業ブース・ライブ物販・HMVポップアップ・売り場の記載なし・会場案内）ごとに整理し、検索・しぼり込みとほしいものリストを提供するページ（`website/goods/index.html`）。
+グッズを売り場（公式物販・企業ブース・ライブ物販・HMVポップアップ・売り場の記載なし）ごとに整理し、検索・しぼり込みとほしいものリストを提供するページ（`website/goods/index.html`）。
 
 ### 5.1 レイアウトと一覧（`goods.js`・`assets/js/catalog.js`・`goods.css`）
 
@@ -236,7 +237,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
   - 複数の売り場で売る品は、1件のまま書く：`booth`はブースの番号1つか配列で、`floor`と併記できる。一覧は`floor`の売り場と各ブースのカードに出し（♡は連動）、「すべて」の点数とほしいものリストでは1件。リストの売り場は`floor`を優先し、無ければ最初のブース
   - `goods.items`：`id`・`name`・`maker`・`booth`・`places`（`wingbay`/`chikaho`/`hmv`/`skytown`/`live`）・`floor`（ブースの無い売り場。`"official"`＝公式物販、`"live"`＝ライブ物販、`"popup"`＝会場の外のポップアップ）・`src`（省略時は`["official"]`）・`price`（税込）・`unit`・`note`・`url`（現在リンク未使用だがデータ保持）・`img`（グッズガチャのカードの画像。画像ファイルは持たず、端末で公式サイトから取得する。個別画像は`{ url }`、集合画像は`{ src: goods.imageSources のキー, uv: [u0, v0, u1, v1] }`（元画像に対する0〜1の切り抜き）。個別画像でも切り抜くときは`uv`を併記できる。座標は`tools/gacha-editor.html`で作る）
   - `goods.imageSources`：集合画像の一覧（キー→`{ url, size: [幅, 高さ] }`）。品の`img.src`が指す（`hmv-popup-goods`：HMVのポップアップのオリジナルグッズ3品）
-  - `event`（予定の`id`）：売り場・ブース・物販の説明は、カレンダーの予定と同じことを書かずに予定を指す（`catalog.js`。指した予定が無ければ手元でコンソールに警告）。`map.spots`は先頭に日時・料金（`whenOf`。日付は3日以上続けば「初日〜最終日」、ほかは「・」、時間未発表の`allDay`は「時間未発表」）と「場所は（`spot`の`floor`、無ければ予定の`floor`）」の行を足し、予定の`links`を先に出す。`goods.booths`は`notes`の先頭に日時、`goods.live`は先頭に「会場：（`place`）（日付）」、`goods.popup`は予定の`links`を先に出し、`goods.notices`は`url`の代わりに予定の最初のリンク
+  - `event`（予定の`id`）：売り場・ブース・物販の説明は、カレンダーの予定と同じことを書かずに予定を指す（`catalog.js`。指した予定が無ければ手元でコンソールに警告）。`map.spots`は、マップで押したときにその予定の会場カード（カレンダー）へ移る。`goods.booths`は`notes`の先頭に日時（`whenOf`。日付は3日以上続けば「初日〜最終日」、ほかは「・」、時間未発表の`allDay`は「時間未発表」）、`goods.live`は先頭に「会場：（`place`）（日付）」、`goods.popup`は予定の`links`を先に出し、`goods.notices`は`url`の代わりに予定の最初のリンク
   - 免責文：カレンダーは`event.disclaimer`の後ろに、非公式（`official: false`）の予定の`title`を並べる
   - `goods.places`・`goods.placeEvents`：売り場の名前（タグ）。書いた順がタグとカードの中の品の並び順。`placeEvents`（売り場→予定の`id`）で、売り場のタグをその予定の色（`theme`）にする
   - `goods.popup`：会場の外のポップアップのカード（`event`・`tabLabel`・`title`・`lines`・`links`・`open`）。品は`goods.items`に`floor: "popup"`・`places: []`で入れる
@@ -250,7 +251,7 @@ SNOWMIKU2027非公式アプリ（`sm27calendar`）全体の構成・仕様・開
   - `lines`：壁（省略可）。`points`（`[x, y]`の並びを順に結ぶ）・`width`（太さ。マップの単位、省略時5）・`closed`（最後の点から最初の点へも結ぶ）・`arc`（点を3つにして、始点・通る点・終点を通る円弧にする。3点が一直線なら折れ線）・`under`（売り場の下に描く）・`accent`（ピンク。画像の拡大した部分を示す枠や線）・`color`（線の色。`accent`より優先）・`fill`（閉じた壁の中の色）。色はCSSの色の値1つで塗るだけ（模様・フィルタは使わない）。ふつうは売り場の上・ブースの下に描き、押せない。マップを回すと一緒に回る
   - `images`：画像（省略可）。`src`（`website/`からのパス）・`x`・`y`・`w`・`h`（この四角いっぱいに描く）・`under`（売り場の下に描く）・`alt`（読み上げる説明。無ければ飾り）・`credit`と`source`（出典の文言とURL。マップの左上に「i」だけに畳んで置き、押すとリンクが開く。周辺の地図の出典と同じ形）。ふつうは売り場の上・壁の下に描き、押せない。マップを回すと絵ごと回る。使う画像は`precache.js`の`PRECACHE_IMAGES`に足す（エディタが無いものを警告する）
   - `booths`（フロアの中）：ブースの番号→`[x, y]`。大きさはフロアの`tile`。そのブースだけ大きさを変えるときは`[x, y, 幅, 高さ]`、傾けるときは`[x, y, 幅, 高さ, 角度]`（四角の中心で右回りの度。番号・ブース名・中身も一緒に傾き、ブース名が出る拡大でも大きくしない）
-  - `spots`：売り場・設備の説明（`title`・`event`・`floor`・`lines`・`links`）。`official`（公式物販）の`lead`は、グッズのページの公式物販のカードの説明
+  - `spots`：マップで押せる売り場・設備（`title`と、`event`（押すとカレンダーの会場カードへ）か`booths`（押すとグッズのブースのカードへ））。`official`（公式物販）の`lead`は、グッズのページの公式物販のカードの説明
 - **2027年データ作成手順**：
   1. `archive/goods/data-2026fix.js`（前年のデータ）を見本に、`assets/2027/data.js`の`goods`へ`items`・`booths`を追加する。
   2. 公式グッズ一覧を正として`goods.items`を作成し、企業のお品書きが出たら`notices`へ追加して`src`を付与する（1品1行）。
