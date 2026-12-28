@@ -760,6 +760,7 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
   border-bottom: none;
   border-radius: 10px 10px 0 0;
 }
+.tt .ev:not(.ev--fan).ev--tentative-end { overflow: clip visible; } /* 枠の下に続く薄れていく部分を切らない */
 .ev:not(.ev--fan).ev--tentative-end::after {
   content: "";
   position: absolute;
@@ -855,7 +856,8 @@ html:not(.is-ready) .main { visibility: hidden; } /* app.js が中身を組み�
 /* そのとき「映画館でも」のバッジがあれば、上の点線の枠（文字は隠れて空いている）の中へ出し、本体はタイトルだけにする。
    引き上げる量＝バッジの高さ（文字1.4行＋余白と枠6px）＋本体との間 6px。app.js の fitEvents とピンチは、この margin-top を読んで計算する */
 .ev-open + .ev--notime.ev--nobadge .ev__inner:has(> .ev__edge--cinema:first-child) { margin-top: calc(-1.4 * var(--edge-font) - 12px); }
-.tt.is-pinching .ev-open + .ev--notime.ev--nobadge:has(.ev__edge--cinema) { overflow: visible; clip-path: inset(-60px 0 0); } /* 上に出したバッジは切らない */
+/* 上に出したバッジは切らない（.ev の overflow: clip を縦だけ外す。ピンチ中も同じ） */
+.tt .ev-open + .ev--notime.ev--nobadge:has(.ev__edge--cinema) { overflow: clip visible; }
 .ev-open--notext .ev-open__label { visibility: hidden; } /* app.js の fitEvents が付ける。隠している間も大きさを測るので display: none にしない */
 .ev-open__label {
   font-family: var(--font-display);
