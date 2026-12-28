@@ -13,6 +13,8 @@ window.TT_DATA = {
     subtitle: "非公式<wbr>アプリ",
     boardHint: "二本指で拡大縮小、予定タップで詳細表示",
     venuesTitle: "公式イベント",
+    // 公式と非公式の会場カードの間に置く、連動企画（calendar.collabs）の表題
+    collabTitle: "連動企画",
     // 非公式の会場カードの前に置く表題
     fanTitle: "非公式イベント",
     // フッター（免責の下）に出すリポジトリへのリンク
@@ -31,6 +33,8 @@ window.TT_DATA = {
       endTime: "終演",
       unannounced: "未発表",
       allDayUnannounced: "時間<wbr>未発表",
+      toGoods: "グッズへ",
+      toMap: "マップへ",
     },
     // 雪ミク電車いまどこ（市電マップ）の共通文言。年ごとの文言・運行ダイヤ画像・運行期間・時刻表は assets/2027/data.js の train
     train: {

@@ -13,7 +13,7 @@
   // ---------- ページどうしのやりとり ----------
   // カレンダーの中（iframe）では、親（nav.js）にメッセージを送ってグッズのページに切り替えてもらい、取り次いでもらう（やりとりの中身は ../goods/goods.js の「ページどうしのやりとり」）。
   //   送る：{ type: "booth", id }（グッズに切り替えてそのカードへ）／{ type: "calendar", letter }（カレンダーに切り替えてその会場カードへ）／{ type: "ready" }（読み込み終わり）
-  //   受ける：{ type: "pick", id, show }（showならそのブースを枠のまん中へ）／{ type: "hits", hits, active }（しぼり込みの結果）
+  //   受ける：{ type: "pick", id, show }（showならそのブースを枠のまん中へ）／{ type: "hits", hits, active }（しぼり込みの結果）／{ type: "pin", name }（周辺の地図でそのピンを開く。カレンダーの「マップへ」）
   // 親が無いとき（このページを直接開いたとき）は、グッズのページを、ブースの番号つきのハッシュ（#booth-○○）で開く
   const EMBED = new URLSearchParams(location.search).has("embed"); // .is-embed は ../assets/js/embed.js が付ける
   const TALK = "booth"; // nav.js・../goods/goods.js と合わせる
@@ -26,7 +26,8 @@
     url.hash = id ? `#booth-${id}` : "";
     location.assign(url);
   };
-  // カレンダーに切り替えて、その会場記号の会場カードへ（地図のピンのカードから）
+  const collabs = Y.calendar?.collabs ?? []; // 連動企画
+  // カレンダーに切り替えて、その会場記号（連動企画は id）の会場カードへ（地図のピンのカードから）
   const toCalendar = (letter) => {
     if (embedded) return tell({ type: "calendar", letter });
     const url = TT_UTIL.pageUrl("../");
@@ -1276,6 +1277,15 @@
   let osm = false;
   let lmap = null;
   let osmLoading = false;
+  // カレンダーの「マップへ」：周辺の地図に切り替えて、そのピンをまん中に出してカードを開く。地図がまだなら、できてから（goPin）
+  let wantPin = "";
+  let goPin = null;
+  function showOsmPin(name) {
+    wantPin = name;
+    setOsm(true);
+    if (lmap) goPin?.();
+    else fillOsm(); // 前に読めなかったときは、もう一度読む
+  }
   const osmMessage = () => ($osm.innerHTML = `<p class="osm__off">${esc(TEXT.osmOffline)}</p>`);
   async function fillOsm() {
     if (!osm) return;
@@ -1323,9 +1333,10 @@
       addChika(lmap);
       addRail(lmap);
     });
-    // ピン：calendar.events の mapDisp（{ 名前: [緯度, 経度] }）から、カレンダーの会場の記号（A・B…）と列の色で立てる。地図だけのピン（map.osm.pins）は先に置いて後ろにする。
+    // ピン：calendar.events と連動企画（calendar.collabs）の mapDisp（{ 名前: [緯度, 経度] }）から、カレンダーの会場の記号（A・B…）と列の色で立てる。地図だけのピン（map.osm.pins）は先に置いて後ろにする。
     // しずく形の先（まん中から下へ約20px）が場所。ピンを押すと情報カード（pinCard）を上に出す（開くのは1つだけ。もう一度押すか、地図を押すと閉じる）
     let openPin = null;
+    const pinOf = new Map(); // 場所の名前 → [ピン, [経度, 緯度]]
     const showPin = (el) => {
       openPin?.classList.remove("is-open");
       openPin?.firstElementChild.setAttribute("aria-expanded", "false");
@@ -1342,7 +1353,7 @@
       if (dx || dy) lmap.panBy([dx, dy]);
     };
     lmap.on("click", () => showPin(null));
-    for (const ev of [...(M.osm.pins ?? []), ...(Y.calendar?.events ?? [])]) {
+    for (const ev of [...(M.osm.pins ?? []), ...collabs, ...(Y.calendar?.events ?? [])]) {
       for (const [name, [lat, lng, own]] of Object.entries(ev.mapDisp ?? {})) {
         const el = Object.assign(document.createElement("div"), {
           className: ev.wide ? "pin pin--wide" : "pin",
@@ -1351,10 +1362,11 @@
         el.addEventListener("click", (e) => {
           e.stopPropagation(); // 地図の click（閉じる）に渡さない
           if (e.target.closest(".pin__btn")) showPin(el === openPin ? null : el);
-          else if (e.target.closest("[data-cal]")) toCalendar(ev.letter);
+          else if (e.target.closest("[data-cal]")) toCalendar(collabs.includes(ev) ? ev.id : ev.letter);
           else if (e.target.closest("[data-goods]")) toGoods(ev.goods);
         });
         el.addEventListener("dblclick", (e) => e.stopPropagation()); // カードの上では拡大しない
+        pinOf.set(name, [el, [lng, lat]]);
         new ML.Marker({ element: el, anchor: "top-left", offset: [ev.wide ? -23 : -14, -34] }).setLngLat([lng, lat]).addTo(lmap);
       }
     }
@@ -1365,8 +1377,18 @@
     }).observe($osm);
     trainTick = trainMarker(ML, lmap);
     trainTick();
+    goPin = () => {
+      const name = wantPin;
+      wantPin = "";
+      const [el, at] = name === "train" ? [null, trainTick()?.getLngLat()] : pinOf.get(name) ?? [];
+      if (!at) return;
+      lmap.resize(); // 隠していたあいだに枠の大きさが変わっていることがある
+      lmap.jumpTo({ center: at, zoom: 15 });
+      showPin(el);
+    };
+    goPin();
   }
-  // ピンの情報カード：予定の名前・場所・日付・時間と、カレンダー（予定のピンだけ）・グッズ（予定に goods があるときだけ）へのボタン。
+  // ピンの情報カード：予定の名前・場所・日付・時間と、カレンダー（予定と連動企画のピンだけ）・グッズ（予定に goods があるときだけ）へのボタン。
   // own は地点ごとの上書き（mapDisp の3つ目）。session があれば、その公演だけを出す
   function pinCard(name, ev, own = {}) {
     const e = { ...ev, ...own };
@@ -1396,7 +1418,7 @@
     const names = title?.replace(/[\n\u00A0]/g, " ").split(/<wbr>(?=「)/);
     const head = names ? `${names.map((t) => `<p class="pin__name">${esc(t).replace(/&lt;wbr&gt;/g, "<wbr>")}</p>`).join("")}<p class="pin__place">${esc(name)}</p>` : `<p class="pin__name">${esc(name)}</p>`;
     const go = [
-      (Y.calendar?.events ?? []).includes(ev) && `<button type="button" data-cal>${esc(TEXT.pin.calendar)}</button>`,
+      [...(Y.calendar?.events ?? []), ...collabs].includes(ev) && `<button type="button" data-cal>${esc(TEXT.pin.calendar)}</button>`,
       e.goods && `<button type="button" data-goods>${esc(TEXT.pin.goods)}</button>`,
     ].filter(Boolean);
     return `<div class="pin__card${fan ? " pin__card--fan" : ""} theme-${esc(ev.theme ?? "pink")}">${fan ? `<p class="pin__chip">${esc(TEXT.pin.fan)}</p>` : ""}${e.mikunavi ? `<p class="pin__chip pin__chip--navi">${esc(TEXT.pin.mikunavi)}</p>` : ""}${head}${showDays ? `<p>${esc(showDays)}</p>` : ""}${times.map((t) => `<p>${esc(t)}</p>`).join("")}${e.pinNote ? `<p class="pin__note">${esc(e.pinNote)}</p>` : ""}${go.length ? `<div class="pin__go">${go.join("")}</div>` : ""}</div>`;
@@ -1461,7 +1483,7 @@
       if (rest) {
         marker ??= new ML.Marker({ element: el }).setLngLat([REST.at[1], REST.at[0]]).addTo(lmap);
         marker.setLngLat([REST.at[1], REST.at[0]]);
-        return;
+        return marker;
       }
       const at = latlngAt(loc.pos);
       marker ??= new ML.Marker({ element: el }).setLngLat([at[1], at[0]]).addTo(lmap);
@@ -1471,6 +1493,7 @@
       const ahead = latlngAt(wrap(loc.pos + (T[type].direction === "outer" ? 0.05 : -0.05)));
       north = (Math.atan2((ahead[1] - at[1]) * K, ahead[0] - at[0]) * 180) / Math.PI;
       aim();
+      return marker;
     };
   }
   setInterval(() => osm && !document.hidden && trainTick?.(), 15000);
@@ -1706,6 +1729,7 @@
     const m = ev.data;
     if (!TT_UTIL.sameOrigin(ev) || ev.source !== parent || m?.sm27 !== TALK) return;
     if (m.type === "pick") onMap(m.id) && pick(m.id, { toMap: m.show });
+    else if (m.type === "pin") showOsmPin(m.name);
     else if (m.type === "hits") setHits(new Set(m.hits), m.active);
   });
   tell({ type: "ready" });

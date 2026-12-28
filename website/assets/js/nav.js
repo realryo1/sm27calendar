@@ -300,6 +300,9 @@
       show(id, true);
       send(id, msg);
     };
+    // カレンダーの会場カードの「グッズへ」「マップへ」：切り替えて、そのカード・ピンへ
+    SM27_HOME.on("goods", (m) => go("goods", { type: "card", id: m.id }));
+    SM27_HOME.on("map", (m) => go("map", { type: "pin", name: m.name }));
     window.addEventListener("message", (ev) => {
       const m = ev.data;
       if (!TT_UTIL.sameOrigin(ev) || m?.sm27 !== TALK) return;

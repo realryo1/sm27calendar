@@ -2,7 +2,7 @@
 (() => {
   const { updatedAt } = window.TT_DATA;
   const site = { ...window.TT_DATA.site, ...window.TT_YEAR.event };
-  const { range, defaultDay, days: rawDays, events: rawEvents } = window.TT_YEAR.calendar;
+  const { range, defaultDay, days: rawDays, events: rawEvents, collabs = [] } = window.TT_YEAR.calendar;
   const { esc, nl, toMin, nowJST, dayInfo } = window.TT_UTIL;
   // data.js の画像などのパスはサイトの一番上から書いているので、ここ（calendar/）から見た場所に直す
   const asset = (p) => new URL(p, new URL("../", location.href)).href;
@@ -408,8 +408,31 @@
   // 予定の日付の並び（重複を除き、日付順）
   const daysText = (ds) => [...new Set(ds)].sort().map(dayLabel).join(" ・ ");
 
+  // 場所の行は住所（address）・場所の名前（place）・建物の中の場所（floor）の順。無い項目は飛ばす
+  const placeRows = (v) => {
+    const where = [v.address, v.place, v.floor].filter(Boolean).map(br).join("<br>");
+    return `${where ? `<dt>${L.place}</dt><dd>${where}</dd>` : ""}
+            ${v.station ? `<dt>${L.station}</dt><dd>${br(v.station)}</dd>` : ""}`;
+  };
+
+  // 連動企画（calendar.collabs）の表題とカード。カレンダーの列にはないので、会場の記号は出さない
+  const collabCards = () =>
+    collabs.length
+      ? `<h2 class="section-title venue-list__title">${br(site.collabTitle)}</h2>${collabs
+          .map((c) => {
+            const e = { ...withDays(c), note: c.note ?? c.pinNote };
+            return `<article class="venue-card venue-card--single theme-${e.theme}" id="venue-${e.id}">
+          <h3 class="venue-card__name">${br(e.title)}<small class="venue-card__area">${br(e.place)}</small></h3>
+          ${renderVenueEventBody(e, e.days, placeRows(e) + priceRow(e.price), { simple: true, go: goButtons(e) })}
+        </article>`;
+          })
+          .join("")}`
+      : "";
+
   function renderVenues() {
-    $venueList.innerHTML = venues
+    // 連動企画は公式と非公式の間（非公式の会場がなければ最後）に置く
+    const firstFan = venues.findIndex((v) => !v.official);
+    const cards = venues
       .map((v, vi) => {
         // 非公式の会場が並び始める所に、非公式イベントの表題を置く
         const fanTitle = !v.official && venues[vi - 1]?.official !== false ? `<h2 class="section-title venue-list__title">${br(site.fanTitle)}</h2>` : "";
@@ -426,10 +449,7 @@
         const live = events.some((e) => e.letter === v.letter && e.live);
         // 予定が1件だけの会場（在線予測なし）は、枠で分けずにカードへ直接載せる
         const single = groups.length === 1 && !live ? groups[0] : null;
-        // 場所の行は住所（address）・場所の名前（place）・建物の中の場所（floor）の順。無い項目は飛ばす
-        const where = [v.address, v.place, v.floor].filter(Boolean).map(br).join("<br>");
-        const place = `${where ? `<dt>${L.place}</dt><dd>${where}</dd>` : ""}
-            ${v.station ? `<dt>${L.station}</dt><dd>${br(v.station)}</dd>` : ""}`;
+        const place = placeRows(v);
         // 複数公演が並ぶカード：イベント名が共通なら見出しに出し、日付が共通なら見出しの下に1行で出す（各枠はシンプルに）
         const multi = !live && !single && groups.length > 1;
         const commonTitle = multi && groups.every((g) => g.e.title === groups[0].e.title) ? groups[0].e.title : "";
@@ -447,11 +467,11 @@
         const commonLinks = multi && groups.every((g) => JSON.stringify(g.e.links) === JSON.stringify(groups[0].e.links)) ? groups[0].e.links ?? [] : [];
         const priceRows = priceRow(single ? single.e.price : commonPrice);
         const list = live
-          ? renderLiveHead(groups)
+          ? renderLiveHead(groups, goButtons(v))
           : single
-          ? renderVenueEventBody(single.e, single.days, place + priceRows, { simple: true })
+          ? renderVenueEventBody(single.e, single.days, place + priceRows, { simple: true, go: goButtons(v) })
           : `${commonPeriod ? `<p class="vc-live__period">${br(commonPeriod)}</p>` : commonDays ? `<p class="vc-days">${commonDays}</p>` : ""}<dl class="venue-card__info">${place}${priceRows}</dl>${noteBlocks(commonNote)}
-            <ul class="vc-events">${groups.map(({ ids, days: ds, e }) => renderVenueEvent(e, ids, ds, { simple: true, commonTitle, commonDays, commonPeriod, hideNote: !!commonNote, hideLinks: commonLinks.length > 0 })).join("")}</ul>${commonLinks.length ? linkButtons(commonLinks) : ""}`;
+            <ul class="vc-events">${groups.map(({ ids, days: ds, e }) => renderVenueEvent(e, ids, ds, { simple: true, commonTitle, commonDays, commonPeriod, hideNote: !!commonNote, hideLinks: commonLinks.length > 0 })).join("")}</ul>${linkButtons(commonLinks, goButtons(v))}`;
         const flatIds = single ? single.ids : live ? groups.flatMap((g) => g.ids) : null;
         return `${fanTitle}<article class="venue-card theme-${v.theme}${v.official ? "" : " venue-card--fan"}${live ? " venue-card--wide venue-card--live" : ""}${single ? " venue-card--single" : ""}" id="venue-${v.letter}"${
           flatIds ? ` data-ids="${flatIds.join(" ")}"` : ""
@@ -466,8 +486,9 @@
               : ""
           }
         </article>`;
-      })
-      .join("");
+      });
+    cards.splice(firstFan < 0 ? cards.length : firstFan, 0, collabCards());
+    $venueList.innerHTML = cards.join("");
   }
 
   // 注記。改行（\n と <br>）ごとに別の段落（左線つき）に分けて描画する
@@ -478,16 +499,28 @@
       .map((t) => `<p class="vc-ev__note">${br(t)}</p>`)
       .join("");
 
-  // リンクのボタン列（links は { label, url } の配列）
-  const linkButtons = (links) =>
-    `<div class="vc-ev__links">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${br(l.label)} ↗</a>`).join("")}</div>`;
+  // リンクのボタン列（links は { label, url } の配列）。go は同じ列の先頭に並べる「グッズへ」「マップへ」（goButtons）
+  const linkButtons = (links, go = "") =>
+    !links.length && !go ? "" : `<div class="vc-ev__links">${go}${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${br(l.label)} ↗</a>`).join("")}</div>`;
+
+  // 「グッズへ」「マップへ」のボタン（goods・mapPin・mapDisp。行き先のないものは出さない）。切り替えは枠（nav.js）が行うので、サイドバーのない github.io では出さない
+  const canGo = document.documentElement.classList.contains("has-nav");
+  const goButtons = (v) => {
+    const pin = v.mapPin ?? Object.keys(v.mapDisp ?? {})[0];
+    if (!canGo || !(v.goods || pin)) return "";
+    return `${v.goods ? `<button type="button" data-goods="${esc(v.goods)}">${L.toGoods}</button>` : ""}${pin ? `<button type="button" data-pin="${esc(pin)}">${L.toMap}</button>` : ""}`;
+  };
+  $venueList.addEventListener("click", (ev) => {
+    const b = ev.target.closest(".vc-ev__links button");
+    if (b) tell("goods" in b.dataset ? { type: "goods", id: b.dataset.goods } : { type: "map", name: b.dataset.pin });
+  });
 
   // 値段の行（price は文字列、または複数行の配列）
   const priceRow = (price) =>
     price ? `<dt>${L.price}</dt><dd>${[].concat(price).map(br).join("<br>")}</dd>` : "";
 
   // 雪ミク電車：運行期間・時間・注記・リンクだけを見出しの下に置く（在線予測はその下）
-  function renderLiveHead(groups) {
+  function renderLiveHead(groups, go) {
     const e = groups[0].e;
     const links = e.links ?? [];
     const timeLine = groups.length > 1
@@ -497,7 +530,7 @@
       <p class="vc-live__time">${timeLine}</p>
       ${e.price ? `<dl class="venue-card__info vc-live__info">${priceRow(e.price)}</dl>` : ""}
       ${noteBlocks(e.note)}
-      ${linkButtons(links)}`;
+      ${linkButtons(links, go)}`;
   }
 
   function renderVenueEvent(e, ids, ds, opts) {
@@ -510,7 +543,7 @@
     const links = e.links ?? [];
     const times = [
       e.open && [L.open, fmtTime(e, "open")],
-      [
+      (e.allDay || e.start) && [
         e.startLabel ?? (e.open ? L.startWithOpen : L.startOnly),
         e.allDay ? L.unannounced : (opts.simple && e.showEnd) || !e.end ? fmtTime(e, "start") : opts.simple && e.tentative ? `${fmtTime(e, "start")} 〜` : `${fmtTime(e, "start")} – ${fmtTime(e, "end")}`,
       ],
@@ -559,7 +592,7 @@
       ${opts.hideNote ? "" : noteBlocks(e.note)}
       ${noteBlocks(e.lead)}
       ${wait}
-      ${opts.hideLinks ? "" : linkButtons(links)}`;
+      ${opts.hideLinks ? "" : linkButtons(links, opts.go)}`;
   }
 
   // 予定のタップで、下の会場カード（venue-○○）へ移動し、該当イベントを強調する
@@ -578,7 +611,7 @@
     void el.offsetWidth;
     el.classList.add("is-flash");
   };
-  // 会場記号の会場カードへ移って強調する（周辺の地図のピンから。画面の切り替えと同時なので、すぐ移る）
+  // 会場記号（連動企画は id）の会場カードへ移って強調する（周辺の地図のピンから。画面の切り替えと同時なので、すぐ移る）
   function showVenue(letter) {
     const el = document.getElementById(`venue-${letter}`);
     if (!el) return;
@@ -1187,7 +1220,8 @@
   setInterval(updateNow, 60 * 1000);
 
   // ---------- 枠とのやりとり（sm27: "calendar"。相手は ../assets/js/nav.js と refresh.js） ----------
-  // こちら → 枠：{ type: "ready", day }（読み込み終わりと、枠の hello への返事。day は今の日）・{ type: "day", index }（今の日が変わった）・{ type: "refresh" }（更新ボタン）
+  // こちら → 枠：{ type: "ready", day }（読み込み終わりと、枠の hello への返事。day は今の日）・{ type: "day", index }（今の日が変わった）・{ type: "refresh" }（更新ボタン）・
+  //              { type: "goods", id }・{ type: "map", name }（会場カードの「グッズへ」「マップへ」）
   // 枠 → こちら：{ type: "day", id }（サイドバーの日付ボタン）・{ type: "train" }（サイドバーの「市電いまどこ」）・{ type: "venue", letter }（周辺の地図のピンの「カレンダーへ」）・
   //              { type: "toast", msg, ms, sub }（更新の吹き出し）・{ type: "refreshing", on }（更新中の見た目）
   window.addEventListener("message", (ev) => {

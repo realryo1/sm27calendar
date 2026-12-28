@@ -6,7 +6,7 @@
 // 構造：
 //   year / updated : 開催年・公式情報の確認日
 //   event          : イベント共通情報（サイト名・会場名・免責・凡例・入れ直し案内画像）
-//   calendar       : カレンダー（時間帯・日付・イベント一覧）
+//   calendar       : カレンダー（時間帯・日付・イベント一覧・連動企画）
 //   train          : 雪ミク電車（文言・ダイヤ画像・運行期間・祝日・時刻表・路線図ピン）
 //   map            : 周辺地図（osm）・会場マップ（floors・spots）・公式マップリンク
 //   goods          : グッズ一覧（items）・出展ブース（booths）・売り場・情報元（notices）
@@ -55,7 +55,8 @@ window.TT_YEAR = {
     // mapDisp：周辺の地図のピン。{ 場所の名前: [緯度, 経度] }（地点が複数なら並べる。書かなければピンを出さない）。
     //   ピンのカードの見出し（title）と日時は予定から取り、場所の名前は見出しの下に小さく出す。地点だけ違うときは3つ目に { title, from, to, start, end } などの上書きか、{ session: 公演の id }（その公演の名前と時間だけ出す）を書く
     // mikunavi: true：ミクナビがある場所。ピンのカードの一番上に「ミクナビチェックイン」のチップを出す（地図だけのピンでも同じ）
-    // goods：ピンのカードの「グッズへ」で開くグッズのページのカード（official：公式物販・live：ライブ物販・popup：ポップアップ・ブースの番号）。書かなければボタンを出さない
+    // goods：会場カードとピンのカードの「グッズへ」で開くグッズのページのカード（official：公式物販・live：ライブ物販・popup：ポップアップ・food-○○：コラボメニュー・ブースの番号・map.spots の名前）。書かなければボタンを出さない
+    // mapPin：会場カードの「マップへ」で開くピン（mapDisp の場所の名前。ほかの予定のピンでもよい。"train" は雪ミク電車の現在位置）。書かなければ mapDisp の先頭のピン。mapDisp も無ければボタンを出さない
     // id：マップの売り場（map.spots）・グッズ（goods）の event はこの id で予定を指し、日時・場所・リンク・色をここから取る。
     // cardOnly: true は会場カードだけに出し、カレンダーの列にしない。cinema: true は会場カードの見出しに「映画館」のバッジ（with に予定の id を書くと、カレンダーのその予定の枠にも、この予定の日だけ付ける）。startLabel は「開演」の代わりの言葉。end を書かなければ終演を出さない
     // links の map：公式の会場マップとして、マップの左上の「i」とグッズの出典にも出す名前（予定と同じ id のフロアに出す）
@@ -108,6 +109,8 @@ window.TT_YEAR = {
         cardTitle: "ネイチャー<wbr>チャンバー<wbr>ステージ",
         letter: "A'",
         place: "ウイングベイ小樽",
+        mapPin: "ウイングベイ小樽",
+        goods: "official",
         floor: "5番街1F ネイチャーチャンバー",
         station: "JR函館本線「小樽築港駅」",
         price: "無料",
@@ -272,6 +275,7 @@ window.TT_YEAR = {
           "大通会場7丁目 HBC広場": [43.059776, 141.346746, { session: "goldenkamuy" }],
           "大通会場11丁目": [43.058999, 141.340602, { session: "snow-sculpture" }],
         },
+        mapPin: "大通会場11丁目",
         station: "地下鉄東西線「西11丁目駅」／地下鉄「大通駅」",
         theme: "sky",
         from: "2027-02-04",
@@ -314,6 +318,7 @@ window.TT_YEAR = {
         title: "展示＆<wbr>ライブ<wbr>グッズ<wbr>販売",
         shortTitle: "チカホ展示",
         letter: "E1",
+        goods: "chikaho-goods",
         place: "チ・カ・ホ（札幌駅前通地下歩行空間）",
         mapDisp: {
           "チ・カ・ホ 北3条交差点広場（西）": [43.064278, 141.35084, { pinNote: "ライブグッズ販売・アンケートは2/5（金）〜7（日）のみ" }],
@@ -360,6 +365,7 @@ window.TT_YEAR = {
         title: "北海道<wbr>マルシェ<wbr>(Domingo)",
         shortTitle: "マルシェ",
         letter: "E2",
+        goods: "chikaho-marche",
         place: "チ・カ・ホ（札幌駅前通地下歩行空間）",
         mapDisp: {
           "チ・カ・ホ 憩いの空間（北1東）": [43.062695, 141.351727],
@@ -417,6 +423,7 @@ window.TT_YEAR = {
         shortTitle: "スカイタウン",
         letter: "G",
         place: "新千歳空港",
+        goods: "official",
         mikunavi: true,
         mapDisp: { "新千歳空港 国内線ターミナルビル4F": [42.787303, 141.680853] },
         floor: "国内線ターミナルビル4F（オアシス・パーク内）",
@@ -488,6 +495,7 @@ window.TT_YEAR = {
         shortTitle: "雪ミク電車",
         letter: "F",
         place: "札幌市電",
+        mapPin: "train",
         floor: "全線",
         station: "市電各停留場",
         price: "1乗車 230円",
@@ -503,6 +511,88 @@ window.TT_YEAR = {
         sessions: [
           { id: "train-weekday", sub: "平日・内回り", dayType: "weekday", start: "06:23", end: "21:20" },
           { id: "train-holiday", sub: "土日祝・外回り", dayType: "holiday", start: "07:21", end: "21:21" },
+        ],
+      },
+    ],
+    // 連動企画：会場カードの公式と非公式の間に並べる（書いた順）。カレンダーの列にはしない。書き方は events と同じで、id は必須。
+    // letter・wide は地図のピンの文字と形（mapDisp が無ければピンを出さない）。pinNote はピンのカードの但し書きで、note が無ければ会場カードにも出す。start が無ければ時間を出さない
+    collabs: [
+      {
+        id: "collab-aoao",
+        title: "SNOW MIKU×AOAO SAPPORO 2027",
+        letter: "連動",
+        wide: true,
+        theme: "sky",
+        place: "AOAO SAPPORO",
+        floor: "moyuk SAPPORO 4〜6F",
+        mapDisp: { "AOAO SAPPORO（moyuk SAPPORO 4〜6F）": [43.057612, 141.353453] },
+        goods: "food-aoao",
+        from: "2027-01-09",
+        to: "2027-03-15",
+        start: "10:00",
+        end: "22:00",
+        lastEntry: "21:00",
+        pinNote: "最終日（3/15）は15:00まで。フォトスポット・ぬりえ・コラボメニュー＆グッズなど",
+        links: [
+          { label: "公式ページ", url: "https://snowmiku.com/2027/collaboration-detail_aoao.html" },
+          { label: "AOAO SAPPOROの告知", url: "https://aoao-sapporo.blue/all/41779/" },
+        ],
+      },
+      {
+        // 出典は駅に掲示されたポスター（専用サイトのURLはポスターの2次元コード）
+        id: "collab-nazotoki",
+        title: "地下鉄謎解きスタンプラリー「雪ミクの元気のまほう大作戦」",
+        theme: "violet",
+        place: "札幌市営地下鉄",
+        floor: "スタート駅は専用サイトに記載",
+        price: "無料（通信料は自己負担）",
+        from: "2027-01-23",
+        to: "2027-02-28",
+        note: "全7問（初級1〜3問目・中級4〜5問目・上級6〜7問目）。参加にはスマートフォンと専用サイトの会員登録が必要。\n各級のクリアで壁紙がもらえ、抽選の景品にも応募できる（締切は2/28）。\n駅のポスターの情報です。",
+        links: [{ label: "専用サイト", url: "https://pororally-system.com/stamp_rally/snow-miku2027nazotoki/" }],
+      },
+      {
+        // 地図のピンは出さない（Aのウイングベイ小樽と同じ場所）
+        id: "collab-wingbay",
+        title: "WINGBAY OTARU SNOW MIKU 2027 COLLABO FAIR",
+        theme: "pink",
+        place: "ウイングベイ小樽",
+        floor: "1番街・3番街・5番街・グランドパーク小樽の対象店舗",
+        mapPin: "ウイングベイ小樽",
+        goods: "food-wingbay",
+        from: "2027-01-29",
+        to: "2027-02-07",
+        note: "対象メニュー1品の注文につき、非売品ステッカー（全7種）をランダムで1枚。\n雑貨・お土産店は、ピアプロキャラクターズ関連商品を税別1,000円以上の購入で1会計につき1枚。\n数に限りあり。",
+        links: [{ label: "公式ページ", url: "https://snowmiku.com/2027/collaboration-detail_wingbay.html" }],
+      },
+      {
+        id: "collab-tnoc",
+        title: "TNOC THE SNOW MIKU CAFE 2027",
+        letter: "連動",
+        wide: true,
+        theme: "orange",
+        place: "TNOC THE CAFE SAPPORO T4",
+        floor: "狸小路4丁目・狸上るビル2F",
+        mapDisp: { "TNOC THE CAFE SAPPORO T4": [43.057342, 141.352114] },
+        from: "2027-02-04",
+        to: "2027-02-11",
+        start: "09:00",
+        end: "20:00",
+        pinNote: "時間は通常営業時間。メニューなどの詳細は後日発表",
+        links: [{ label: "公式ページ", url: "https://snowmiku.com/2027/collaboration-detail_tnoc.html" }],
+      },
+      {
+        id: "collab-short-video",
+        title: "ショート動画投稿キャンペーン",
+        theme: "rose",
+        place: "オンライン",
+        floor: "TikTok・YouTube Shorts・Instagram",
+        // 開始日は公式に書かれていないので、会期を直接書く
+        period: "2027年2月14日（日）23:59まで",
+        note: "テーマソング『メタモルヒロイン』の音源をBGMに設定し、「#雪ミク2027」を付けてオリジナルの動画を投稿。\n参加フォームを送ると、全員にスマホ用の壁紙。",
+        links: [
+          { label: "公式ページ", url: "https://snowmiku.com/2027/collaboration-detail_short-video.html" },
+          { label: "参加フォーム", url: "https://forms.gle/mhtegZH2RRTvL97q9" },
         ],
       },
     ],
@@ -585,7 +675,7 @@ window.TT_YEAR = {
   // ---------- マップ（周辺の地図・会場マップ） ----------
   map: {
     // 会場マップのタブの先頭に出す周辺の地図（OpenStreetMap）。bbox は開いたときの範囲 [西, 南, 東, 北]（札幌市部。札幌中心部のピンが左右のまん中に来る。小樽のピンは外にあり、動かすと見られる）。
-    // 会場のピンは calendar.events の mapDisp から作る。pins：カレンダーに載せず、地図だけに立てるピン（letter・theme・mapDisp の書き方は予定と同じ。wide: true は横長のピン。pinNote はカードの時間の下に小さく出す但し書き。会場のピンの後ろに出る）
+    // 会場のピンは calendar.events・calendar.collabs の mapDisp から作る。pins：カレンダーに載せず、地図だけに立てるピン（letter・theme・mapDisp の書き方は予定と同じ。wide: true は横長のピン。pinNote はカードの時間の下に小さく出す但し書き。会場のピンの後ろに出る）
     osm: {
       label: "地図",
       bbox: [141.323, 43.032, 141.381, 43.074],
@@ -597,10 +687,6 @@ window.TT_YEAR = {
         { letter: "ナビ", wide: true, mikunavi: true, theme: "blush", start: "09:00", end: "16:30", pinNote: "SNOW MIKU 2016のミク（ふくろうちゃん）のコラボグッズなど", mapDisp: { "大倉山ジャンプ競技場 ミュージアムショップ": [43.051111, 141.29025] } },
         // さっぽろ雪まつり資料館
         { letter: "ナビ", wide: true, mikunavi: true, theme: "blush", start: "09:00", end: "18:00", pinNote: "ミクナビは2027年3月末まで", mapDisp: { "さっぽろ雪まつり資料館": [42.998942, 141.395512] } },
-        // SNOW MIKU×AOAO SAPPORO 2027（moyuk SAPPORO 4〜6F）
-        { letter: "連動", wide: true, theme: "sky", title: "SNOW MIKU×AOAO SAPPORO 2027", from: "2027-01-09", to: "2027-03-15", start: "10:00", end: "22:00", lastEntry: "21:00", pinNote: "最終日（3/15）は15:00まで。フォトスポット・ぬりえ・コラボメニュー＆グッズなど", mapDisp: { "AOAO SAPPORO（moyuk SAPPORO 4〜6F）": [43.057612, 141.353453] } },
-        // TNOC THE SNOW MIKU CAFE 2027（狸小路4丁目・狸上るビル2F）
-        { letter: "連動", wide: true, theme: "orange", title: "TNOC THE SNOW MIKU CAFE 2027", from: "2027-02-04", to: "2027-02-11", start: "09:00", end: "20:00", pinNote: "時間は通常営業時間。メニューなどの詳細は後日発表", mapDisp: { "TNOC THE CAFE SAPPORO T4": [43.057342, 141.352114] } },
       ],
     },
     floors: [
